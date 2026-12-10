@@ -4,7 +4,8 @@ import { useGameStore } from '@/store/gameStore';
 
 const NAV = [
   { to: '/roster', label: 'Roster', enabled: true },
-  { to: '/booker', label: 'Booker', enabled: false },
+  { to: '/booker', label: 'Booker', enabled: true },
+  { to: '/results', label: 'Results', enabled: true },
   { to: '/finances', label: 'Finances', enabled: false },
 ] as const;
 

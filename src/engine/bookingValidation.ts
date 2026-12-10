@@ -1,0 +1,62 @@
+import type { RoadAgentNote, Segment, Wrestler } from '@/types/game';
+
+export const DURATION_LIMITS = { min: 1, max: 60 } as const;
+
+/** Perechi de Road Agent Notes care se contrazic: alegerea uneia o înlocuiește pe cealaltă. */
+const EXCLUSIVE_NOTES: readonly (readonly [RoadAgentNote, RoadAgentNote])[] = [
+  ['CleanFinish', 'DirtyFinish'],
+  ['CallInRing', 'Scripted'],
+];
+
+/** Comută o notă; dacă are o pereche exclusivă, o scoate pe aceea. Returnează un array nou. */
+export function toggleRoadAgentNote(notes: readonly RoadAgentNote[], note: RoadAgentNote): RoadAgentNote[] {
+  if (notes.includes(note)) return notes.filter((n) => n !== note);
+  const opposite = EXCLUSIVE_NOTES.flatMap(([a, b]) => (a === note ? [b] : b === note ? [a] : []));
+  return [...notes.filter((n) => !opposite.includes(n)), note];
+}
+
+/** Erorile care împiedică simularea unui segment (listă goală = valid). */
+export function validateSegment(segment: Segment, wrestlers: readonly Wrestler[]): string[] {
+  const errors: string[] = [];
+  const ids = segment.participantIds;
+
+  if (ids.some((id) => !wrestlers.some((w) => w.id === id))) {
+    errors.push('Unknown wrestler in segment.');
+  }
+  if (new Set(ids).size !== ids.length) {
+    errors.push('A wrestler is listed twice.');
+  }
+
+  if (segment.type === 'Match') {
+    if (ids.length < 2) errors.push('A match needs at least 2 wrestlers.');
+    if (segment.winnerId === undefined) errors.push('Pick a winner.');
+    else if (!ids.includes(segment.winnerId)) errors.push('The winner must be in the match.');
+  } else if (ids.length < 1) {
+    errors.push('An angle needs at least 1 wrestler.');
+  }
+
+  const d = segment.durationMinutes;
+  if (!Number.isInteger(d) || d < DURATION_LIMITS.min || d > DURATION_LIMITS.max) {
+    errors.push(`Duration must be ${DURATION_LIMITS.min}-${DURATION_LIMITS.max} minutes.`);
+  }
+  return errors;
+}
+
+/** Erorile pentru tot cardul, indexate după id-ul segmentului. */
+export function validateCard(
+  segments: readonly Segment[],
+  wrestlers: readonly Wrestler[],
+): { cardErrors: string[]; segmentErrors: Record<string, string[]> } {
+  const cardErrors = segments.length === 0 ? ['Add at least one segment.'] : [];
+  const segmentErrors: Record<string, string[]> = {};
+  for (const s of segments) {
+    const errs = validateSegment(s, wrestlers);
+    if (errs.length > 0) segmentErrors[s.id] = errs;
+  }
+  return { cardErrors, segmentErrors };
+}
+
+export function isCardValid(segments: readonly Segment[], wrestlers: readonly Wrestler[]): boolean {
+  const { cardErrors, segmentErrors } = validateCard(segments, wrestlers);
+  return cardErrors.length === 0 && Object.keys(segmentErrors).length === 0;
+}

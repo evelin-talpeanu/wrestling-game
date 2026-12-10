@@ -16,6 +16,14 @@ export const PUSH_LEVELS: readonly PushLevel[] = [
   'Opener',
   'Jobber',
 ];
+export const ROAD_AGENT_NOTES: readonly RoadAgentNote[] = [
+  'AllOut',
+  'SlowBuild',
+  'CallInRing',
+  'Scripted',
+  'CleanFinish',
+  'DirtyFinish',
+];
 
 export interface Wrestler {
   id: string;

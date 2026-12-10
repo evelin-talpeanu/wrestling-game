@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from '@/components/AppLayout';
+import { BookerPage } from '@/pages/BookerPage';
 import { RosterPage } from '@/pages/RosterPage';
+import { ShowResultsPage } from '@/pages/ShowResultsPage';
 import { WrestlerProfilePage } from '@/pages/WrestlerProfilePage';
 
 export default function App() {
@@ -11,6 +13,8 @@ export default function App() {
           <Route index element={<Navigate to="/roster" replace />} />
           <Route path="roster" element={<RosterPage />} />
           <Route path="roster/:wrestlerId" element={<WrestlerProfilePage />} />
+          <Route path="booker" element={<BookerPage />} />
+          <Route path="results" element={<ShowResultsPage />} />
           <Route path="*" element={<Navigate to="/roster" replace />} />
         </Route>
       </Routes>
