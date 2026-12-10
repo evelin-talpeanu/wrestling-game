@@ -1,0 +1,96 @@
+export type Alignment = 'Face' | 'Heel' | 'Tweener';
+export type PushLevel = 'Main Event' | 'Upper Midcard' | 'Midcard' | 'Opener' | 'Jobber';
+export type RoadAgentNote =
+  | 'AllOut'
+  | 'SlowBuild'
+  | 'CallInRing'
+  | 'Scripted'
+  | 'CleanFinish'
+  | 'DirtyFinish';
+
+export const ALIGNMENTS: readonly Alignment[] = ['Face', 'Heel', 'Tweener'];
+export const PUSH_LEVELS: readonly PushLevel[] = [
+  'Main Event',
+  'Upper Midcard',
+  'Midcard',
+  'Opener',
+  'Jobber',
+];
+
+export interface Wrestler {
+  id: string;
+  name: string;
+  age: number;
+  alignment: Alignment;
+  push: PushLevel;
+
+  // Atribute pe scară 0 - 100
+  inRing: {
+    brawling: number;
+    technical: number;
+    aerial: number;
+    psychology: number; // Structurarea unui meci
+    selling: number;    // Credibilitatea adversarului
+    stamina: number;    // Rezistența la meciuri lungi
+  };
+  entertainment: {
+    mic: number;
+    charisma: number;
+    starQuality: number; // Aura de star
+  };
+
+  popularity: number;   // 0 - 100
+  momentum: number;     // 0 - 100
+  fatigue: number;      // 0 - 100
+  morale: number;       // 0 - 100
+}
+
+export interface Promotion {
+  id: string;
+  name: string;
+  money: number;
+  prestige: number;     // 0 - 100
+  // Suma ponderilor trebuie să fie 1.0
+  product: {
+    inRingWeight: number;     // ex: 0.7 (stil workrate)
+    popularityWeight: number; // ex: 0.3 (stil sports entertainment)
+  };
+}
+
+export interface Contract {
+  id: string;
+  wrestlerId: string;
+  promotionId: string;
+  type: 'Exclusive' | 'PayPerAppearance';
+  wagePerMonth: number;
+  expiresWeek: number;
+}
+
+export interface Chemistry {
+  wrestlerAId: string;
+  wrestlerBId: string;
+  type: 'Opponent' | 'TagTeam';
+  modifier: number; // între -10 și +10
+}
+
+export interface Segment {
+  id: string;
+  type: 'Match' | 'Angle';
+  participantIds: string[];
+  winnerId?: string;
+  durationMinutes: number;
+  roadAgentNotes: RoadAgentNote[];
+  rating?: number;   // 0 - 100 (calculat la Run Show)
+  notes?: string[];  // Feedback text pentru jucător
+}
+
+export interface Show {
+  id: string;
+  name: string;
+  week: number;
+  promotionId: string;
+  segments: Segment[]; // Ultimul segment este Main Event, penultimul Co-Main Event
+  overallRating?: number;
+  revenue?: number;
+  expenses?: number;
+}

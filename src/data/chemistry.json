@@ -1,0 +1,11 @@
+[
+  { "wrestlerAId": "w-dante-moreau", "wrestlerBId": "w-silas-crowe", "type": "Opponent", "modifier": 8 },
+  { "wrestlerAId": "w-gideon-thorne", "wrestlerBId": "w-silas-crowe", "type": "Opponent", "modifier": 6 },
+  { "wrestlerAId": "w-marisol-vega", "wrestlerBId": "w-kenji-arakawa", "type": "Opponent", "modifier": 7 },
+  { "wrestlerAId": "w-rook-halvorsen", "wrestlerBId": "w-brutus-okafor", "type": "Opponent", "modifier": 5 },
+  { "wrestlerAId": "w-nova-sinclair", "wrestlerBId": "w-felix-duarte", "type": "TagTeam", "modifier": 6 },
+  { "wrestlerAId": "w-lazlo-grimm", "wrestlerBId": "w-hank-dorsey", "type": "TagTeam", "modifier": 4 },
+  { "wrestlerAId": "w-brutus-okafor", "wrestlerBId": "w-nova-sinclair", "type": "Opponent", "modifier": -6 },
+  { "wrestlerAId": "w-mags-malloy", "wrestlerBId": "w-ezra-quill", "type": "Opponent", "modifier": -3 },
+  { "wrestlerAId": "w-dante-moreau", "wrestlerBId": "w-rook-halvorsen", "type": "TagTeam", "modifier": -7 }
+]

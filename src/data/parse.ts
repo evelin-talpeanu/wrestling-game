@@ -1,0 +1,117 @@
+import {
+  ALIGNMENTS,
+  PUSH_LEVELS,
+  type Alignment,
+  type Chemistry,
+  type Promotion,
+  type PushLevel,
+  type Wrestler,
+} from '@/types/game';
+
+/**
+ * Validare la runtime pentru datele seed (JSON → tipuri stricte).
+ * Aruncă o eroare descriptivă la primul câmp invalid.
+ */
+
+type Obj = Record<string, unknown>;
+
+function fail(path: string, msg: string): never {
+  throw new Error(`Invalid seed data at ${path}: ${msg}`);
+}
+
+function obj(v: unknown, path: string): Obj {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) fail(path, 'expected object');
+  return v as Obj;
+}
+
+function arr(v: unknown, path: string): unknown[] {
+  if (!Array.isArray(v)) fail(path, 'expected array');
+  return v;
+}
+
+function str(o: Obj, key: string, path: string): string {
+  const v = o[key];
+  if (typeof v !== 'string' || v.length === 0) fail(`${path}.${key}`, 'expected non-empty string');
+  return v;
+}
+
+function num(o: Obj, key: string, path: string, min: number, max: number): number {
+  const v = o[key];
+  if (typeof v !== 'number' || !Number.isFinite(v)) fail(`${path}.${key}`, 'expected number');
+  if (v < min || v > max) fail(`${path}.${key}`, `expected ${min}..${max}, got ${v}`);
+  return v;
+}
+
+function stat(o: Obj, key: string, path: string): number {
+  return num(o, key, path, 0, 100);
+}
+
+function oneOf<T extends string>(o: Obj, key: string, allowed: readonly T[], path: string): T {
+  const v = o[key];
+  const match = allowed.find((a) => a === v);
+  if (match === undefined) fail(`${path}.${key}`, `expected one of ${allowed.join(', ')}`);
+  return match;
+}
+
+export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
+  const o = obj(raw, path);
+  const ir = obj(o.inRing, `${path}.inRing`);
+  const ent = obj(o.entertainment, `${path}.entertainment`);
+  const irPath = `${path}.inRing`;
+  const entPath = `${path}.entertainment`;
+  return {
+    id: str(o, 'id', path),
+    name: str(o, 'name', path),
+    age: num(o, 'age', path, 16, 70),
+    alignment: oneOf<Alignment>(o, 'alignment', ALIGNMENTS, path),
+    push: oneOf<PushLevel>(o, 'push', PUSH_LEVELS, path),
+    inRing: {
+      brawling: stat(ir, 'brawling', irPath),
+      technical: stat(ir, 'technical', irPath),
+      aerial: stat(ir, 'aerial', irPath),
+      psychology: stat(ir, 'psychology', irPath),
+      selling: stat(ir, 'selling', irPath),
+      stamina: stat(ir, 'stamina', irPath),
+    },
+    entertainment: {
+      mic: stat(ent, 'mic', entPath),
+      charisma: stat(ent, 'charisma', entPath),
+      starQuality: stat(ent, 'starQuality', entPath),
+    },
+    popularity: stat(o, 'popularity', path),
+    momentum: stat(o, 'momentum', path),
+    fatigue: stat(o, 'fatigue', path),
+    morale: stat(o, 'morale', path),
+  };
+}
+
+export function parsePromotion(raw: unknown, path = 'promotion'): Promotion {
+  const o = obj(raw, path);
+  const product = obj(o.product, `${path}.product`);
+  const inRingWeight = num(product, 'inRingWeight', `${path}.product`, 0, 1);
+  const popularityWeight = num(product, 'popularityWeight', `${path}.product`, 0, 1);
+  if (Math.abs(inRingWeight + popularityWeight - 1) > 1e-9) {
+    fail(`${path}.product`, 'weights must sum to 1.0');
+  }
+  return {
+    id: str(o, 'id', path),
+    name: str(o, 'name', path),
+    money: num(o, 'money', path, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
+    prestige: stat(o, 'prestige', path),
+    product: { inRingWeight, popularityWeight },
+  };
+}
+
+export function parseChemistry(raw: unknown, path = 'chemistry'): Chemistry {
+  const o = obj(raw, path);
+  return {
+    wrestlerAId: str(o, 'wrestlerAId', path),
+    wrestlerBId: str(o, 'wrestlerBId', path),
+    type: oneOf(o, 'type', ['Opponent', 'TagTeam'] as const, path),
+    modifier: num(o, 'modifier', path, -10, 10),
+  };
+}
+
+export function parseList<T>(raw: unknown, parseItem: (v: unknown, path: string) => T, name: string): T[] {
+  return arr(raw, name).map((item, i) => parseItem(item, `${name}[${i}]`));
+}

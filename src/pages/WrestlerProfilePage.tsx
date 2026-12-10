@@ -1,0 +1,123 @@
+import { ArrowLeft } from 'lucide-react';
+import { Link, useParams } from 'react-router';
+import { AlignmentBadge } from '@/components/AlignmentBadge';
+import { StatBar } from '@/components/StatBar';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { chemistryFor, primaryStyle } from '@/lib/roster';
+import { useGameStore } from '@/store/gameStore';
+
+export function WrestlerProfilePage() {
+  const { wrestlerId } = useParams();
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const chemistry = useGameStore((s) => s.chemistry);
+  const wrestler = wrestlers.find((w) => w.id === wrestlerId);
+
+  if (!wrestler) {
+    return (
+      <div className="space-y-3">
+        <BackLink />
+        <p className="text-muted-foreground">Wrestler not found.</p>
+      </div>
+    );
+  }
+
+  const style = primaryStyle(wrestler);
+  const relations = chemistryFor(wrestler.id, chemistry);
+  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+
+  return (
+    <div className="space-y-6">
+      <BackLink />
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="text-3xl font-semibold tracking-tight">{wrestler.name}</h1>
+        <AlignmentBadge alignment={wrestler.alignment} />
+        <Badge variant="secondary">{wrestler.push}</Badge>
+        <span className="text-sm text-muted-foreground">
+          Age {wrestler.age} · {style.style}
+        </span>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>Status</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            <StatBar label="Popularity" value={wrestler.popularity} />
+            <StatBar label="Momentum" value={wrestler.momentum} />
+            <StatBar label="Fatigue" value={wrestler.fatigue} inverted />
+            <StatBar label="Morale" value={wrestler.morale} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>In-Ring</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            <StatBar label="Brawling" value={wrestler.inRing.brawling} />
+            <StatBar label="Technical" value={wrestler.inRing.technical} />
+            <StatBar label="Aerial" value={wrestler.inRing.aerial} />
+            <StatBar label="Psychology" value={wrestler.inRing.psychology} />
+            <StatBar label="Selling" value={wrestler.inRing.selling} />
+            <StatBar label="Stamina" value={wrestler.inRing.stamina} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Entertainment</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            <StatBar label="Mic" value={wrestler.entertainment.mic} />
+            <StatBar label="Charisma" value={wrestler.entertainment.charisma} />
+            <StatBar label="Star Quality" value={wrestler.entertainment.starQuality} />
+          </CardContent>
+        </Card>
+
+        <Card className="md:col-span-2 lg:col-span-3">
+          <CardHeader>
+            <CardTitle>Chemistry</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {relations.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No known chemistry with anyone on the roster.</p>
+            ) : (
+              <ul className="divide-y">
+                {relations.map((r) => (
+                  <li key={r.partnerId} className="flex items-center justify-between py-2 text-sm">
+                    <Link to={`/roster/${r.partnerId}`} className="font-medium hover:underline">
+                      {nameOf(r.partnerId)}
+                    </Link>
+                    <span className="flex items-center gap-3">
+                      <span className="text-muted-foreground">{r.type === 'TagTeam' ? 'Tag team' : 'Opponent'}</span>
+                      <span
+                        className={
+                          r.modifier > 0
+                            ? 'font-semibold text-emerald-400 tabular-nums'
+                            : 'font-semibold text-red-400 tabular-nums'
+                        }
+                      >
+                        {r.modifier > 0 ? `+${r.modifier}` : r.modifier}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link to="/roster" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <ArrowLeft className="size-4" /> Back to roster
+    </Link>
+  );
+}

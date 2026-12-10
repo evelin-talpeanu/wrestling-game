@@ -1,0 +1,110 @@
+[
+  {
+    "id": "w-dante-moreau", "name": "Dante Moreau", "age": 31, "alignment": "Face", "push": "Main Event",
+    "inRing": { "brawling": 72, "technical": 84, "aerial": 60, "psychology": 86, "selling": 80, "stamina": 85 },
+    "entertainment": { "mic": 78, "charisma": 85, "starQuality": 88 },
+    "popularity": 82, "momentum": 70, "fatigue": 20, "morale": 78
+  },
+  {
+    "id": "w-silas-crowe", "name": "Silas Crowe", "age": 36, "alignment": "Heel", "push": "Main Event",
+    "inRing": { "brawling": 80, "technical": 70, "aerial": 35, "psychology": 90, "selling": 75, "stamina": 70 },
+    "entertainment": { "mic": 92, "charisma": 88, "starQuality": 84 },
+    "popularity": 79, "momentum": 65, "fatigue": 30, "morale": 70
+  },
+  {
+    "id": "w-gideon-thorne", "name": "Gideon Thorne", "age": 41, "alignment": "Face", "push": "Main Event",
+    "inRing": { "brawling": 85, "technical": 74, "aerial": 25, "psychology": 92, "selling": 82, "stamina": 58 },
+    "entertainment": { "mic": 80, "charisma": 83, "starQuality": 90 },
+    "popularity": 86, "momentum": 48, "fatigue": 45, "morale": 64
+  },
+  {
+    "id": "w-rook-halvorsen", "name": "Rook Halvorsen", "age": 29, "alignment": "Tweener", "push": "Upper Midcard",
+    "inRing": { "brawling": 82, "technical": 66, "aerial": 40, "psychology": 72, "selling": 70, "stamina": 80 },
+    "entertainment": { "mic": 60, "charisma": 74, "starQuality": 76 },
+    "popularity": 68, "momentum": 74, "fatigue": 15, "morale": 82
+  },
+  {
+    "id": "w-marisol-vega", "name": "Marisol Vega", "age": 27, "alignment": "Face", "push": "Upper Midcard",
+    "inRing": { "brawling": 58, "technical": 78, "aerial": 83, "psychology": 74, "selling": 81, "stamina": 82 },
+    "entertainment": { "mic": 66, "charisma": 79, "starQuality": 77 },
+    "popularity": 66, "momentum": 72, "fatigue": 18, "morale": 85
+  },
+  {
+    "id": "w-brutus-okafor", "name": "Brutus Okafor", "age": 33, "alignment": "Heel", "push": "Upper Midcard",
+    "inRing": { "brawling": 88, "technical": 52, "aerial": 15, "psychology": 64, "selling": 60, "stamina": 66 },
+    "entertainment": { "mic": 55, "charisma": 70, "starQuality": 72 },
+    "popularity": 63, "momentum": 58, "fatigue": 35, "morale": 60
+  },
+  {
+    "id": "w-kenji-arakawa", "name": "Kenji Arakawa", "age": 30, "alignment": "Face", "push": "Midcard",
+    "inRing": { "brawling": 62, "technical": 90, "aerial": 64, "psychology": 80, "selling": 78, "stamina": 84 },
+    "entertainment": { "mic": 42, "charisma": 58, "starQuality": 60 },
+    "popularity": 52, "momentum": 60, "fatigue": 22, "morale": 74
+  },
+  {
+    "id": "w-lazlo-grimm", "name": "Lazlo Grimm", "age": 34, "alignment": "Heel", "push": "Midcard",
+    "inRing": { "brawling": 70, "technical": 68, "aerial": 30, "psychology": 70, "selling": 72, "stamina": 68 },
+    "entertainment": { "mic": 74, "charisma": 66, "starQuality": 55 },
+    "popularity": 50, "momentum": 45, "fatigue": 28, "morale": 55
+  },
+  {
+    "id": "w-nova-sinclair", "name": "Nova Sinclair", "age": 24, "alignment": "Face", "push": "Midcard",
+    "inRing": { "brawling": 45, "technical": 62, "aerial": 89, "psychology": 55, "selling": 74, "stamina": 78 },
+    "entertainment": { "mic": 50, "charisma": 72, "starQuality": 70 },
+    "popularity": 48, "momentum": 68, "fatigue": 12, "morale": 88
+  },
+  {
+    "id": "w-ezra-quill", "name": "Ezra Quill", "age": 28, "alignment": "Tweener", "push": "Midcard",
+    "inRing": { "brawling": 64, "technical": 71, "aerial": 58, "psychology": 66, "selling": 68, "stamina": 72 },
+    "entertainment": { "mic": 81, "charisma": 76, "starQuality": 62 },
+    "popularity": 47, "momentum": 55, "fatigue": 20, "morale": 70
+  },
+  {
+    "id": "w-mags-malloy", "name": "Mags Malloy", "age": 32, "alignment": "Heel", "push": "Midcard",
+    "inRing": { "brawling": 84, "technical": 55, "aerial": 22, "psychology": 62, "selling": 66, "stamina": 74 },
+    "entertainment": { "mic": 64, "charisma": 68, "starQuality": 58 },
+    "popularity": 45, "momentum": 52, "fatigue": 40, "morale": 62
+  },
+  {
+    "id": "w-cassius-bell", "name": "Cassius Bell", "age": 26, "alignment": "Heel", "push": "Opener",
+    "inRing": { "brawling": 50, "technical": 54, "aerial": 48, "psychology": 50, "selling": 62, "stamina": 70 },
+    "entertainment": { "mic": 85, "charisma": 74, "starQuality": 56 },
+    "popularity": 38, "momentum": 50, "fatigue": 10, "morale": 76
+  },
+  {
+    "id": "w-hank-dorsey", "name": "Hank Dorsey", "age": 44, "alignment": "Heel", "push": "Opener",
+    "inRing": { "brawling": 68, "technical": 72, "aerial": 10, "psychology": 84, "selling": 76, "stamina": 48 },
+    "entertainment": { "mic": 62, "charisma": 50, "starQuality": 40 },
+    "popularity": 36, "momentum": 30, "fatigue": 55, "morale": 50
+  },
+  {
+    "id": "w-felix-duarte", "name": "Felix Duarte", "age": 23, "alignment": "Face", "push": "Opener",
+    "inRing": { "brawling": 48, "technical": 56, "aerial": 72, "psychology": 42, "selling": 60, "stamina": 76 },
+    "entertainment": { "mic": 40, "charisma": 60, "starQuality": 58 },
+    "popularity": 30, "momentum": 56, "fatigue": 8, "morale": 90
+  },
+  {
+    "id": "w-ivy-ashgrove", "name": "Ivy Ashgrove", "age": 25, "alignment": "Face", "push": "Opener",
+    "inRing": { "brawling": 52, "technical": 70, "aerial": 66, "psychology": 58, "selling": 70, "stamina": 74 },
+    "entertainment": { "mic": 58, "charisma": 64, "starQuality": 60 },
+    "popularity": 34, "momentum": 54, "fatigue": 14, "morale": 80
+  },
+  {
+    "id": "w-tobias-wren", "name": "Tobias Wren", "age": 22, "alignment": "Face", "push": "Jobber",
+    "inRing": { "brawling": 40, "technical": 46, "aerial": 61, "psychology": 35, "selling": 66, "stamina": 70 },
+    "entertainment": { "mic": 30, "charisma": 48, "starQuality": 44 },
+    "popularity": 18, "momentum": 40, "fatigue": 5, "morale": 72
+  },
+  {
+    "id": "w-oren-pike", "name": "Oren Pike", "age": 35, "alignment": "Heel", "push": "Jobber",
+    "inRing": { "brawling": 55, "technical": 44, "aerial": 20, "psychology": 48, "selling": 70, "stamina": 60 },
+    "entertainment": { "mic": 35, "charisma": 32, "starQuality": 25 },
+    "popularity": 14, "momentum": 25, "fatigue": 25, "morale": 45
+  },
+  {
+    "id": "w-wes-calloway", "name": "Wes Calloway", "age": 30, "alignment": "Tweener", "push": "Jobber",
+    "inRing": { "brawling": 50, "technical": 50, "aerial": 38, "psychology": 45, "selling": 64, "stamina": 66 },
+    "entertainment": { "mic": 44, "charisma": 40, "starQuality": 30 },
+    "popularity": 16, "momentum": 35, "fatigue": 18, "morale": 58
+  }
+]
