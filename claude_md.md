@@ -1,0 +1,215 @@
+# CLAUDE.md — Wrestling Management Simulator (TEW-style)
+
+Acest fișier definește arhitectura, regulile de cod, schema de date și formulele matematice ale proiectului. Citește-l complet înainte de a face orice modificare în cod.
+
+---
+
+## 1. Prezentare Generală
+Un simulator de management și booking pentru pro-wrestling inspirat de **TEW IX**. Jucătorul conduce o promoție, gestionează rosterul, creează carduri de show-uri (meciuri și segmente/promo-uri), rulează simularea și urmărește evoluția popularității, oboselii, moralului și finanțelor.
+
+---
+
+## 2. Tech Stack
+- **Framework:** React + TypeScript (Strict Mode activat)
+- **Styling:** Tailwind CSS + shadcn/ui (pentru tabele, filtre, modale și formulare)
+- **State Management:** Zustand (cu serializare JSON pentru Save/Load)
+- **Persistență:** LocalStorage / IndexedDB (MVP), cu posibilitate de export/import `.json`
+- **Testare:** Vitest (obligatoriu pentru toate funcțiile din motorul de simulare)
+
+---
+
+## 3. Structura Proiectului
+Separarea dintre **Date**, **Motorul de Simulare** și **Interfață** este strictă:
+
+```text
+src/
+├── types/          # Toate interfețele TypeScript (Wrestler, Promotion, Segment, etc.)
+├── data/           # Fișiere JSON de seed (wrestleri, promoții, chimii)
+├── engine/         # Funcții PURE de TypeScript (fără importuri React/UI!)
+│   ├── matchEngine.ts
+│   ├── angleEngine.ts
+│   ├── showEngine.ts
+│   ├── progressionEngine.ts
+│   └── __tests__/  # Teste unitare Vitest pentru fiecare fișier din engine
+├── store/          # Store-ul Zustand (starea jocului, acțiuni, Save/Load)
+├── components/     # Componente UI reutilizabile (tabele, carduri, badge-uri)
+└── pages/          # Ecranele principale (Roster, Booker, ShowResults, Finances)
+```
+
+---
+
+## 4. Reguli de Cod și Constrângeri
+1. **Zero logică de simulare în UI:** Componentele React doar afișează date din store și apelează acțiuni. Toate calculele stau în `src/engine/`.
+2. **Funcții pure în Engine:** Funcțiile din `src/engine/` primesc date ca parametri și returnează rezultate noi, fără să modifice direct obiectele primite (immutability).
+3. **Tipuri stricte:** Nu folosi `any`. Orice entitate nouă se definește întâi în `src/types/`.
+4. **Teste obligatorii pentru Engine:** Ori de câte ori adaugi sau modifici o formulă în `src/engine/`, scrie sau actualizează testele unitare în `src/engine/__tests__/`.
+5. **Modificări incrementale:** Implementează câte o singură funcționalitate odată. Nu rescrie fișiere întregi care nu au legătură cu task-ul curent.
+6. **RNG determinist opțional:** Funcțiile care folosesc factor aleatoriu (ex: varianța meciului) trebuie să accepte un parametru opțional `rng?: () => number` (default `Math.random`) pentru a putea fi testate determinist.
+
+---
+
+## 5. Schema Bazei de Date (`src/types/game.ts`)
+
+```typescript
+export type Alignment = 'Face' | 'Heel' | 'Tweener';
+export type PushLevel = 'Main Event' | 'Upper Midcard' | 'Midcard' | 'Opener' | 'Jobber';
+export type RoadAgentNote =
+  | 'AllOut'
+  | 'SlowBuild'
+  | 'CallInRing'
+  | 'Scripted'
+  | 'CleanFinish'
+  | 'DirtyFinish';
+
+export interface Wrestler {
+  id: string;
+  name: string;
+  age: number;
+  alignment: Alignment;
+  push: PushLevel;
+
+  // Atribute pe scară 0 - 100
+  inRing: {
+    brawling: number;
+    technical: number;
+    aerial: number;
+    psychology: number; // Structurarea unui meci
+    selling: number;    // Credibilitatea adversarului
+    stamina: number;    // Rezistența la meciuri lungi
+  };
+  entertainment: {
+    mic: number;
+    charisma: number;
+    starQuality: number; // Aura de star
+  };
+
+  popularity: number;   // 0 - 100
+  momentum: number;     // 0 - 100
+  fatigue: number;      // 0 - 100
+  morale: number;       // 0 - 100
+}
+
+export interface Promotion {
+  id: string;
+  name: string;
+  money: number;
+  prestige: number;     // 0 - 100
+  // Suma ponderilor trebuie să fie 1.0
+  product: {
+    inRingWeight: number;     // ex: 0.7 (stil workrate)
+    popularityWeight: number; // ex: 0.3 (stil sports entertainment)
+  };
+}
+
+export interface Contract {
+  id: string;
+  wrestlerId: string;
+  promotionId: string;
+  type: 'Exclusive' | 'PayPerAppearance';
+  wagePerMonth: number;
+  expiresWeek: number;
+}
+
+export interface Chemistry {
+  wrestlerAId: string;
+  wrestlerBId: string;
+  type: 'Opponent' | 'TagTeam';
+  modifier: number; // între -10 și +10
+}
+
+export interface Segment {
+  id: string;
+  type: 'Match' | 'Angle';
+  participantIds: string[];
+  winnerId?: string;
+  durationMinutes: number;
+  roadAgentNotes: RoadAgentNote[];
+  rating?: number;   // 0 - 100 (calculat la Run Show)
+  notes?: string[];  // Feedback text pentru jucător
+}
+
+export interface Show {
+  id: string;
+  name: string;
+  week: number;
+  promotionId: string;
+  segments: Segment[]; // Ultimul segment este Main Event, penultimul Co-Main Event
+  overallRating?: number;
+  revenue?: number;
+  expenses?: number;
+}
+```
+
+---
+
+## 6. Formulele Motorului de Simulare (`src/engine/`)
+
+Toate ratingurile finale se limitează (clamp) între `0` și `100`.
+
+### 6.1. Match Engine (`matchEngine.ts`)
+1. **Performanța In-Ring per wrestler:**
+   ```text
+   primarySkill = max(brawling, technical, aerial)
+   inRingPerf = (primarySkill * 0.45) + (psychology * 0.35) + (selling * 0.20)
+   ```
+   - **Penalizare oboseală:** Dacă `fatigue > 60`, scade `(fatigue - 60) * 0.3` din `inRingPerf` și adaugă nota: `"[Name] looked tired."`.
+   - **Penalizare durată:** Limita confortabilă este `stamina / 4` minute. Dacă `durationMinutes > stamina / 4`, scade `(durationMinutes - stamina / 4) * 1.5` și adaugă nota: `"[Name] was exhausted by the end of the match."`.
+
+2. **Nota de bază a meciului:**
+   ```text
+   matchInRing = avg(inRingPerf of participants)
+   matchPop    = avg(popularity of participants)
+   baseRating  = (matchInRing * promotion.product.inRingWeight)
+               + (matchPop * promotion.product.popularityWeight)
+   ```
+
+3. **Modificatori și Plafoane:**
+   - **Plafon Psychology:** Dacă `max(psychology of participants) < 60` și `durationMinutes > 15`, aplică `-8` și adaugă nota: `"The match lacked direction and psychology."`.
+   - **Chimie:** Caută în `Chemistry[]` perechea de participanți (indiferent de ordine). Adaugă `modifier` (`-10` la `+10`). Dacă `>= 5` adaugă `"Great chemistry!"`, dacă `<= -5` adaugă `"Awkward chemistry."`.
+   - **Road Agent Notes:**
+     - `AllOut`: `+5` la rating (dar aplică `+15` oboseală extra la progresie).
+     - `SlowBuild`: `+4` la rating dacă `durationMinutes > 15` și toți participanții au `psychology >= 70`; altfel `-4`.
+     - `DirtyFinish`: `-3` la rating (protejează momentum-ul învinsului).
+   - **Varianță:** Adaugă o valoare aleatorie între `-3` și `+3`.
+   - **Clamp:** `Math.max(0, Math.min(100, Math.round(finalRating)))`.
+
+### 6.2. Angle / Promo Engine (`angleEngine.ts`)
+Se calculează pe baza celui mai bun vorbitor (sau media ponderată cu cel mai bun vorbitor) din segment:
+```text
+angleRating = (mic * 0.40) + (charisma * 0.30) + (starQuality * 0.15) + (popularity * 0.15)
+```
+Adaugă varianță `(-3, +3)` și clamp `0 - 100`.
+
+### 6.3. Show Rating (`showEngine.ts`)
+Ultimul segment din array este **Main Event**, penultimul este **Co-Main Event**, restul formează **Undercard**:
+- Dacă show-ul are cel puțin 3 segmente:
+  ```text
+  showRating = (mainEvent * 0.55) + (coMainEvent * 0.20) + (avgUndercard * 0.25)
+  ```
+- Dacă are 2 segmente: `(mainEvent * 0.70) + (coMainEvent * 0.30)`.
+- Dacă are 1 segment: `mainEvent`.
+
+### 6.4. Progresie Post-Show (`progressionEngine.ts`)
+La finalizarea unui show și avansarea săptămânii:
+- **Popularitate:**
+  - Dacă `matchRating > wrestler.popularity + 5`: câștigătorul primește `+2`, ceilalți `+1`.
+  - Dacă un wrestler pierde contra unui adversar cu popularitate cu cel puțin 15 puncte mai mică: scade `-2`.
+- **Momentum:**
+  - Victorie: `+5` (`+2` dacă `DirtyFinish`).
+  - Înfrângere: `-5` (`-1` dacă `DirtyFinish`).
+- **Oboseală:**
+  - Participanții la meciuri: `+ (durationMinutes * 0.8)` (plus `+15` dacă `AllOut`).
+  - Wrestlerii care NU au luptat în această săptămână: `-10` (minim `0`).
+- **Finanțe:**
+  - Venit show: `(promotion.prestige * 100) + (showRating * 50)`.
+  - Cheltuieli: salariile aferente săptămânii/aparițiilor.
+
+---
+
+## 7. Roadmap de Dezvoltare (Vertical Slices)
+Nu trece la faza următoare până când cea curentă nu este completă și testată:
+- **Faza 1 — Core DB & Roster:** Setup proiect, tipuri, date seed (15-20 wrestleri), tabel Roster cu sortare/filtrare și pagină de profil.
+- **Faza 2 — Show Booker & Match Engine:** Implementare `src/engine/` + teste Vitest, ecran de booking (adăugare meciuri/angle-uri, alegere câștigător și Road Agent Notes) și ecran de rezultate (`Run Show`).
+- **Faza 3 — Calendar & Progresie:** Avansare săptămână, aplicare `progressionEngine`, istoric show-uri, finanțe și Save/Load JSON.
+- **Faza 4 — Storylines, Titluri & Contracte:** Centuri (istoric + prestigiu), feud-uri (heat), negocieri de contracte.
+- **Faza 5 — AI World:** Promoții controlate de AI care rulează show-uri proprii și semnează wrestleri.
