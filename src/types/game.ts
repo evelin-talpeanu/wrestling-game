@@ -66,6 +66,10 @@ export interface Injury {
 export type Stipulation = 'Cage' | 'Ladder' | 'NoDQ' | 'Hardcore' | 'SubmissionMatch';
 export const STIPULATIONS: readonly Stipulation[] = ['Cage', 'Ladder', 'NoDQ', 'Hardcore', 'SubmissionMatch'];
 
+/** Obiectivul dat de booker unui meci (Faza 9): schimbă nota, oboseala și momentum-ul. */
+export type MatchAim = 'StealTheShow' | 'Protect' | 'Story' | 'ShortAndSweet';
+export const MATCH_AIMS: readonly MatchAim[] = ['StealTheShow', 'Protect', 'Story', 'ShortAndSweet'];
+
 export interface Promotion {
   id: string;
   name: string;
@@ -154,6 +158,8 @@ export interface Segment {
   sides?: string[][];
   finish?: MatchFinish; // Doar pentru meciuri; lipsește = Pinfall
   stipulation?: Stipulation; // Doar pentru meciuri; lipsește = meci normal
+  aim?: MatchAim; // Doar pentru meciuri; lipsește = fără obiectiv
+  crowdHeat?: number; // Entuziasmul publicului după segment (0-100, calculat la Run Show)
   winnerId?: string;
   titleId?: string;  // Doar pentru meciuri: titlul pus în joc
   durationMinutes: number;

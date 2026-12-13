@@ -303,6 +303,7 @@ export interface AiWeekInput {
   titles: readonly Title[];
   feuds: readonly Feud[];
   tagTeams?: readonly TagTeam[];
+  recentShows?: readonly Show[]; // Show-urile AI anterioare (burnout)
 }
 
 export interface AiWeekOutcome {
@@ -373,7 +374,7 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       paid = { ...promotion, money: promotion.money - calculateWeeklyPayroll(contracts, promotion.id, new Set()) };
     } else {
       const draft: Show = { id: `${promotion.id}-w${week}`, name: aiShowName(promotion, week), week, promotionId: promotion.id, segments };
-      const outcome = playShow({ draft, wrestlers, promotion, contracts, chemistry, titles, feuds }, rng);
+      const outcome = playShow({ draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows: input.recentShows }, rng);
       titles = relinquishSecondary(outcome.titles, promotion.id, week);
       feuds = outcome.feuds;
       wrestlers = outcome.wrestlers;

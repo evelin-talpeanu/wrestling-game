@@ -33,7 +33,12 @@ function showOf(segments: Segment[], week = 5): Show {
   return { id: 's', name: 'Show', week, promotionId: 'p', segments, overallRating: 60 };
 }
 
-const roster = [makeWrestler('a', { name: 'Champ' }), makeWrestler('b', { name: 'Challenger' }), makeWrestler('c')];
+// Tweenerii nu primesc bonus / penalizare de aliniere (Faza 9), ca testele să măsoare doar titlul.
+const roster = [
+  makeWrestler('a', { name: 'Champ' }),
+  makeWrestler('b', { name: 'Challenger', alignment: 'Tweener' }),
+  makeWrestler('c', { alignment: 'Tweener' }),
+];
 
 describe('titleMatchModifier', () => {
   it('is (prestige - 50) / 10, between -5 and +5', () => {

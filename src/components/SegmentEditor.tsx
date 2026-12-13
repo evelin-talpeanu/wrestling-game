@@ -9,8 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DURATION_LIMITS, toggleRoadAgentNote } from '@/engine/bookingValidation';
 import { signedIds } from '@/engine/contractEngine';
 import { feudForSegment, feudModifier } from '@/engine/feudEngine';
-import { STIPULATION_RULES } from '@/engine/balance';
+import { SHORT_AND_SWEET_MAX_MINUTES, STIPULATION_RULES } from '@/engine/balance';
 import {
+  AIM_HINTS,
+  AIM_LABELS,
   FINISH_LABELS,
   finishOf,
   isNonFinish,
@@ -28,6 +30,7 @@ import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { cn } from '@/lib/utils';
 import { playerTitlesOf, useGameStore } from '@/store/gameStore';
 import {
+  MATCH_AIMS,
   MATCH_FINISHES,
   ROAD_AGENT_NOTES,
   STIPULATIONS,
@@ -38,6 +41,7 @@ import {
 
 const NO_TITLE = 'none';
 const NO_STIPULATION = 'normal';
+const NO_AIM = 'none';
 
 interface SegmentEditorProps {
   segment: Segment;
@@ -392,6 +396,41 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
                         +{STIPULATION_RULES[s].ratingBonus} · {STIPULATION_RULES[s].featured} ·{' '}
                         {Math.round(STIPULATION_RULES[s].injuryChance * 100)}% injury risk
                       </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {isMatch && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">Aim</div>
+              <Select
+                value={segment.aim ?? NO_AIM}
+                onValueChange={(v) => {
+                  const aim = MATCH_AIMS.find((a) => a === v);
+                  // Short and Sweet: cel mult 8 minute.
+                  const durationMinutes =
+                    aim === 'ShortAndSweet'
+                      ? Math.min(segment.durationMinutes, SHORT_AND_SWEET_MAX_MINUTES)
+                      : segment.durationMinutes;
+                  update({ aim, durationMinutes });
+                }}
+              >
+                <SelectTrigger className="w-44" aria-label="Match aim">
+                  <SelectValue>
+                    {(v: string | null) => {
+                      const a = MATCH_AIMS.find((x) => x === v);
+                      return a ? AIM_LABELS[a] : 'No aim';
+                    }}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false} className="min-w-80">
+                  <SelectItem value={NO_AIM}>No aim</SelectItem>
+                  {MATCH_AIMS.map((a) => (
+                    <SelectItem key={a} value={a}>
+                      {AIM_LABELS[a]}
+                      <span className="text-xs text-muted-foreground">{AIM_HINTS[a]}</span>
                     </SelectItem>
                   ))}
                 </SelectContent>

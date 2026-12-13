@@ -1,4 +1,5 @@
-import type { MatchFinish, MatchType, Segment, Stipulation } from '@/types/game';
+import type { MatchAim, MatchFinish, MatchType, Segment, Stipulation } from '@/types/game';
+import { SHORT_AND_SWEET_MAX_MINUTES } from './balance';
 
 /** Câți wrestleri poate avea o latură (un wrestler singur sau o echipă). */
 export const MAX_SIDE_SIZE = 3;
@@ -57,6 +58,21 @@ export const STIPULATION_LABELS: Record<Stipulation, string> = {
   SubmissionMatch: 'Submission Match',
 };
 
+export const AIM_LABELS: Record<MatchAim, string> = {
+  StealTheShow: 'Steal the Show',
+  Protect: 'Protect',
+  Story: 'Tell a Story',
+  ShortAndSweet: 'Short and Sweet',
+};
+
+/** Explicația scurtă a fiecărui obiectiv, pentru Booker. */
+export const AIM_HINTS: Record<MatchAim, string> = {
+  StealTheShow: '+4 rating · +10 fatigue · more injury risk',
+  Protect: '-3 rating · half fatigue · loser keeps momentum',
+  Story: '±2 rating (12+ min, psychology 65+) · loser loses less momentum',
+  ShortAndSweet: '+2 rating · half fatigue · max 8 min',
+};
+
 export function finishOf(segment: Segment): MatchFinish {
   return segment.finish ?? 'Pinfall';
 }
@@ -106,9 +122,13 @@ export function validateSides(segment: Segment): string[] {
     if (segment.sides !== undefined) errors.push('Only matches have sides.');
     if (segment.finish !== undefined) errors.push('Only matches have a finish.');
     if (segment.stipulation !== undefined) errors.push('Only matches have a stipulation.');
+    if (segment.aim !== undefined) errors.push('Only matches have an aim.');
     return errors;
   }
   const errors: string[] = [];
+  if (segment.aim === 'ShortAndSweet' && segment.durationMinutes > SHORT_AND_SWEET_MAX_MINUTES) {
+    errors.push(`Short and Sweet lasts at most ${SHORT_AND_SWEET_MAX_MINUTES} minutes.`);
+  }
   const sides = sidesOf(segment);
   if (segment.sides !== undefined) {
     // Cu sub 2 wrestleri, eroarea de participanți din validateSegment spune deja ce lipsește.

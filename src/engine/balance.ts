@@ -201,3 +201,31 @@ export const WEAR = {
   /** Stamina efectivÄƒ scade cu uzura: stamina - wear * factor. */
   staminaPenaltyFactor: 0.2,
 } as const;
+
+/** Obiectivele de meci (Faza 9). Oboseala: multiplicator pe oboseala de durată, plus un extra fix. */
+export const AIMS = {
+  StealTheShow: { ratingBonus: 4, fatigueMultiplier: 1, extraFatigue: 10, injuryChance: 0.01 },
+  Protect: { ratingBonus: -3, fatigueMultiplier: 0.5, extraFatigue: 0, injuryChance: 0 },
+  Story: { ratingBonus: 0, fatigueMultiplier: 1, extraFatigue: 0, injuryChance: 0 },
+  ShortAndSweet: { ratingBonus: 2, fatigueMultiplier: 0.5, extraFatigue: 0, injuryChance: 0 },
+} as const;
+
+/** Story: bonus doar cu meci lung și un wrestler care știe să-l structureze; altfel penalizare. */
+export const STORY = { minMinutes: 12, minPsychology: 65, bonus: 2, loserMomentum: 3 } as const;
+/** Short and Sweet: meci de cel mult 8 minute. */
+export const SHORT_AND_SWEET_MAX_MINUTES = 8;
+
+/** Publicul (Faza 9). */
+export const CROWD = {
+  // Face vs Heel
+  faceHeelBonus: 2,
+  sameAlignmentPenalty: 2,
+  // Crowd heat: pornește din prestigiu, bonus = (heat - 50) / divisor (limitat), apoi se apropie de nota segmentului.
+  heatDivisor: 10,
+  heatMaxModifier: 3,
+  heatFollow: 0.3,
+  // Burnout: perechi de adversari repetate în ultimele `burnoutWeeks` săptămâni (rivalii din feud sunt scutiți).
+  burnoutWeeks: 4,
+  burnoutPerRepeat: 3,
+  burnoutMax: 9,
+} as const;

@@ -6,6 +6,7 @@ import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { formatMoney, formatSignedMoney } from '@/lib/format';
 import { showProfit } from '@/lib/show';
 import {
+  AIM_LABELS,
   FINISH_LABELS,
   finishOf,
   hasTeams,
@@ -40,6 +41,14 @@ export function SegmentResultList({ show, nameOf }: { show: Show; nameOf: NameOf
                 {seg.stipulation && (
                   <span className="rounded border border-orange-500/40 px-1.5 py-px text-orange-300">
                     {STIPULATION_LABELS[seg.stipulation]}
+                  </span>
+                )}
+                {seg.aim && (
+                  <span className="rounded border border-sky-500/40 px-1.5 py-px text-sky-300">{AIM_LABELS[seg.aim]}</span>
+                )}
+                {seg.crowdHeat !== undefined && (
+                  <span className="rounded border px-1.5 py-px" title="Crowd heat after this segment (0-100)">
+                    Crowd {seg.crowdHeat}
                   </span>
                 )}
                 {seg.type === 'Match' && finishOf(seg) !== 'Pinfall' && (

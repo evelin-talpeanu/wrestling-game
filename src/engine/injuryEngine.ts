@@ -2,7 +2,7 @@ import type { Contract, Segment, Show, Title, Wrestler } from '@/types/game';
 import type { NewInjury } from '@/types/progression';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
-import { INJURY, STIPULATION_RULES, WEAR } from './balance';
+import { AIMS, INJURY, STIPULATION_RULES, WEAR } from './balance';
 import { vacateTitles } from './titleEngine';
 
 export { INJURY, WEAR } from './balance';
@@ -18,6 +18,7 @@ function clamp(value: number, min: number, max: number): number {
 export function injuryChance(wrestler: Wrestler, segment: Segment): number {
   let chance = INJURY.baseChance;
   if (segment.stipulation) chance += STIPULATION_RULES[segment.stipulation].injuryChance;
+  if (segment.aim) chance += AIMS[segment.aim].injuryChance;
   if (segment.roadAgentNotes.includes('AllOut')) chance += INJURY.allOutChance;
   if (wrestler.fatigue > INJURY.fatigueThreshold) {
     chance += (wrestler.fatigue - INJURY.fatigueThreshold) * INJURY.fatigueChancePerPoint;

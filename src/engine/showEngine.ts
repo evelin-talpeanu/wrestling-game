@@ -1,6 +1,7 @@
 import type { Segment, Show } from '@/types/game';
 import type { Rng, SegmentResult, SimulationContext } from '@/types/simulation';
 import { simulateAngle } from './angleEngine';
+import { alignmentModifier, burnoutPenalty, crowdHeatModifier, nextCrowdHeat } from './crowdEngine';
 import { feudForSegment, feudModifier } from './feudEngine';
 import { simulateMatch } from './matchEngine';
 import { titleMatchModifier } from './titleEngine';
@@ -53,17 +54,46 @@ export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: R
     notes.push(`The crowd was invested in the feud (${signed(modifier)}).`);
   }
 
+  // Face vs Heel (Faza 9, vezi crowdEngine).
+  const alignment = alignmentModifier(segment, ctx.wrestlers);
+  if (alignment.modifier !== 0) {
+    rating += alignment.modifier;
+    if (alignment.note) notes.push(`${alignment.note} (${signed(alignment.modifier)})`);
+  }
+
   return { rating: clampRating(rating), notes };
 }
 
 /**
- * Rulează un show complet. Returnează un Show NOU cu `rating` și `notes` pe fiecare segment
- * și `overallRating` calculat. Nu aplică progresie și nu calculează finanțe (Faza 3).
+ * Rulează un show complet. Returnează un Show NOU cu `rating`, `notes` și `crowdHeat` pe fiecare segment
+ * și `overallRating` calculat. Segmentele rulează în ordine: crowd heat-ul pornește din prestigiul promoției,
+ * dă un bonus/penalizare fiecărui segment și se apropie apoi de nota lui. Meciurile repetate (burnout) se penalizează.
+ * Nu aplică progresie și nu calculează finanțe.
  */
 export function runShow(show: Show, ctx: SimulationContext, rng: Rng = Math.random): Show {
+  let heat = ctx.promotion.prestige;
   const segments = show.segments.map((segment) => {
     const result = simulateSegment(segment, ctx, rng);
-    return { ...segment, rating: result.rating, notes: result.notes };
+    let rating = result.rating;
+    const notes = [...result.notes];
+
+    const burnout = burnoutPenalty(segment, show, ctx.recentShows ?? [], ctx.feuds);
+    if (burnout.penalty > 0) {
+      rating -= burnout.penalty;
+      notes.push(
+        `The crowd has seen this match ${burnout.repeats} time${burnout.repeats === 1 ? '' : 's'} recently (${signed(-burnout.penalty)}).`,
+      );
+    }
+
+    const crowd = crowdHeatModifier(heat);
+    if (Math.round(crowd) !== 0) {
+      rating += crowd;
+      notes.push(crowd > 0 ? `The crowd was hot (${signed(crowd)}).` : `The crowd was flat (${signed(crowd)}).`);
+    }
+
+    rating = clampRating(rating);
+    heat = nextCrowdHeat(heat, rating);
+    return { ...segment, rating, notes, crowdHeat: Math.round(heat) };
   });
   return {
     ...show,

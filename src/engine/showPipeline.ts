@@ -16,8 +16,8 @@ import { processTitleMatches } from './titleEngine';
  * O regulă nouă care ține de show se adaugă aici o singură dată. Funcție pură (cu `rng` opțional).
  */
 export function playShow(input: ShowPipelineInput, rng: Rng = Math.random): ShowPipelineOutcome {
-  const { draft, wrestlers, promotion, contracts, chemistry, titles, feuds } = input;
-  const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds }, rng);
+  const { draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows } = input;
+  const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds, recentShows }, rng);
   const withTitles = processTitleMatches(rated, titles, wrestlers);
   const withHeat = applyShowHeat(withTitles.show, feuds, wrestlers);
   const outcome = processShow({ show: withHeat.show, wrestlers, promotion, contracts });

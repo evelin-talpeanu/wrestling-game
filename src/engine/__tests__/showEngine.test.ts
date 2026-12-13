@@ -34,7 +34,7 @@ describe('calculateShowRating', () => {
 
 describe('runShow', () => {
   const a = makeWrestler('a');
-  const b = makeWrestler('b');
+  const b = makeWrestler('b', { alignment: 'Tweener' });
   const t = makeWrestler('t', { popularity: 60, entertainment: { mic: 80, charisma: 70, starQuality: 60 } });
   const ctx = makeContext([a, b, t]);
 
@@ -48,9 +48,11 @@ describe('runShow', () => {
 
   it('rates every segment and the show, using the right engine per type', () => {
     const result = runShow(show, ctx, noVariance);
-    expect(result.segments.map((s) => s.rating)).toEqual([71, 55]);
-    // 55 * 0.7 + 71 * 0.3 = 38.5 + 21.3 = 59.8 → 60
-    expect(result.overallRating).toBe(60);
+    // Meciul: 55, plus crowd heat-ul lăsat de angle: 50 + (71 - 50) * 0.3 = 56.3 → +0.63 → 56.
+    expect(result.segments.map((s) => s.rating)).toEqual([71, 56]);
+    expect(result.segments.map((s) => s.crowdHeat)).toEqual([56, 56]);
+    // 56 * 0.7 + 71 * 0.3 = 39.2 + 21.3 = 60.5 → 61
+    expect(result.overallRating).toBe(61);
     expect(result.segments.every((s) => Array.isArray(s.notes))).toBe(true);
   });
 

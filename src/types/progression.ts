@@ -60,6 +60,7 @@ export interface ShowPipelineInput {
   chemistry: readonly Chemistry[];
   titles: readonly Title[];
   feuds: readonly Feud[];
+  recentShows?: readonly Show[]; // Show-urile anterioare (burnout); pot include și alte promoții
 }
 
 /** O accidentare nouă dintr-un show. */

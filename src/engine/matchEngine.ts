@@ -3,7 +3,7 @@ import type { InRingPerformance, Rng, SegmentResult, SimulationContext } from '@
 import { hasTeams, isNonFinish, sidesOf } from './sidesEngine';
 import { tagChemistryModifier } from './tagTeamEngine';
 import { average, clampRating, resolveParticipants, variance } from './utils';
-import { FEATURED_SKILL_WEIGHT, MATCH, STIPULATION_RULES, WEAR } from './balance';
+import { AIMS, FEATURED_SKILL_WEIGHT, MATCH, STIPULATION_RULES, STORY, WEAR } from './balance';
 
 export { MATCH } from './balance';
 
@@ -124,7 +124,17 @@ export function simulateMatch(segment: Segment, ctx: SimulationContext, rng: Rng
   // 3d. Spectacolul stipulației
   if (segment.stipulation) rating += STIPULATION_RULES[segment.stipulation].ratingBonus;
 
-  // 3e. Varianță + clamp
+  // 3e. Obiectivul meciului (Faza 9)
+  if (segment.aim) {
+    rating += AIMS[segment.aim].ratingBonus;
+    if (segment.aim === 'Story') {
+      const told = duration >= STORY.minMinutes && maxPsychology >= STORY.minPsychology;
+      rating += told ? STORY.bonus : -STORY.bonus;
+      notes.push(told ? 'They told a compelling story.' : 'The story never came together.');
+    }
+  }
+
+  // 3f. Varianță + clamp
   rating += variance(rng, MATCH.varianceRange);
 
   return { rating: clampRating(rating), notes };

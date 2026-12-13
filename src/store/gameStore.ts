@@ -221,6 +221,7 @@ export const useGameStore = create<GameState>()(
                 next.sides = undefined;
                 next.finish = undefined;
                 next.stipulation = undefined;
+                next.aim = undefined;
               }
               // Participanții sunt mereu laturile concatenate; cu echipe, titlurile nu se pun în joc (încă).
               if (next.sides) {
@@ -279,6 +280,7 @@ export const useGameStore = create<GameState>()(
               chemistry: s.chemistry,
               titles: s.titles,
               feuds: s.feuds,
+              recentShows: s.showHistory,
             },
             rng.next,
           );
@@ -314,6 +316,7 @@ export const useGameStore = create<GameState>()(
                   titles: s.titles,
                   feuds: s.feuds,
                   tagTeams: s.tagTeams,
+                  recentShows: s.worldShows,
                 },
                 rng.next,
               )

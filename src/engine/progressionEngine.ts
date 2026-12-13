@@ -12,7 +12,7 @@ import type {
 import { isLastDayOfWeek, weekOfDay, WEEKS_PER_YEAR } from './calendar';
 import { isNonFinish, winnerIdsOf } from './sidesEngine';
 import { average } from './utils';
-import { PROGRESSION, STIPULATION_RULES } from './balance';
+import { AIMS, PROGRESSION, STIPULATION_RULES, STORY } from './balance';
 import { weeklyRecovery } from './injuryEngine';
 
 export { PROGRESSION } from './balance';
@@ -71,15 +71,22 @@ export function calculateSegmentChanges(
     }
 
     // Momentum (doar dacă meciul are un câștigător)
+    // Obiective: Protect nu lasă învinsul să piardă momentum; Story îl face să piardă mai puțin.
     if (winnerId !== undefined) {
-      delta.momentum += isWinner
-        ? dirty ? PROGRESSION.dirtyWinMomentum : PROGRESSION.winMomentum
-        : -(dirty ? PROGRESSION.dirtyLossMomentum : PROGRESSION.lossMomentum);
+      const loss =
+        segment.aim === 'Protect'
+          ? 0
+          : segment.aim === 'Story' && !dirty
+            ? STORY.loserMomentum
+            : dirty ? PROGRESSION.dirtyLossMomentum : PROGRESSION.lossMomentum;
+      delta.momentum += isWinner ? (dirty ? PROGRESSION.dirtyWinMomentum : PROGRESSION.winMomentum) : -loss;
     }
 
     // Oboseală
+    const aim = segment.aim ? AIMS[segment.aim] : undefined;
     delta.fatigue +=
-      segment.durationMinutes * PROGRESSION.fatiguePerMinute +
+      segment.durationMinutes * PROGRESSION.fatiguePerMinute * (aim?.fatigueMultiplier ?? 1) +
+      (aim?.extraFatigue ?? 0) +
       (allOut ? PROGRESSION.allOutFatigue : 0) +
       (segment.stipulation ? STIPULATION_RULES[segment.stipulation].extraFatigue : 0);
 

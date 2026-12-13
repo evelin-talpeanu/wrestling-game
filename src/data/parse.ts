@@ -4,6 +4,7 @@ import {
   ROAD_AGENT_NOTES,
   MATCH_FINISHES,
   STIPULATIONS,
+  MATCH_AIMS,
   type Alignment,
   type Chemistry,
   type Contract,
@@ -181,6 +182,9 @@ export function parseSegment(raw: unknown, path = 'segment'): Segment {
   }
   if (o.finish !== undefined) segment.finish = oneOf(o, 'finish', MATCH_FINISHES, path);
   if (o.stipulation !== undefined) segment.stipulation = oneOf(o, 'stipulation', STIPULATIONS, path);
+  if (o.aim !== undefined) segment.aim = oneOf(o, 'aim', MATCH_AIMS, path);
+  const crowdHeat = optionalNum(o, 'crowdHeat', path, 0, 100);
+  if (crowdHeat !== undefined) segment.crowdHeat = crowdHeat;
   if (winnerId !== undefined) segment.winnerId = winnerId;
   if (o.titleId !== undefined) segment.titleId = str(o, 'titleId', path);
   const rating = optionalNum(o, 'rating', path, 0, 100);
