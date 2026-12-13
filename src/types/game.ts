@@ -55,7 +55,12 @@ export interface Wrestler {
   injury?: Injury;      // Lipsește = sănătos
   managerId?: string;   // Alt wrestler care îl însoțește la ring (Faza 10)
   gimmick: Gimmick;     // Faza 11
+  personality?: Personality; // Faza 12; lipsește = se deduce din id (personalityOf)
 }
+
+/** Personalitatea backstage (Faza 12). */
+export type Personality = 'Professional' | 'Leader' | 'PrimaDonna' | 'Troublemaker' | 'Loyal' | 'MoneyDriven';
+export const PERSONALITIES: readonly Personality[] = ['Professional', 'Leader', 'PrimaDonna', 'Troublemaker', 'Loyal', 'MoneyDriven'];
 
 /** O accidentare: wrestlerul nu poate fi programat până se vindecă. */
 export interface Injury {

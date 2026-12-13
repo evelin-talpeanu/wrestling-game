@@ -11,6 +11,8 @@ import {
   type Contract,
   type Feud,
   type Gimmick,
+  type Personality,
+  PERSONALITIES,
   type Promotion,
   type Stable,
   type PushLevel,
@@ -102,6 +104,11 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
     gimmick: o.gimmick === undefined ? defaultGimmick() : parseGimmick(o.gimmick, `${path}.gimmick`),
   };
   if (o.managerId !== undefined) wrestler.managerId = str(o, 'managerId', path);
+  if (o.personality !== undefined) {
+    const p = str(o, 'personality', path);
+    if (!PERSONALITIES.includes(p as Personality)) fail(`.personality`, 'unknown personality');
+    wrestler.personality = p as Personality;
+  }
   if (o.injury !== undefined) {
     const inj = obj(o.injury, `${path}.injury`);
     const injPath = `${path}.injury`;

@@ -11,6 +11,7 @@ import {
 } from '@/data';
 import { aiDepartures, runAiSigning, runAiWeek } from '@/engine/aiEngine';
 import { angleHasWinner } from '@/engine/angleEngine';
+import { applyWeeklyMorale } from '@/engine/backstageEngine';
 import { newGimmick, pruneStables, validateNewStable } from '@/engine/storylineEngine';
 import { isCardValid } from '@/engine/bookingValidation';
 import { isLastDayOfWeek, isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
@@ -410,9 +411,23 @@ export const useGameStore = create<GameState>()(
                 rng.next,
               )
             : undefined;
+          // Moralul și incidentele backstage, după toate show-urile săptămânii (Faza 12).
+          const weekShow = selectWeekShow(s);
+          const backstage = ai
+            ? applyWeeklyMorale(
+                {
+                  week: selectCurrentWeek(s),
+                  wrestlers: ai.wrestlers,
+                  contracts: s.contracts,
+                  promotions: ai.promotions,
+                  shows: [...(weekShow ? [weekShow] : []), ...ai.shows],
+                },
+                rng.next,
+              )
+            : undefined;
           const outcome = advanceDayEngine({
             currentDay: s.currentDay,
-            wrestlers: ai?.wrestlers ?? s.wrestlers,
+            wrestlers: backstage?.wrestlers ?? ai?.wrestlers ?? s.wrestlers,
             promotion,
             contracts: s.contracts,
             weekShow: selectWeekShow(s),
@@ -451,6 +466,7 @@ export const useGameStore = create<GameState>()(
           });
           const news = [
             ...(ai?.news ?? []),
+            ...(backstage?.news ?? []),
             ...aiDepartures(expired, s.playerPromotionId, finishedWeek),
             ...returnNews(outcome.healedIds, signing.contracts, finishedWeek + 1),
             ...signing.events,

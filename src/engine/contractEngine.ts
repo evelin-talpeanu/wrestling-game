@@ -1,6 +1,7 @@
 import type { ContractLength, ContractOffer, ContractType, OfferOutcome } from '@/types/contract';
 import type { Contract, Promotion, Wrestler } from '@/types/game';
-import { CONTRACTS } from './balance';
+import { CONTRACTS, MORALE } from './balance';
+import { personalityOf } from './personality';
 
 export { CONTRACTS } from './balance';
 
@@ -27,8 +28,9 @@ export function askingWage(
         ? CONTRACTS.highMoraleMultiplier
         : 1;
   const prestige = 1 - (promotion.prestige - 50) * CONTRACTS.prestigePerPoint;
+  const greed = personalityOf(wrestler) === 'MoneyDriven' ? MORALE.moneyDrivenWage : 1;
   return roundWage(
-    raw * CONTRACTS.push[wrestler.push] * CONTRACTS.type[type] * CONTRACTS.length[lengthWeeks] * morale * prestige,
+    raw * CONTRACTS.push[wrestler.push] * CONTRACTS.type[type] * CONTRACTS.length[lengthWeeks] * morale * prestige * greed,
   );
 }
 

@@ -323,3 +323,11 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Ordine:** gimmick, facțiune, experiență și blow-off se adaugă în `simulateSegment`, înaintea alinierii. Pasul 7 din `playShow`: încheierea blow-off-urilor, progresia gimmick-urilor, chimia și experiența. Pipeline-ul returnează și `chemistry` și `tagTeams`; AI-ul le transmite de la o promoție la alta.
 - **AI:** beneficiază de gimmick-uri, chimie și experiență, dar nu creează aliați, facțiuni sau blow-off-uri.
 - **Salvare:** versiunea 14 adaugă `stables: []` și gimmick-ul implicit (`Original`, 50) tuturor wrestlerilor.
+
+**Moral, personalități și backstage (Faza 12, `backstageEngine.ts`)**
+- **Personalități (`Wrestler.personality?`):** Professional, Leader, PrimaDonna, Troublemaker, Loyal, MoneyDriven. Fără valoare salvată, `personalityOf` o deduce stabil din id (jumătate Professional), deci salvarea nu are nevoie de migrare. Se văd în profil.
+- **Moral săptămânal (`applyWeeklyMorale`, la final de săptămână, după show-urile AI, pentru toți wrestlerii cu contract):** apariție în show-ul promoției `+2`; sănătos dar lăsat pe dinafară `-2` (PrimaDonna `-4`); victorie `+2`, înfrângere `-1` (încă `-1` pentru Main Event / Upper Midcard). Dacă promoția n-a avut show, nu contează. Bani: salariu sub 80% din cerere (calculată cu moral neutru 60) `-1` (MoneyDriven `-2`), peste 120% `+1`. Atmosfera: un Leader cu moral `>= 60` în aceeași promoție dă `+1` tuturor; un Troublemaker cu moral `< 40` dă `-1`. Loyal pierde doar jumătate.
+- **Incidente:** șansa pe săptămână `2%` (+`6%` Troublemaker, +`5%` moral `< 30`). Tip Argument / NoShow / Fight, `-5` moral, `-3` momentum, știre `incident` pe pagina World.
+- **Efecte:** în ring, fiecare segment primește `(moral mediu - 50) / 25` (±2), înaintea facțiunilor. La negocieri rămân multiplicatorii de moral din Faza 4; MoneyDriven cere cu 10% mai mult.
+- **Backstage rating (pagina Roster):** moralul mediu al rosterului, `+5` pe Leader fericit, `-5` pe Troublemaker.
+- **Salvare:** câmpurile noi sunt opționale; versiunea rămâne 14.

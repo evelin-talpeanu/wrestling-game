@@ -16,6 +16,7 @@ function makeWrestler(over: Partial<Wrestler> & Pick<Wrestler, 'id' | 'name'>): 
     ...over,
     wear: over.wear ?? 0,
     gimmick: over.gimmick ?? { name: 'Original', rating: 50, sinceWeek: 0 },
+    personality: over.personality ?? 'Professional',
   };
 }
 

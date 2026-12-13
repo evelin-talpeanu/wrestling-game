@@ -17,6 +17,7 @@ import { chemistryFor, primaryStyle } from '@/lib/roster';
 import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
 import { Button } from '@/components/ui/button';
 import { GIMMICK } from '@/engine/storylineEngine';
+import { PERSONALITY_HINTS, PERSONALITY_LABELS, personalityOf } from '@/engine/backstageEngine';
 import type { Wrestler } from '@/types/game';
 
 const NO_MANAGER = 'none';
@@ -112,6 +113,10 @@ export function WrestlerProfilePage() {
               </p>
             )}
             <StatBar label="Morale" value={wrestler.morale} delta={0} />
+            <p className="text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{PERSONALITY_LABELS[personalityOf(wrestler)]}</span> ·{' '}
+              {PERSONALITY_HINTS[personalityOf(wrestler)]}
+            </p>
             <p className="pt-2 text-sm text-muted-foreground">
               {contract
                 ? `${ours ? '' : `${employer?.name ?? 'Another promotion'} · `}${contract.type === 'Exclusive' ? 'Exclusive' : 'Pay per appearance'} · ${formatMoney(contract.wagePerMonth)}/month (${formatMoney(weeklyWage(contract))}/week) · expires ${formatCalendar(contract.expiresWeek)}`

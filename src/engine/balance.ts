@@ -293,3 +293,31 @@ export const TEAMWORK = {
   chemistryBadRating: 40,
   chemistryStep: 1,
 } as const;
+/** Moral, personalități și backstage (Faza 12). */
+export const MORALE = {
+  appeared: 2,          // A apărut în show-ul promoției lui
+  leftOff: -2,          // Sănătos, dar lăsat în afara show-ului
+  win: 2,
+  loss: -1,
+  pushedLoss: -1,       // În plus pentru Main Event / Upper Midcard
+  underpaidRatio: 0.8,  // Salariu < cerere × 0.8
+  underpaid: -1,
+  overpaidRatio: 1.2,
+  overpaid: 1,
+  leaderBonus: 1,       // Un Leader cu moral >= 60 ridică tot rosterul
+  leaderMinMorale: 60,
+  troublemakerPenalty: -1, // Un Troublemaker cu moral < 40 strică atmosfera
+  troublemakerMaxMorale: 40,
+  /** Efectul în ring: (moral mediu - 50) / 25, limitat la ±2. */
+  performanceDivisor: 25,
+  maxPerformance: 2,
+  moneyDrivenWage: 1.1,  // MoneyDriven cere cu 10% mai mult
+  incidentBase: 0.02,
+  incidentTroublemaker: 0.06,
+  incidentLowMorale: 0.05, // Moral < 30
+  lowMoraleIncident: 30,
+  incidentMorale: -5,
+  incidentMomentum: -3,
+  backstagePerLeader: 5,
+  backstagePerTroublemaker: -5,
+} as const;

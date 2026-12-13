@@ -71,6 +71,14 @@ function NewsFeed() {
             {e.weeks ?? '?'} week{e.weeks === 1 ? '' : 's'}
           </>
         );
+      case 'incident':
+        return (
+          <>
+            <span className="text-amber-300">Backstage:</span> {wrestlerLink(e)} ({promoName(e.promotionId)}){' '}
+            {e.incident === 'Fight' ? 'got into a fight' : e.incident === 'NoShow' ? 'no-showed an event' : 'had a heated argument'}{' '}
+            <span className="text-muted-foreground">· morale and momentum down</span>
+          </>
+        );
       case 'returned':
         return (
           <>

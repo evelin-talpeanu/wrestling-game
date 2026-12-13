@@ -18,7 +18,7 @@ import { isRngState, randomSeed } from '@/engine/rng';
 import type { Chemistry, Contract, Title, Wrestler } from '@/types/game';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
-import { WORLD_EVENT_KINDS, type WorldEvent, type WorldEventKind } from '@/types/world';
+import { INCIDENT_TYPES, WORLD_EVENT_KINDS, type IncidentType, type WorldEvent, type WorldEventKind } from '@/types/world';
 
 export const SAVE_VERSION = 14;
 
@@ -65,7 +65,8 @@ function parseWorldNews(raw: unknown): WorldEvent[] {
       typeof e.wrestlerId !== 'string' ||
       !WORLD_EVENT_KINDS.includes(e.kind as WorldEventKind) ||
       (e.wagePerMonth !== undefined && typeof e.wagePerMonth !== 'number') ||
-      (e.weeks !== undefined && typeof e.weeks !== 'number')
+      (e.weeks !== undefined && typeof e.weeks !== 'number') ||
+      (e.incident !== undefined && !INCIDENT_TYPES.includes(e.incident as IncidentType))
     ) {
       throw new Error(`Invalid save: worldNews[${i}]`);
     }
@@ -76,6 +77,7 @@ function parseWorldNews(raw: unknown): WorldEvent[] {
       kind: e.kind as WorldEventKind,
     };
     if (typeof e.wagePerMonth === 'number') event.wagePerMonth = e.wagePerMonth;
+    if (e.incident !== undefined) event.incident = e.incident as IncidentType;
     if (typeof e.weeks === 'number') event.weeks = e.weeks;
     return event;
   });

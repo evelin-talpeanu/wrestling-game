@@ -5,6 +5,7 @@ import { alignmentModifier, burnoutPenalty, crowdHeatModifier, nextCrowdHeat } f
 import { feudForSegment, feudModifier } from './feudEngine';
 import { simulateMatch } from './matchEngine';
 import { titleMatchModifier } from './titleEngine';
+import { moraleModifier } from './backstageEngine';
 import { blowOffModifier, gimmickModifier, stableModifier, teamExperienceModifier } from './storylineEngine';
 import { average, clampRating, resolveParticipants } from './utils';
 import { SHOW } from './balance';
@@ -60,6 +61,12 @@ export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: R
   if (Math.round(gimmick) !== 0) {
     rating += gimmick;
     notes.push(gimmick > 0 ? `The characters connected with the crowd (${signed(gimmick)}).` : `The gimmicks fell flat (${signed(gimmick)}).`);
+  }
+  // Moralul (Faza 12): wrestlerii nemulțumiți lucrează mai slab.
+  const morale = moraleModifier(resolveParticipants(segment.participantIds, ctx.wrestlers));
+  if (Math.round(morale) !== 0) {
+    rating += morale;
+    notes.push(morale > 0 ? `A happy locker room showed (${signed(morale)}).` : `Unhappy workers went through the motions (${signed(morale)}).`);
   }
   const stable = stableModifier(segment, ctx.stables ?? []);
   if (stable.bonus > 0) {

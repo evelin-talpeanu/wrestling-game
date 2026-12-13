@@ -20,6 +20,7 @@ import { signedIds } from '@/engine/contractEngine';
 import { MATCH } from '@/engine/matchEngine';
 import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
+import { backstageRating } from '@/engine/backstageEngine';
 import { ALIGNMENTS, PUSH_LEVELS } from '@/types/game';
 
 interface Column {
@@ -87,7 +88,8 @@ export function RosterPage() {
           <p className="text-sm text-muted-foreground">
             {rows.length} of {wrestlers.length} wrestlers · small numbers show the change from the last show ·{' '}
             <AlertTriangle className="inline size-3.5 text-red-400" /> fatigue above {MATCH.fatigueThreshold} hurts
-            match quality
+            match quality · backstage rating{' '}
+            <span className="font-medium text-foreground">{backstageRating(wrestlers)}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
