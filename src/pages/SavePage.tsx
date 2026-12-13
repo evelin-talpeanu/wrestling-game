@@ -2,13 +2,14 @@ import { Download, RotateCcw, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatCalendar } from '@/engine/calendar';
+import { formatDate, weekOfDay } from '@/engine/calendar';
 import { useGameStore } from '@/store/gameStore';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
 export function SavePage() {
-  const week = useGameStore((s) => s.currentWeek);
+  const day = useGameStore((s) => s.currentDay);
+  const week = weekOfDay(day);
   const exportSave = useGameStore((s) => s.exportSave);
   const importSave = useGameStore((s) => s.importSave);
   const resetSave = useGameStore((s) => s.resetSave);
@@ -46,7 +47,7 @@ export function SavePage() {
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Save Data</h1>
         <p className="text-sm text-muted-foreground">
-          The game saves automatically in this browser. Current date: {formatCalendar(week)}.
+          The game saves automatically in this browser. Current date: {formatDate(day)}.
         </p>
       </div>
 

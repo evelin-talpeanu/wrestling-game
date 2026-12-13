@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Contract, RoadAgentNote, Segment, Show, Wrestler } from '@/types/game';
 import {
+  advanceDay,
   advanceWeek,
   applyRest,
   applyShowProgression,
@@ -254,6 +255,44 @@ describe('processShow', () => {
     const before = structuredClone({ show, roster, promotion });
     processShow({ show, wrestlers: roster, promotion, contracts });
     expect({ show, roster, promotion }).toEqual(before);
+  });
+});
+
+describe('advanceDay', () => {
+  const roster = [makeWrestler('worker', { fatigue: 30 }), makeWrestler('idle', { fatigue: 30 })];
+  const contracts: Contract[] = [
+    { id: 'c1', wrestlerId: 'worker', promotionId: 'p', type: 'Exclusive', wagePerMonth: 5200, expiresWeek: 52 },
+  ];
+  const promotion = { ...makePromotion(0.6), money: 10_000 };
+  const weekShow = showOf([ratedMatch(['worker', 'other'], 50)]);
+
+  it('mid-week: only the day changes (no rest, no wages)', () => {
+    const out = advanceDay({ currentDay: 5, wrestlers: roster, promotion, contracts, weekShow });
+    expect(out.currentDay).toBe(6);
+    expect(out.weekEnded).toBe(false);
+    expect(out.payroll).toBe(0);
+    expect(out.promotion.money).toBe(10_000);
+    expect(out.wrestlers.map((w) => w.fatigue)).toEqual([30, 30]);
+  });
+
+  it('Sunday → Monday ends the week: rest for non-wrestlers and wages paid', () => {
+    const out = advanceDay({ currentDay: 7, wrestlers: roster, promotion, contracts, weekShow });
+    expect(out.currentDay).toBe(8);
+    expect(out.weekEnded).toBe(true);
+    expect(out.payroll).toBe(1200);
+    expect(out.promotion.money).toBe(8800);
+    expect(out.wrestlers.map((w) => w.fatigue)).toEqual([30, 20]);
+  });
+
+  it('a full week of days equals one week of rest and wages', () => {
+    let state = { currentDay: 1, wrestlers: roster, promotion };
+    for (let i = 0; i < 7; i++) {
+      const out = advanceDay({ ...state, contracts, weekShow: undefined });
+      state = { currentDay: out.currentDay, wrestlers: out.wrestlers, promotion: out.promotion };
+    }
+    expect(state.currentDay).toBe(8);
+    expect(state.promotion.money).toBe(8800);
+    expect(state.wrestlers.map((w) => w.fatigue)).toEqual([20, 20]);
   });
 });
 

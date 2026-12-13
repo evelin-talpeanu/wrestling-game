@@ -5,14 +5,14 @@ import { SegmentEditor } from '@/components/SegmentEditor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { validateCard } from '@/engine/bookingValidation';
-import { formatCalendar } from '@/engine/calendar';
+import { daysUntilShowDay, formatDate, isShowDay, SHOW_DAY } from '@/engine/calendar';
 import { selectWeekShow, useGameStore } from '@/store/gameStore';
 
 export function BookerPage() {
   const navigate = useNavigate();
   const wrestlers = useGameStore((s) => s.wrestlers);
   const booking = useGameStore((s) => s.booking);
-  const week = useGameStore((s) => s.currentWeek);
+  const day = useGameStore((s) => s.currentDay);
   const weekShow = useGameStore(selectWeekShow);
   const setShowName = useGameStore((s) => s.setShowName);
   const addSegment = useGameStore((s) => s.addSegment);
@@ -22,7 +22,10 @@ export function BookerPage() {
   const { segments } = booking;
   const { cardErrors, segmentErrors } = useMemo(() => validateCard(segments, wrestlers), [segments, wrestlers]);
   const invalidCount = Object.keys(segmentErrors).length;
-  const canRun = cardErrors.length === 0 && invalidCount === 0;
+  const cardValid = cardErrors.length === 0 && invalidCount === 0;
+  const showToday = isShowDay(day);
+  const daysLeft = daysUntilShowDay(day);
+  const canRun = cardValid && showToday;
 
   /** Pentru fiecare segment: wrestlerii care apar și în alt segment. */
   const bookedElsewhere = useMemo(() => {
@@ -45,8 +48,8 @@ export function BookerPage() {
         <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-6">
           <p className="font-medium">This week's show is done: {weekShow.name} scored {weekShow.overallRating ?? 0}.</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Use <span className="font-medium text-foreground">Advance Week</span> in the header to rest the roster, pay
-            wages and book the next show.
+            Use <span className="font-medium text-foreground">Advance Day</span> in the header. On Monday the roster
+            rests, wages are paid and you can book the next show.
           </p>
           <Button variant="outline" className="mt-4" onClick={() => navigate('/results')}>
             View results
@@ -62,10 +65,15 @@ export function BookerPage() {
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">Show Booker</h1>
           <p className="text-sm text-muted-foreground">
-            {formatCalendar(week)} · The card runs top to bottom: the last segment is the Main Event.
+            {formatDate(day)} · The card runs top to bottom: the last segment is the Main Event.
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {!showToday && (
+            <span className="text-sm text-muted-foreground">
+              The show runs on {SHOW_DAY} (in {daysLeft} day{daysLeft === 1 ? '' : 's'})
+            </span>
+          )}
           {segments.length > 0 && (
             <Button variant="ghost" onClick={clearCard}>
               Clear card
@@ -110,7 +118,7 @@ export function BookerPage() {
         </div>
       </div>
 
-      {!canRun && segments.length > 0 && (
+      {!cardValid && segments.length > 0 && (
         <p className="text-sm text-muted-foreground">
           Fix {invalidCount} segment{invalidCount === 1 ? '' : 's'} above to run the show.
         </p>

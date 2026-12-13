@@ -2,8 +2,8 @@ import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
 import { PLAYER_PROMOTION_ID, seedChemistry, seedContracts, seedPromotions, seedWrestlers } from '@/data';
 import { isCardValid } from '@/engine/bookingValidation';
-import { toCalendar } from '@/engine/calendar';
-import { advanceWeek as advanceWeekEngine, processShow } from '@/engine/progressionEngine';
+import { isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
+import { advanceDay as advanceDayEngine, processShow } from '@/engine/progressionEngine';
 import { runShow as simulateShow } from '@/engine/showEngine';
 import type { Segment, Show } from '@/types/game';
 import type { GameData } from '@/types/save';
@@ -22,8 +22,8 @@ interface GameActions {
   clearCard: () => void;
   /** Simulează cardul, aplică progresia și venitul. Returnează show-ul sau null dacă nu se poate rula. */
   runShow: () => Show | null;
-  /** Odihnă, salarii, săptămâna următoare, card nou. Returnează salariile plătite. */
-  advanceWeek: () => number;
+  /** Ziua următoare. La final de săptămână: odihnă, salarii, card nou. */
+  advanceDay: () => { weekEnded: boolean; payroll: number };
   /** Șterge salvarea și pornește un joc nou. */
   resetSave: () => void;
   /** Încarcă un fișier de salvare. Aruncă eroare dacă e invalid. */
@@ -33,8 +33,8 @@ interface GameActions {
 
 export type GameState = GameData & GameActions;
 
-export function defaultShowName(absoluteWeek: number): string {
-  return `Week ${toCalendar(absoluteWeek).week} Show`;
+export function defaultShowName(absoluteDay: number): string {
+  return `Week ${toCalendar(weekOfDay(absoluteDay)).week} Show`;
 }
 
 function newSegment(type: Segment['type']): Segment {
@@ -49,7 +49,7 @@ function newSegment(type: Segment['type']): Segment {
 
 export function createInitialGameData(): GameData {
   return {
-    currentWeek: 1,
+    currentDay: 1,
     playerPromotionId: PLAYER_PROMOTION_ID,
     wrestlers: structuredClone(seedWrestlers),
     promotions: structuredClone(seedPromotions),
@@ -64,7 +64,7 @@ export function createInitialGameData(): GameData {
 /** Extrage doar datele serializabile din store (fără acțiuni). */
 export function pickGameData(s: GameData): GameData {
   return {
-    currentWeek: s.currentWeek,
+    currentDay: s.currentDay,
     playerPromotionId: s.playerPromotionId,
     wrestlers: s.wrestlers,
     promotions: s.promotions,
@@ -76,9 +76,15 @@ export function pickGameData(s: GameData): GameData {
   };
 }
 
+/** Săptămâna absolută curentă (derivată din zi). */
+export function selectCurrentWeek(s: GameData): number {
+  return weekOfDay(s.currentDay);
+}
+
 /** Show-ul rulat în săptămâna curentă, dacă există. */
 export function selectWeekShow(s: GameData): Show | undefined {
-  return s.showHistory.find((show) => show.week === s.currentWeek);
+  const week = selectCurrentWeek(s);
+  return s.showHistory.find((show) => show.week === week);
 }
 
 export function selectPlayerPromotion(s: GameData) {
@@ -150,17 +156,24 @@ export const useGameStore = create<GameState>()(
             return next;
           }),
 
-        clearCard: () => set((s) => ({ booking: { showName: defaultShowName(s.currentWeek), segments: [] } })),
+        clearCard: () => set((s) => ({ booking: { showName: defaultShowName(s.currentDay), segments: [] } })),
 
         runShow: () => {
           const s = get();
           const promotion = selectPlayerPromotion(s);
-          if (!promotion || selectWeekShow(s) || !isCardValid(s.booking.segments, s.wrestlers)) return null;
+          if (
+            !promotion ||
+            !isShowDay(s.currentDay) ||
+            selectWeekShow(s) ||
+            !isCardValid(s.booking.segments, s.wrestlers)
+          ) {
+            return null;
+          }
 
           const draft: Show = {
             id: crypto.randomUUID(),
-            name: s.booking.showName.trim() || defaultShowName(s.currentWeek),
-            week: s.currentWeek,
+            name: s.booking.showName.trim() || defaultShowName(s.currentDay),
+            week: selectCurrentWeek(s),
             promotionId: promotion.id,
             segments: s.booking.segments,
           };
@@ -176,24 +189,34 @@ export const useGameStore = create<GameState>()(
           return outcome.show;
         },
 
-        advanceWeek: () => {
+        advanceDay: () => {
           const s = get();
           const promotion = selectPlayerPromotion(s);
-          if (!promotion) return 0;
-          const outcome = advanceWeekEngine({
-            currentWeek: s.currentWeek,
+          if (!promotion) return { weekEnded: false, payroll: 0 };
+          const outcome = advanceDayEngine({
+            currentDay: s.currentDay,
             wrestlers: s.wrestlers,
             promotion,
             contracts: s.contracts,
             weekShow: selectWeekShow(s),
           });
-          set({
-            currentWeek: outcome.currentWeek,
-            wrestlers: outcome.wrestlers,
-            promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
-            booking: { showName: defaultShowName(outcome.currentWeek), segments: [] },
-          });
-          return outcome.payroll;
+          if (!outcome.weekEnded) {
+            set({ currentDay: outcome.currentDay });
+          } else {
+            // Cardul se golește doar dacă a fost folosit; un card nerulat rămâne pentru săptămâna nouă.
+            const ranShow = selectWeekShow(s) !== undefined;
+            const keepName = !ranShow && s.booking.showName !== defaultShowName(s.currentDay);
+            set({
+              currentDay: outcome.currentDay,
+              wrestlers: outcome.wrestlers,
+              promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
+              booking: {
+                showName: keepName ? s.booking.showName : defaultShowName(outcome.currentDay),
+                segments: ranShow ? [] : s.booking.segments,
+              },
+            });
+          }
+          return { weekEnded: outcome.weekEnded, payroll: outcome.payroll };
         },
 
         resetSave: () => {

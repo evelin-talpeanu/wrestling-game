@@ -1,5 +1,7 @@
 import type { Contract, Segment, Show, Wrestler } from '@/types/game';
 import type {
+  DayAdvanceInput,
+  DayAdvanceOutcome,
   ShowOutcome,
   ShowProcessingInput,
   StatChange,
@@ -7,7 +9,7 @@ import type {
   WeekAdvanceInput,
   WeekAdvanceOutcome,
 } from '@/types/progression';
-import { WEEKS_PER_YEAR } from './calendar';
+import { isLastDayOfWeek, weekOfDay, WEEKS_PER_YEAR } from './calendar';
 
 /** Constantele din CLAUDE.md §6.4 (+ deciziile din §8). */
 export const PROGRESSION = {
@@ -209,7 +211,25 @@ export function processShow({ show, wrestlers, promotion, contracts }: ShowProce
   };
 }
 
-/** Pasul „Advance Week”: odihnă, plata salariilor, săptămâna următoare. */
+/**
+ * Pasul „Advance Day”: trece la ziua următoare.
+ * Doar la trecerea duminică → luni se încheie săptămâna: odihnă + salarii (vezi advanceWeek).
+ */
+export function advanceDay({ currentDay, wrestlers, promotion, contracts, weekShow }: DayAdvanceInput): DayAdvanceOutcome {
+  if (!isLastDayOfWeek(currentDay)) {
+    return { currentDay: currentDay + 1, wrestlers: [...wrestlers], promotion, weekEnded: false, payroll: 0 };
+  }
+  const week = advanceWeek({ currentWeek: weekOfDay(currentDay), wrestlers, promotion, contracts, weekShow });
+  return {
+    currentDay: currentDay + 1,
+    wrestlers: week.wrestlers,
+    promotion: week.promotion,
+    weekEnded: true,
+    payroll: week.payroll,
+  };
+}
+
+/** Încheierea unei săptămâni: odihnă, plata salariilor, săptămâna următoare. */
 export function advanceWeek({ currentWeek, wrestlers, promotion, contracts, weekShow }: WeekAdvanceInput): WeekAdvanceOutcome {
   const payroll = calculateWeeklyPayroll(contracts, promotion.id, appearedIds(weekShow));
   return {

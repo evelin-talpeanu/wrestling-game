@@ -9,7 +9,7 @@ export interface BookingCard {
 
 /** Starea serializabilă a jocului (se salvează în localStorage și la Export JSON). */
 export interface GameData {
-  currentWeek: number; // Numărul absolut al săptămânii (1, 2, 3, ...)
+  currentDay: number; // Ziua absolută (1 = luni, Week 1, Year 1); săptămâna se derivă din ea
   playerPromotionId: string;
   wrestlers: Wrestler[];
   promotions: Promotion[];

@@ -5,7 +5,7 @@ import { parseSaveGame, SAVE_VERSION, serializeGame } from '../saveGame';
 
 function sampleData(): GameData {
   return {
-    currentWeek: 7,
+    currentDay: 47, // Friday, Week 7
     playerPromotionId: PLAYER_PROMOTION_ID,
     wrestlers: structuredClone(seedWrestlers),
     promotions: structuredClone(seedPromotions),
@@ -67,6 +67,19 @@ describe('save game', () => {
     const file = JSON.parse(serializeGame(sampleData())) as { version: number };
     file.version = SAVE_VERSION + 1;
     expect(() => parseSaveGame(JSON.stringify(file))).toThrow(/Unsupported save version/);
+  });
+
+  it('migrates a v1 save (weeks) to the Monday of that week', () => {
+    const data: Record<string, unknown> = { ...sampleData(), currentWeek: 7 };
+    delete data.currentDay;
+    const v1 = JSON.stringify({ version: 1, savedAt: '2026-12-10T00:00:00.000Z', data });
+    expect(parseSaveGame(v1).currentDay).toBe(43);
+  });
+
+  it('rejects a v2 save without currentDay', () => {
+    const file = JSON.parse(serializeGame(sampleData())) as { data: Record<string, unknown> };
+    delete file.data.currentDay;
+    expect(() => parseSaveGame(JSON.stringify(file))).toThrow(/currentDay/);
   });
 
   it('rejects corrupted wrestler data', () => {

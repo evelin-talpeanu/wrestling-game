@@ -226,9 +226,11 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Validare booking:** meci = minim 2 wrestleri + câștigător din meci; angle = minim 1 participant; durată întreagă 1-60 min.
 
 **Progresie, calendar, finanțe (Faza 3)**
-- **Calendar:** `currentWeek` e numărul absolut al săptămânii; 52 de săptămâni pe an (`Week N, Year Y`). Un singur show pe săptămână.
+- **Calendar pe zile:** `currentDay` e ziua absolută (ziua 1 = luni, Week 1, Year 1); săptămâna se derivă din ea (`weekOfDay`). 7 zile pe săptămână, 52 de săptămâni pe an (`Friday, Week N, Year Y`). Jucătorul avansează zi cu zi (**Advance Day**).
+- **Ziua de show:** promoția jucătorului rulează un singur show pe săptămână, doar vinerea (`SHOW_DAY` în `calendar.ts`). Cardul se poate pregăti în orice zi.
+- **Sfârșitul săptămânii:** la trecerea duminică → luni se aplică odihna și salariile (`advanceWeek`). Cardul se golește doar dacă show-ul a fost rulat; altfel rămâne pentru săptămâna nouă. Salvările v1 (pe săptămâni) se migrează la lunea săptămânii salvate.
 - **Progresia** se aplică doar meciurilor (angle-urile nu schimbă popularity/momentum/fatigue). Comparațiile de popularitate folosesc valorile de dinainte de show. Fără câștigător → fără schimbare de momentum. Valorile se rotunjesc și se limitează la `0 - 100` la final.
-- **Odihnă:** la Advance Week, `-10` oboseală pentru toți cei care n-au fost într-un meci în acea săptămână (inclusiv cei care au avut doar angle-uri).
+- **Odihnă:** la sfârșitul săptămânii, `-10` oboseală pentru toți cei care n-au fost într-un meci în acea săptămână (inclusiv cei care au avut doar angle-uri).
 - **Prestigiu:** după show, `+1` dacă `showRating >= prestige + 10`, `-1` dacă `showRating <= prestige - 10`.
-- **Salarii:** `weeklyWage = round(wagePerMonth * 12 / 52)`. `Exclusive` se plătește în fiecare săptămână; `PayPerAppearance` doar în săptămânile în care wrestlerul apare în show. Venitul intră la Run Show; salariile se scad la Advance Week și sunt trecute ca `show.expenses`.
+- **Salarii:** `weeklyWage = round(wagePerMonth * 12 / 52)`. `Exclusive` se plătește în fiecare săptămână; `PayPerAppearance` doar în săptămânile în care wrestlerul apare în show. Venitul intră la Run Show; salariile se scad la sfârșitul săptămânii și sunt trecute ca `show.expenses`.
 - **Salvare:** localStorage (cheia `wrestling-game-save`) și Export/Import folosesc același format `{ version, savedAt, data }`, validat la încărcare (`src/store/saveGame.ts`).

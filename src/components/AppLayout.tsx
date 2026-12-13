@@ -1,8 +1,16 @@
-import { CalendarArrowUp, CheckCircle2, CircleDashed } from 'lucide-react';
+import { CalendarArrowUp, CheckCircle2, CircleDashed, CircleSlash, Clapperboard } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { toCalendar } from '@/engine/calendar';
+import {
+  daysUntilShowDay,
+  isShowDay,
+  SHOW_DAY,
+  toCalendar,
+  WEEKDAYS,
+  weekdayOf,
+  weekOfDay,
+} from '@/engine/calendar';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { selectPlayerPromotion, selectWeekShow, useGameStore } from '@/store/gameStore';
@@ -16,10 +24,10 @@ const NAV = [
 ] as const;
 
 export function AppLayout() {
-  const week = useGameStore((s) => s.currentWeek);
+  const day = useGameStore((s) => s.currentDay);
   const promotion = useGameStore(selectPlayerPromotion);
   const weekShow = useGameStore(selectWeekShow);
-  const advanceWeek = useGameStore((s) => s.advanceWeek);
+  const advanceDay = useGameStore((s) => s.advanceDay);
   const [flash, setFlash] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,17 +36,35 @@ export function AppLayout() {
     return () => clearTimeout(t);
   }, [flash]);
 
-  const { year, week: weekOfYear } = toCalendar(week);
+  const { year, week: weekOfYear } = toCalendar(weekOfDay(day));
+  const showToday = isShowDay(day);
+  const daysLeft = daysUntilShowDay(day);
+  // Ziua de show din săptămâna curentă a trecut fără show.
+  const showMissed = !weekShow && !showToday && WEEKDAYS.indexOf(weekdayOf(day)) > WEEKDAYS.indexOf(SHOW_DAY);
+
+  const status = weekShow
+    ? { text: 'Show done', icon: CheckCircle2, className: 'text-emerald-400' }
+    : showToday
+      ? { text: 'Show day today', icon: Clapperboard, className: 'text-amber-300' }
+      : showMissed
+        ? { text: 'Show skipped this week', icon: CircleSlash, className: 'text-red-400' }
+        : {
+            text: `Show on ${SHOW_DAY} (in ${daysLeft} day${daysLeft === 1 ? '' : 's'})`,
+            icon: CircleDashed,
+            className: 'text-muted-foreground',
+          };
+  const StatusIcon = status.icon;
 
   function handleAdvance() {
     if (
+      showToday &&
       !weekShow &&
-      !window.confirm('No show has been run this week. Skip it? Exclusive contracts will still be paid.')
+      !window.confirm("Today is show day and the show hasn't been run. Skip this week's show?")
     ) {
       return;
     }
-    const payroll = advanceWeek();
-    setFlash(`Paid ${formatMoney(payroll)} in wages`);
+    const result = advanceDay();
+    if (result.weekEnded) setFlash(`New week · paid ${formatMoney(result.payroll)} in wages`);
   }
 
   return (
@@ -48,7 +74,7 @@ export function AppLayout() {
           <div className="text-base font-semibold">{promotion?.name ?? 'No promotion'}</div>
 
           <dl className="flex items-center gap-6 text-sm">
-            <HeaderStat label="Date" value={`Week ${weekOfYear}, Year ${year}`} />
+            <HeaderStat label="Date" value={`${weekdayOf(day)} · Week ${weekOfYear}, Year ${year}`} />
             <HeaderStat
               label="Budget"
               value={formatMoney(promotion?.money ?? 0)}
@@ -59,17 +85,12 @@ export function AppLayout() {
 
           <div className="ml-auto flex items-center gap-3">
             {flash && <span className="text-xs text-muted-foreground">{flash}</span>}
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 text-xs',
-                weekShow ? 'text-emerald-400' : 'text-muted-foreground',
-              )}
-            >
-              {weekShow ? <CheckCircle2 className="size-3.5" /> : <CircleDashed className="size-3.5" />}
-              {weekShow ? 'Show done' : 'Show not run'}
+            <span className={cn('inline-flex items-center gap-1.5 text-xs', status.className)}>
+              <StatusIcon className="size-3.5" />
+              {status.text}
             </span>
             <Button onClick={handleAdvance}>
-              <CalendarArrowUp /> Advance Week
+              <CalendarArrowUp /> Advance Day
             </Button>
           </div>
         </div>

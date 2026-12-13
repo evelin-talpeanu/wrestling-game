@@ -7,10 +7,11 @@ import {
   parseShow,
   parseWrestler,
 } from '@/data/parse';
+import { firstDayOfWeek } from '@/engine/calendar';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_STORAGE_KEY = 'wrestling-game-save';
 
 export function serializeGame(data: GameData, now: Date = new Date()): string {
@@ -52,15 +53,21 @@ export function parseSaveGame(json: string): GameData {
     throw new Error('Invalid save: not a JSON file');
   }
   if (!isObject(raw)) throw new Error('Invalid save: expected an object');
-  if (raw.version !== SAVE_VERSION) {
+  if (raw.version !== SAVE_VERSION && raw.version !== 1) {
     throw new Error(`Unsupported save version: ${String(raw.version)} (expected ${SAVE_VERSION})`);
   }
   const d = raw.data;
   if (!isObject(d)) throw new Error('Invalid save: missing data');
 
-  const currentWeek = d.currentWeek;
-  if (typeof currentWeek !== 'number' || !Number.isInteger(currentWeek) || currentWeek < 1) {
-    throw new Error('Invalid save: currentWeek');
+  // v1 număra săptămâni (currentWeek); v2 numără zile. Migrare: lunea săptămânii salvate.
+  const isPositiveInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
+  let currentDay: number;
+  if (raw.version === 1) {
+    if (!isPositiveInt(d.currentWeek)) throw new Error('Invalid save: currentWeek');
+    currentDay = firstDayOfWeek(d.currentWeek);
+  } else {
+    if (!isPositiveInt(d.currentDay)) throw new Error('Invalid save: currentDay');
+    currentDay = d.currentDay;
   }
   const playerPromotionId = d.playerPromotionId;
   if (typeof playerPromotionId !== 'string') throw new Error('Invalid save: playerPromotionId');
@@ -69,7 +76,7 @@ export function parseSaveGame(json: string): GameData {
   if (!isObject(booking) || typeof booking.showName !== 'string') throw new Error('Invalid save: booking');
 
   const data: GameData = {
-    currentWeek,
+    currentDay,
     playerPromotionId,
     wrestlers: parseList(d.wrestlers, parseWrestler, 'wrestlers'),
     promotions: parseList(d.promotions, parsePromotion, 'promotions'),

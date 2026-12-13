@@ -10,6 +10,25 @@ export interface StatChange {
 /** Schimbările per wrestler, indexate după id. Lipsa unei chei = nicio schimbare. */
 export type StatChanges = Record<string, StatChange>;
 
+export type Weekday = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday';
+
+export interface DayAdvanceInput {
+  currentDay: number; // Ziua absolută (1 = luni, Week 1, Year 1)
+  wrestlers: readonly Wrestler[];
+  promotion: Promotion;
+  contracts: readonly Contract[];
+  weekShow: Show | undefined; // Show-ul rulat în săptămâna curentă, dacă există
+}
+
+export interface DayAdvanceOutcome {
+  currentDay: number;
+  wrestlers: Wrestler[];
+  promotion: Promotion;
+  /** true dacă s-a încheiat săptămâna (duminică → luni): odihnă + salarii. */
+  weekEnded: boolean;
+  payroll: number; // 0 dacă săptămâna nu s-a încheiat
+}
+
 /** Data în calendarul jocului (derivată din numărul absolut al săptămânii). */
 export interface CalendarDate {
   year: number;
