@@ -5,7 +5,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { formatMoney, formatSignedMoney } from '@/lib/format';
 import { showProfit } from '@/lib/show';
+import { teamLabel } from '@/engine/tagTeamEngine';
 import { cn } from '@/lib/utils';
+import { useGameStore } from '@/store/gameStore';
 import type { Segment, Show } from '@/types/game';
 
 type NameOf = (id: string) => string;
@@ -24,7 +26,7 @@ export function SegmentResultList({ show, nameOf }: { show: Show; nameOf: NameOf
                 <span className="font-semibold uppercase">{cardPositionLabel(i, total)}</span>
                 <span className="inline-flex items-center gap-1">
                   {seg.type === 'Match' ? <Swords className="size-3.5" /> : <Megaphone className="size-3.5" />}
-                  {seg.type}
+                  {seg.teams ? 'Tag match' : seg.type}
                 </span>
                 <span>{seg.durationMinutes} min</span>
                 {seg.roadAgentNotes.map((n) => (
@@ -58,6 +60,7 @@ export function SegmentTitle({ segment, nameOf }: { segment: Segment; nameOf: Na
     return <>{segment.participantIds.map(nameOf).join(', ')}</>;
   }
   const { winnerId, participantIds } = segment;
+  if (segment.teams) return <TagMatchTitle teams={segment.teams} winnerId={winnerId} nameOf={nameOf} />;
   if (!winnerId) return <>{participantIds.map(nameOf).join(' vs ')}</>;
   const losers = participantIds.filter((id) => id !== winnerId);
   return (
@@ -70,6 +73,23 @@ export function SegmentTitle({ segment, nameOf }: { segment: Segment; nameOf: Na
           {nameOf(id)}
         </Fragment>
       ))}
+    </>
+  );
+}
+
+/** „Echipa A def. Echipa B” (numele echipei sau „X & Y”), cu cel care a făcut pinul. */
+function TagMatchTitle({ teams, winnerId, nameOf }: { teams: readonly string[][]; winnerId: string | undefined; nameOf: NameOf }) {
+  const tagTeams = useGameStore((s) => s.tagTeams);
+  const label = (ids: readonly string[]) => teamLabel(ids, tagTeams, nameOf);
+  const winners = winnerId !== undefined ? teams.find((t) => t.includes(winnerId)) : undefined;
+  if (!winners || winnerId === undefined) return <>{teams.map(label).join(' vs ')}</>;
+  const losers = teams.filter((t) => t !== winners);
+  return (
+    <>
+      <span className="text-foreground">{label(winners)}</span>
+      <span className="text-muted-foreground"> def. </span>
+      {losers.map(label).join(', ')}
+      <span className="text-sm text-muted-foreground"> · {nameOf(winnerId)} got the pin</span>
     </>
   );
 }

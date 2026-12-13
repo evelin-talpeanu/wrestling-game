@@ -11,6 +11,7 @@ import {
   type RoadAgentNote,
   type Segment,
   type Show,
+  type TagTeam,
   type Title,
   type TitleReign,
   type Wrestler,
@@ -161,6 +162,12 @@ export function parseSegment(raw: unknown, path = 'segment'): Segment {
     durationMinutes: o.durationMinutes === null ? Number.NaN : num(o, 'durationMinutes', path, -1000, 1000),
     roadAgentNotes,
   };
+  if (o.teams !== undefined) {
+    const teams = arr(o.teams, `${path}.teams`);
+    const [a, b] = teams;
+    if (teams.length !== 2 || a === undefined || b === undefined) fail(`${path}.teams`, 'expected two teams');
+    segment.teams = [strList(a, `${path}.teams[0]`), strList(b, `${path}.teams[1]`)];
+  }
   if (winnerId !== undefined) segment.winnerId = winnerId;
   if (o.titleId !== undefined) segment.titleId = str(o, 'titleId', path);
   const rating = optionalNum(o, 'rating', path, 0, 100);
@@ -232,6 +239,21 @@ export function parseFeud(raw: unknown, path = 'feud'): Feud {
   const endedWeek = optionalNum(o, 'endedWeek', path, 0, 100_000);
   if (endedWeek !== undefined) feud.endedWeek = endedWeek;
   return feud;
+}
+
+export function parseTagTeam(raw: unknown, path = 'tagTeam'): TagTeam {
+  const o = obj(raw, path);
+  const ids = arr(o.wrestlerIds, `${path}.wrestlerIds`);
+  const [a, b] = ids;
+  if (ids.length !== 2 || typeof a !== 'string' || typeof b !== 'string' || a === b) {
+    fail(`${path}.wrestlerIds`, 'expected two different wrestler ids');
+  }
+  return {
+    id: str(o, 'id', path),
+    name: str(o, 'name', path),
+    promotionId: str(o, 'promotionId', path),
+    wrestlerIds: [a, b],
+  };
 }
 
 export function parseList<T>(raw: unknown, parseItem: (v: unknown, path: string) => T, name: string): T[] {

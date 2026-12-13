@@ -106,10 +106,23 @@ export interface Feud {
   endedWeek?: number;   // Lipsește cât timp feud-ul e activ
 }
 
+/** O echipă de tag team cu nume, la o promoție. Activă cât timp ambii membri au contract cu promoția. */
+export interface TagTeam {
+  id: string;
+  name: string;
+  promotionId: string;
+  wrestlerIds: [string, string];
+}
+
 export interface Segment {
   id: string;
   type: 'Match' | 'Angle';
   participantIds: string[];
+  /**
+   * Doar pentru meciuri tag: cele două echipe (câte 2 wrestleri).
+   * `participantIds` = echipele concatenate; `winnerId` = cel care face pinul, echipa lui câștigă.
+   */
+  teams?: [string[], string[]];
   winnerId?: string;
   titleId?: string;  // Doar pentru meciuri: titlul pus în joc
   durationMinutes: number;

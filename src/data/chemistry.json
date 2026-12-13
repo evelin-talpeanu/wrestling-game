@@ -7,5 +7,7 @@
   { "wrestlerAId": "w-lazlo-grimm", "wrestlerBId": "w-hank-dorsey", "type": "TagTeam", "modifier": 4 },
   { "wrestlerAId": "w-brutus-okafor", "wrestlerBId": "w-nova-sinclair", "type": "Opponent", "modifier": -6 },
   { "wrestlerAId": "w-mags-malloy", "wrestlerBId": "w-ezra-quill", "type": "Opponent", "modifier": -3 },
-  { "wrestlerAId": "w-dante-moreau", "wrestlerBId": "w-rook-halvorsen", "type": "TagTeam", "modifier": -7 }
+  { "wrestlerAId": "w-dante-moreau", "wrestlerBId": "w-rook-halvorsen", "type": "TagTeam", "modifier": -7 },
+  { "wrestlerAId": "w-big-otto", "wrestlerBId": "w-rex-harlan", "type": "TagTeam", "modifier": 5 },
+  { "wrestlerAId": "w-jonah-pike", "wrestlerBId": "w-colt-maddox", "type": "TagTeam", "modifier": 4 }
 ]

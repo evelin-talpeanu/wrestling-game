@@ -1,4 +1,4 @@
-import { Flame, Globe, Newspaper, Trophy } from 'lucide-react';
+import { Flame, Globe, Newspaper, Trophy, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { RatingBadge } from '@/components/RatingBadge';
@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { aiRosterOrder, titlesOfPromotion } from '@/engine/aiEngine';
 import { formatCalendar } from '@/engine/calendar';
 import { isActive } from '@/engine/feudEngine';
+import { activeTagTeams } from '@/engine/tagTeamEngine';
 import { reignLength } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -103,9 +104,11 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
   const contracts = useGameStore((s) => s.contracts);
   const titles = useGameStore((s) => s.titles);
   const feuds = useGameStore((s) => s.feuds);
+  const tagTeams = useGameStore((s) => s.tagTeams);
   const currentWeek = useGameStore(selectCurrentWeek);
   const promoTitles = titlesOfPromotion(titles, promotion.id);
   const feud = feuds.find((f) => f.promotionId === promotion.id && isActive(f));
+  const teams = activeTagTeams(tagTeams, contracts, promotion.id);
   const latest = shows.at(-1);
   const [openShowId, setOpenShowId] = useState<string | null>(null);
   const openShow = shows.find((s) => s.id === openShowId) ?? latest;
@@ -147,6 +150,16 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
               </span>
             );
           })}
+          {teams.map((t) => (
+            <span
+              key={t.id}
+              className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-sm text-sky-300"
+            >
+              <Users className="size-3.5" />
+              <span className="font-medium">{t.name}</span>
+              <span className="text-sky-300/80">· {t.wrestlerIds.map(nameOf).join(' & ')}</span>
+            </span>
+          ))}
           {feud && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/40 bg-orange-500/10 px-3 py-1 text-sm text-orange-300">
               <Flame className="size-3.5" />

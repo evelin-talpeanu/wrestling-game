@@ -1,4 +1,15 @@
-import type { Chemistry, Contract, Feud, Promotion, PushLevel, Segment, Show, Title, Wrestler } from '@/types/game';
+import type {
+  Chemistry,
+  Contract,
+  Feud,
+  Promotion,
+  PushLevel,
+  Segment,
+  Show,
+  TagTeam,
+  Title,
+  Wrestler,
+} from '@/types/game';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
 import { toCalendar } from './calendar';
@@ -6,6 +17,7 @@ import { askingWage, contractedIds, signContract, weeksRemaining } from './contr
 import { activeFeudOf, applyShowHeat, createFeud, endFeud, isActive, weeklyFeudDecay } from './feudEngine';
 import { calculateWeeklyPayroll, processShow } from './progressionEngine';
 import { runShow } from './showEngine';
+import { activeTagTeams, TAG_TEAM_SIZE } from './tagTeamEngine';
 import { processTitleMatches, vacateTitles } from './titleEngine';
 
 /** Constantele pentru promoțiile AI (CLAUDE.md §8, Faza 5). */
@@ -27,6 +39,11 @@ export const AI = {
   feudMaxWeeks: 8,
   /** În meciurile pentru titlu, scorul campionului (popularity + momentum) se înmulțește cu atât. */
   championEdge: 2,
+  /**
+   * Câți wrestleri folosește un card AI în meciuri (cât trei meciuri singles). Un meci tag intră doar
+   * dacă încape: altfel rosterul ar fi folosit tot într-o săptămână și ar fi obosit tot în următoarea.
+   */
+  maxMatchWrestlers: 6,
 } as const;
 
 const PUSH_RANK: Record<PushLevel, number> = {
@@ -55,6 +72,17 @@ export function pickAiWinner(a: Wrestler, b: Wrestler, rng: Rng = Math.random, c
   return rng() < scoreA / total ? a.id : b.id;
 }
 
+/**
+ * Câștigătorul unui meci tag AI: șansa echipei e proporțională cu suma `popularity + momentum`.
+ * Pinul îl face membrul cel mai popular al echipei câștigătoare.
+ */
+export function pickAiTagWinner(teamA: readonly Wrestler[], teamB: readonly Wrestler[], rng: Rng = Math.random): string | undefined {
+  const score = (team: readonly Wrestler[]) => team.reduce((sum, w) => sum + w.popularity + w.momentum, 0);
+  const total = score(teamA) + score(teamB);
+  const winners = total === 0 || rng() < score(teamA) / total ? teamA : teamB;
+  return winners.toSorted((a, b) => b.popularity - a.popularity)[0]?.id;
+}
+
 /** Ce știe AI-ul despre poveștile promoției când face cardul. */
 export interface AiStorylines {
   /** Titlul principal al promoției (cel mai prestigios), dacă are unul. */
@@ -63,6 +91,8 @@ export interface AiStorylines {
   secondaryTitle?: Title;
   /** Feud-ul activ al promoției, dacă are unul. */
   feud?: Feud;
+  /** Echipele active ale promoției (ambii membri cu contract). */
+  tagTeams?: readonly TagTeam[];
 }
 
 /**
@@ -76,7 +106,9 @@ export interface AiStorylines {
  *   1. rivalii feud-ului, dacă pot lupta și nu sunt deja în Main Event;
  *   2. titlul secundar: campionul secundar (dacă e disponibil) vs primul wrestler liber care nu e Main Event
  *      (sau oricine, dacă nu există); titlu secundar vacant → primii 2 liberi care nu sunt Main Event;
- *   3. următoarea pereche din ordine;
+ *   3. meci tag: prima echipă cu ambii membri disponibili, contra altei echipe disponibile
+ *      sau a următorilor 2 din ordine;
+ *   4. următoarea pereche din ordine;
  * - angle: rivalii rezervați; altfel cel mai bun vorbitor care nu e într-un meci (oboseala nu contează).
  * Segmentele pentru care nu sunt destui wrestleri se omit.
  */
@@ -86,16 +118,28 @@ export function bookAiCard(
   rng: Rng = Math.random,
   storylines: AiStorylines = {},
 ): Segment[] {
-  const { title, secondaryTitle, feud } = storylines;
+  const { title, secondaryTitle, feud, tagTeams = [] } = storylines;
   const available = aiRosterOrder(roster.filter((w) => w.fatigue <= AI.maxFatigue));
   const byId = new Map(roster.map((w) => [w.id, w]));
   const used = new Set<string>();
   const isFree = (w: Wrestler | undefined): w is Wrestler => w !== undefined && !used.has(w.id) && available.includes(w);
-  /** Primul wrestler odihnit și nefolosit, altul decât `except`. */
-  const next = (except?: Wrestler) => available.find((w) => !used.has(w.id) && w !== except);
+  // Membrii echipelor luptă de preferință împreună (ca oboseala lor să rămână sincronizată): în singles
+  // sunt aleși doar dacă nu mai e nimeni altcineva liber.
+  const teamMembers = new Set(tagTeams.flatMap((t) => t.wrestlerIds));
+  const partnerOf = new Map(tagTeams.flatMap((t) => [[t.wrestlerIds[0], t.wrestlerIds[1]], [t.wrestlerIds[1], t.wrestlerIds[0]]]));
+  /**
+   * Primul wrestler odihnit și nefolosit, altul decât `except` și decât partenerul lui de echipă
+   * (partenerii nu se bat între ei); membrii echipelor la urmă.
+   */
+  const next = (except?: Wrestler) => {
+    const partner = except ? partnerOf.get(except.id) : undefined;
+    const free = available.filter((w) => !used.has(w.id) && w !== except && w.id !== partner);
+    return free.find((w) => !teamMembers.has(w.id)) ?? free[0];
+  };
   /** Ca `next`, dar preferă wrestlerii care nu sunt Main Event (pentru titlul secundar). */
   const nextMidcard = (except?: Wrestler) =>
-    available.find((w) => !used.has(w.id) && w !== except && w.push !== 'Main Event') ?? next(except);
+    available.find((w) => !used.has(w.id) && w !== except && !teamMembers.has(w.id) && w.push !== 'Main Event') ??
+    next(except);
   /** Următoarea pereche din ordine. */
   const pair = (pick = next): [Wrestler | undefined, Wrestler | undefined] => {
     const a = pick();
@@ -163,8 +207,43 @@ export function bookAiCard(
     else if (secondaryTitle.holderId === undefined) book(...pair(nextMidcard), secondaryTitle.id);
   }
 
-  // 3. Restul, în ordine.
-  while (middle.length < slots.length) {
+  // 3. Meci tag.
+  const freeTeam = (except?: TagTeam) =>
+    tagTeams
+      .filter((t) => t !== except)
+      .map((t) => t.wrestlerIds.map((id) => byId.get(id)))
+      .find((members): members is Wrestler[] => members.every((w) => isFree(w)));
+  const inMatches = [...main, ...middle].reduce((n, s) => n + s.participantIds.length, 0);
+  const teamA = inMatches + TAG_TEAM_SIZE * 2 <= AI.maxMatchWrestlers ? freeTeam() : undefined;
+  const slot = slots[middle.length];
+  if (teamA && slot) {
+    const teamAEntity = tagTeams.find((t) => t.wrestlerIds.every((id) => teamA.some((w) => w.id === id)));
+    teamA.forEach((w) => used.add(w.id));
+    const teamB = freeTeam(teamAEntity) ?? (() => {
+      const [a, b] = pair();
+      return a && b ? [a, b] : undefined;
+    })();
+    if (teamB) {
+      teamB.forEach((w) => used.add(w.id));
+      const winnerId = pickAiTagWinner(teamA, teamB, rng);
+      const segment: Segment = {
+        id: `${idPrefix}-${slot.key}`,
+        type: 'Match',
+        participantIds: [...teamA, ...teamB].map((w) => w.id),
+        teams: [teamA.map((w) => w.id), teamB.map((w) => w.id)],
+        durationMinutes: slot.minutes,
+        roadAgentNotes: ['CleanFinish'],
+      };
+      if (winnerId !== undefined) segment.winnerId = winnerId;
+      middle.push(segment);
+    } else {
+      teamA.forEach((w) => used.delete(w.id));
+    }
+  }
+
+  // 4. Restul, în ordine (fără să treacă de `maxMatchWrestlers`).
+  const matchWrestlers = () => [...main, ...middle].reduce((n, s) => n + s.participantIds.length, 0);
+  while (middle.length < slots.length && matchWrestlers() + 2 <= AI.maxMatchWrestlers) {
     const before = middle.length;
     book(...pair());
     if (middle.length === before) break;
@@ -245,6 +324,7 @@ export interface AiWeekInput {
   chemistry: readonly Chemistry[];
   titles: readonly Title[];
   feuds: readonly Feud[];
+  tagTeams?: readonly TagTeam[];
 }
 
 export interface AiWeekOutcome {
@@ -301,6 +381,8 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
     if (title) storylines.title = title;
     if (secondaryTitle) storylines.secondaryTitle = secondaryTitle;
     if (feud) storylines.feud = feud;
+    const teams = activeTagTeams(input.tagTeams ?? [], contracts, promotion.id);
+    if (teams.length > 0) storylines.tagTeams = teams;
     const segments = bookAiCard(roster, `${promotion.id}-w${week}`, rng, storylines);
 
     let paid: Promotion;

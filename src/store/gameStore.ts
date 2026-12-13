@@ -5,6 +5,7 @@ import {
   seedChemistry,
   seedContracts,
   seedPromotions,
+  seedTagTeams,
   seedTitles,
   seedWrestlers,
 } from '@/data';
@@ -107,6 +108,7 @@ export function createInitialGameData(): GameData {
     chemistry: structuredClone(seedChemistry),
     contracts: structuredClone(seedContracts),
     titles: structuredClone(seedTitles),
+    tagTeams: structuredClone(seedTagTeams),
     feuds: [],
     negotiationLocks: {},
     booking: { showName: defaultShowName(1), segments: [] },
@@ -127,6 +129,7 @@ export function pickGameData(s: GameData): GameData {
     chemistry: s.chemistry,
     contracts: s.contracts,
     titles: s.titles,
+    tagTeams: s.tagTeams,
     feuds: s.feuds,
     negotiationLocks: s.negotiationLocks,
     booking: s.booking,
@@ -206,10 +209,16 @@ export const useGameStore = create<GameState>()(
             segs.map((seg) => {
               if (seg.id !== id) return seg;
               const next: Segment = { ...seg, ...patch };
-              // Un angle nu are câștigător, Road Agent Notes de meci sau titlu în joc.
+              // Un angle nu are câștigător, Road Agent Notes de meci, titlu în joc sau echipe.
               if (next.type === 'Angle') {
                 next.winnerId = undefined;
                 next.roadAgentNotes = [];
+                next.titleId = undefined;
+                next.teams = undefined;
+              }
+              // La meciurile tag, participanții sunt mereu echipele concatenate; titlurile nu se pun în joc.
+              if (next.teams) {
+                next.participantIds = next.teams.flat();
                 next.titleId = undefined;
               }
               // Câștigătorul trebuie să rămână printre participanți.
@@ -296,6 +305,7 @@ export const useGameStore = create<GameState>()(
                 chemistry: s.chemistry,
                 titles: s.titles,
                 feuds: s.feuds,
+                tagTeams: s.tagTeams,
               })
             : undefined;
           const outcome = advanceDayEngine({

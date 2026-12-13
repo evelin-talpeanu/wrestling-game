@@ -1,4 +1,5 @@
 import type { RoadAgentNote, Segment, Title, Wrestler } from '@/types/game';
+import { validateTagSegment } from './tagTeamEngine';
 import { validateTitleCard, validateTitleSegment } from './titleEngine';
 
 export const DURATION_LIMITS = { min: 1, max: 60 } as const;
@@ -52,7 +53,10 @@ export function validateSegment(
   if (!Number.isInteger(d) || d < DURATION_LIMITS.min || d > DURATION_LIMITS.max) {
     errors.push(`Duration must be ${DURATION_LIMITS.min}-${DURATION_LIMITS.max} minutes.`);
   }
-  return [...errors, ...validateTitleSegment(segment, titles, wrestlers)];
+  const tagErrors = validateTagSegment(segment);
+  // La meciurile tag, eroarea de titlu e acoperită de validarea tag.
+  const titleErrors = segment.teams && segment.titleId !== undefined ? [] : validateTitleSegment(segment, titles, wrestlers);
+  return [...errors, ...tagErrors, ...titleErrors];
 }
 
 /** Erorile pentru tot cardul, indexate după id-ul segmentului. */

@@ -1,4 +1,4 @@
-import type { Chemistry, Contract, Feud, Promotion, Segment, Show, Title, Wrestler } from './game';
+import type { Chemistry, Contract, Feud, Promotion, Segment, Show, TagTeam, Title, Wrestler } from './game';
 import type { StatChanges } from './progression';
 import type { WorldEvent } from './world';
 
@@ -17,6 +17,7 @@ export interface GameData {
   chemistry: Chemistry[];
   contracts: Contract[];
   titles: Title[];
+  tagTeams: TagTeam[];
   feuds: Feud[];
   /** wrestlerId → săptămâna până la care refuză să negocieze (după o ofertă insultătoare). */
   negotiationLocks: Record<string, number>;

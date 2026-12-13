@@ -4,6 +4,7 @@ import {
   seedChemistry,
   seedContracts,
   seedPromotions,
+  seedTagTeams,
   seedTitles,
   seedWrestlers,
 } from '../index';
@@ -55,6 +56,21 @@ describe('seed data', () => {
       expect(ids.has(c.wrestlerBId)).toBe(true);
       expect(c.wrestlerAId).not.toBe(c.wrestlerBId);
     }
+  });
+
+  it('every promotion has a tag team whose members are both under contract with it', () => {
+    expect(new Set(seedTagTeams.map((t) => t.id)).size).toBe(seedTagTeams.length);
+    for (const p of seedPromotions) {
+      expect(seedTagTeams.some((t) => t.promotionId === p.id)).toBe(true);
+    }
+    for (const t of seedTagTeams) {
+      for (const id of t.wrestlerIds) {
+        expect(seedContracts.some((c) => c.wrestlerId === id && c.promotionId === t.promotionId)).toBe(true);
+      }
+    }
+    // Nimeni nu e în două echipe.
+    const members = seedTagTeams.flatMap((t) => t.wrestlerIds);
+    expect(new Set(members).size).toBe(members.length);
   });
 });
 

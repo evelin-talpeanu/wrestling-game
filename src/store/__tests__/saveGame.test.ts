@@ -4,6 +4,7 @@ import {
   seedChemistry,
   seedContracts,
   seedPromotions,
+  seedTagTeams,
   seedTitles,
   seedWrestlers,
 } from '@/data';
@@ -19,6 +20,7 @@ function sampleData(): GameData {
     chemistry: structuredClone(seedChemistry),
     contracts: structuredClone(seedContracts),
     titles: structuredClone(seedTitles),
+    tagTeams: structuredClone(seedTagTeams),
     feuds: [
       {
         id: 'f1',
@@ -144,6 +146,41 @@ describe('save game', () => {
     delete data.negotiationLocks;
     const v2 = JSON.stringify({ version: 2, savedAt: '2026-12-10T00:00:00.000Z', data });
     expect(parseSaveGame(v2).titles).toEqual(seedTitles);
+  });
+
+  it('keeps tag match teams through save/load', () => {
+    const data = sampleData();
+    data.booking.segments = [
+      {
+        id: 'tag',
+        type: 'Match',
+        participantIds: ['w-nova-sinclair', 'w-felix-duarte', 'w-lazlo-grimm', 'w-hank-dorsey'],
+        teams: [
+          ['w-nova-sinclair', 'w-felix-duarte'],
+          ['w-lazlo-grimm', 'w-hank-dorsey'],
+        ],
+        winnerId: 'w-felix-duarte',
+        durationMinutes: 10,
+        roadAgentNotes: [],
+      },
+    ];
+    const loaded = parseSaveGame(serializeGame(data));
+    expect(loaded.booking.segments[0]?.teams).toEqual(data.booking.segments[0]?.teams);
+    expect(loaded.tagTeams).toEqual(seedTagTeams);
+  });
+
+  it('gives a v9 save the seed tag teams and their missing chemistry, keeping existing chemistry', () => {
+    const data = sampleData();
+    const oldChemistry = data.chemistry.filter((c) => c.wrestlerAId !== 'w-big-otto');
+    const first = oldChemistry[0];
+    if (!first) throw new Error('missing chemistry');
+    first.modifier = 2; // schimbat: nu trebuie dublat sau suprascris
+    const { tagTeams: _none, ...old } = { ...data, chemistry: oldChemistry };
+    const loaded = parseSaveGame(JSON.stringify({ version: 9, savedAt: '2026-12-10T00:00:00.000Z', data: old }));
+    expect(loaded.tagTeams).toEqual(seedTagTeams);
+    expect(loaded.chemistry).toHaveLength(seedChemistry.length);
+    expect(loaded.chemistry[0]?.modifier).toBe(2);
+    expect(loaded.chemistry.some((c) => c.wrestlerAId === 'w-big-otto' && c.type === 'TagTeam')).toBe(true);
   });
 
   it('gives a v8 save the secondary AI titles and keeps the titles it already has', () => {

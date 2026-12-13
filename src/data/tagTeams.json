@@ -1,0 +1,26 @@
+[
+  {
+    "id": "tt-starfall",
+    "name": "Starfall",
+    "promotionId": "p-crimson-harbor",
+    "wrestlerIds": ["w-nova-sinclair", "w-felix-duarte"]
+  },
+  {
+    "id": "tt-grave-shift",
+    "name": "The Grave Shift",
+    "promotionId": "p-crimson-harbor",
+    "wrestlerIds": ["w-lazlo-grimm", "w-hank-dorsey"]
+  },
+  {
+    "id": "tt-heavy-freight",
+    "name": "Heavy Freight",
+    "promotionId": "p-apex-spectacle",
+    "wrestlerIds": ["w-big-otto", "w-rex-harlan"]
+  },
+  {
+    "id": "tt-riptide",
+    "name": "The Riptide",
+    "promotionId": "p-undertow-pro",
+    "wrestlerIds": ["w-jonah-pike", "w-colt-maddox"]
+  }
+]

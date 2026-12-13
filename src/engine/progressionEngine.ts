@@ -10,6 +10,8 @@ import type {
   WeekAdvanceOutcome,
 } from '@/types/progression';
 import { isLastDayOfWeek, weekOfDay, WEEKS_PER_YEAR } from './calendar';
+import { winnerIdsOf } from './tagTeamEngine';
+import { average } from './utils';
 
 /** Constantele din CLAUDE.md §6.4 (+ deciziile din §8). */
 export const PROGRESSION = {
@@ -64,12 +66,15 @@ export function calculateSegmentChanges(
   const { winnerId } = segment;
   const dirty = segment.roadAgentNotes.includes('DirtyFinish');
   const allOut = segment.roadAgentNotes.includes('AllOut');
-  const winnerPopularity = winnerId === undefined ? undefined : popularityById.get(winnerId);
+  // La tag câștigă toată echipa; popularitatea câștigătorilor = media echipei.
+  const winners = winnerIdsOf(segment);
+  const winnerPopularity =
+    winners.length === 0 ? undefined : average(winners.map((id) => popularityById.get(id) ?? 0));
   let changes: StatChanges = {};
 
   for (const id of segment.participantIds) {
     const popularity = popularityById.get(id) ?? 0;
-    const isWinner = id === winnerId;
+    const isWinner = winners.includes(id);
     const delta: StatChange = { ...ZERO };
 
     // Popularitate

@@ -6,17 +6,25 @@ import {
   parseSegment,
   parseFeud,
   parseShow,
+  parseTagTeam,
   parseTitle,
   parseWrestler,
 } from '@/data/parse';
-import { seedContracts, seedTitles, seedWrestlers } from '@/data';
+import { seedChemistry, seedContracts, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
 import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
-import type { Contract, Title, Wrestler } from '@/types/game';
+import type { Chemistry, Contract, Title, Wrestler } from '@/types/game';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 import type { WorldEvent, WorldEventKind } from '@/types/world';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
+
+/** Migrare la v10 (tag team-uri): adaugă chimiile din seed care lipsesc (aceeași pereche și același tip). */
+export function addMissingSeedChemistry(chemistry: Chemistry[]): Chemistry[] {
+  const key = (c: Chemistry) => [c.wrestlerAId, c.wrestlerBId].toSorted().join('|') + `|${c.type}`;
+  const known = new Set(chemistry.map(key));
+  return [...chemistry, ...structuredClone(seedChemistry.filter((c) => !known.has(key(c))))];
+}
 
 /**
  * Migrare la v8 (titluri AI) și v9 (titluri secundare AI): adaugă titlurile din seed care lipsesc,
@@ -170,6 +178,8 @@ export function parseSaveGame(json: string): GameData {
     contracts: parseList(d.contracts, parseContract, 'contracts'),
     // v1/v2 nu aveau titluri: pornesc cu titlurile inițiale.
     titles: version < 3 ? structuredClone(seedTitles) : parseList(d.titles, parseTitle, 'titles'),
+    // v1-v9 nu aveau tag team-uri (se adaugă la migrare).
+    tagTeams: version < 10 ? [] : parseList(d.tagTeams, parseTagTeam, 'tagTeams'),
     // v1-v3 nu aveau feud-uri.
     feuds: version < 4 ? [] : parseList(d.feuds, parseFeud, 'feuds'),
     // v1-v4 nu aveau negocieri.
@@ -200,6 +210,13 @@ export function parseSaveGame(json: string): GameData {
   }
   if (version < 9) {
     migrated = { ...migrated, titles: addMissingSeedTitles(migrated.titles, migrated.contracts, promotionIds) };
+  }
+  if (version < 10) {
+    migrated = {
+      ...migrated,
+      tagTeams: structuredClone(seedTagTeams.filter((t) => promotionIds.has(t.promotionId))),
+      chemistry: addMissingSeedChemistry(migrated.chemistry),
+    };
   }
   return migrated;
 }

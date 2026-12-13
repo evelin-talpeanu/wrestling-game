@@ -1,5 +1,6 @@
 import type { Chemistry, Segment, Wrestler } from '@/types/game';
 import type { InRingPerformance, Rng, SegmentResult, SimulationContext } from '@/types/simulation';
+import { tagChemistryModifier } from './tagTeamEngine';
 import { average, clampRating, resolveParticipants, variance } from './utils';
 
 /** Constantele din CLAUDE.md §6.1 — păstrate într-un singur loc. */
@@ -101,7 +102,9 @@ export function simulateMatch(segment: Segment, ctx: SimulationContext, rng: Rng
   }
 
   // 3b. Chimie
-  const chem = chemistryModifier(segment.participantIds, ctx.chemistry);
+  const chem = segment.teams
+    ? tagChemistryModifier(segment.teams, ctx.chemistry)
+    : chemistryModifier(segment.participantIds, ctx.chemistry);
   rating += chem;
   if (chem >= MATCH.chemistryNoteThreshold) notes.push('Great chemistry!');
   else if (chem <= -MATCH.chemistryNoteThreshold) notes.push('Awkward chemistry.');

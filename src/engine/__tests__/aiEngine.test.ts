@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Contract, Feud, Promotion, PushLevel, Segment, Title, Wrestler } from '@/types/game';
+import type { Contract, Feud, Promotion, PushLevel, Segment, TagTeam, Title, Wrestler } from '@/types/game';
 import {
   AI,
   aiDepartures,
   aiRosterOrder,
   aiShowName,
   bookAiCard,
+  pickAiTagWinner,
   pickAiWinner,
   relinquishSecondary,
   runAiSigning,
@@ -372,6 +373,97 @@ describe('bookAiCard with a secondary title', () => {
     const card = bookAiCard(tired, 'x', noVariance, { secondaryTitle: crown('mc1') });
     expect(card.some((s) => s.titleId === 's')).toBe(false);
     expect(card.filter((s) => s.type === 'Match')).toHaveLength(3);
+  });
+});
+
+describe('tag teams on AI cards', () => {
+  // Ordine: me2, me1, um, mc2, mc1, mc3, o, j.
+  const tt = (id: string, a: string, b: string): TagTeam => ({ id, name: id, promotionId: 'ai', wrestlerIds: [a, b] });
+
+  it('pickAiTagWinner weighs team totals and the most popular member scores the pin', () => {
+    const a1 = w('a1', 'Midcard', 60, { momentum: 40 });
+    const a2 = w('a2', 'Midcard', 80, { momentum: 20 }); // echipa A: 200
+    const b1 = w('b1', 'Midcard', 20, { momentum: 30 });
+    const b2 = w('b2', 'Midcard', 30, { momentum: 20 }); // echipa B: 100 → A câștigă sub 2/3
+    expect(pickAiTagWinner([a1, a2], [b1, b2], () => 0.66)).toBe('a2');
+    expect(pickAiTagWinner([a1, a2], [b1, b2], () => 0.67)).toBe('b2');
+  });
+
+  it('a team faces the next pair in the first free middle slot', () => {
+    const card = bookAiCard(roster, 'x', noVariance, { tagTeams: [tt('t1', 'o', 'j')] });
+    expect(byKey(card, 'comain')).toMatchObject({ participantIds: ['o', 'j', 'um', 'mc2'], teams: [['o', 'j'], ['um', 'mc2']] });
+    // Echipa o+j: 30+50 + 10+50 = 140, um+mc2: 70+50 + 55+50 = 225 → cu 0.5 câștigă um+mc2, pinul îl face um.
+    expect(byKey(card, 'comain')?.winnerId).toBe('um');
+    // Main Event (2) + tag (4) = 6 = maxMatchWrestlers → fără undercard.
+    expect(byKey(card, 'undercard')).toBeUndefined();
+  });
+
+  it('no tag match when it would put more than maxMatchWrestlers in matches', () => {
+    const card = bookAiCard(roster, 'x', noVariance, {
+      feud: feud('f', 'ai', ['um', 'mc2']),
+      tagTeams: [tt('t1', 'o', 'j')],
+    });
+    // Main Event (2) + feud (2) = 4; un meci tag ar duce la 8.
+    expect(card.some((s) => s.teams)).toBe(false);
+    expect(byKey(card, 'undercard')?.participantIds).toEqual(['mc1', 'mc3']);
+    const inMatches = card.filter((s) => s.type === 'Match').flatMap((s) => s.participantIds);
+    expect(inMatches.length).toBeLessThanOrEqual(AI.maxMatchWrestlers);
+  });
+
+  it('team members go last in singles: used only when nobody else is free', () => {
+    const tired = roster.map((x) => (x.id === 'mc1' ? { ...x, fatigue: 90 } : x));
+    const card = bookAiCard(tired, 'x', noVariance, { tagTeams: [tt('t1', 'mc1', 'mc2')] });
+    expect(card.flatMap((s) => (s.type === 'Match' ? s.participantIds : []))).not.toContain('mc2');
+    expect(card.map((s) => s.participantIds)).toEqual([['o', 'j'], ['mc2'], ['um', 'mc3'], ['me2', 'me1']]);
+    // Doar 3 odihniți, dintre care mc2 e în echipă: intră totuși în meci.
+    const thin = roster.filter((x) => ['me1', 'me2', 'mc2', 'mc1'].includes(x.id)).map((x) => (x.id === 'mc1' ? { ...x, fatigue: 90 } : x));
+    expect(main(bookAiCard(thin, 'x', noVariance, { tagTeams: [tt('t1', 'mc1', 'mc2')] }))?.participantIds).toEqual(['me2', 'me1']);
+    const thinner = thin.filter((x) => x.id !== 'me1');
+    expect(main(bookAiCard(thinner, 'x', noVariance, { tagTeams: [tt('t1', 'mc1', 'mc2')] }))?.participantIds).toEqual(['me2', 'mc2']);
+  });
+
+  it('partners never face each other in singles', () => {
+    // Doar me2 + echipa o/j odihniți: me2 vs o, iar j nu are adversar (nu se bate cu o).
+    const few = roster.filter((x) => ['me2', 'o', 'j'].includes(x.id));
+    const card = bookAiCard(few, 'x', noVariance, { tagTeams: [tt('t1', 'o', 'j')] });
+    expect(card.filter((s) => s.type === 'Match').map((s) => s.participantIds)).toEqual([['me2', 'o']]);
+    const onlyPartners = roster.filter((x) => ['o', 'j'].includes(x.id));
+    expect(bookAiCard(onlyPartners, 'x', noVariance, { tagTeams: [tt('t1', 'o', 'j')] }).some((s) => s.type === 'Match')).toBe(false);
+  });
+
+  it('two free teams face each other', () => {
+    const card = bookAiCard(roster, 'x', noVariance, { tagTeams: [tt('t1', 'o', 'j'), tt('t2', 'mc1', 'mc3')] });
+    expect(byKey(card, 'comain')?.teams).toEqual([['o', 'j'], ['mc1', 'mc3']]);
+    expect(byKey(card, 'undercard')).toBeUndefined();
+  });
+
+  it('comes after the feud and the secondary title, and skips a team with a tired member', () => {
+    const card = bookAiCard(roster, 'x', noVariance, {
+      secondaryTitle: title('s', 'ai', 'mc1', 40),
+      feud: feud('f', 'ai', ['um', 'mc2']),
+      tagTeams: [tt('t1', 'o', 'j')],
+    });
+    expect(card.some((s) => s.teams)).toBe(false);
+    const tired = roster.map((x) => (x.id === 'j' ? { ...x, fatigue: 90 } : x));
+    expect(bookAiCard(tired, 'x', noVariance, { tagTeams: [tt('t1', 'o', 'j')] }).some((s) => s.teams)).toBe(false);
+  });
+
+  it('runAiWeek books tag matches for active teams only', () => {
+    const contracts = roster.map((x) => contract(x.id, 'ai'));
+    const input = {
+      week: 3,
+      playerPromotionId: 'player',
+      promotions: [promo('player', 'Player'), promo('ai', 'AI Promo')],
+      wrestlers: roster,
+      contracts,
+      chemistry: [],
+      titles: [],
+      feuds: [],
+    };
+    const tagged = runAiWeek({ ...input, tagTeams: [tt('t1', 'o', 'j')] }, noVariance);
+    expect(tagged.shows[0]?.segments.some((s) => s.teams)).toBe(true);
+    const gone = runAiWeek({ ...input, contracts: contracts.filter((c) => c.wrestlerId !== 'j'), tagTeams: [tt('t1', 'o', 'j')] }, noVariance);
+    expect(gone.shows[0]?.segments.some((s) => s.teams)).toBe(false);
   });
 });
 
