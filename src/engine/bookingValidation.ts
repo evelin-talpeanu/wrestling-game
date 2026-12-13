@@ -25,7 +25,8 @@ export function validateSegment(
   signed?: ReadonlySet<string>,
 ): string[] {
   const errors: string[] = [];
-  const ids = segment.participantIds;
+  // Cel care intervine trebuie să fie la fel de disponibil ca participanții.
+  const ids = segment.runInId !== undefined ? [...segment.participantIds, segment.runInId] : segment.participantIds;
 
   if (ids.some((id) => !wrestlers.some((w) => w.id === id))) {
     errors.push('Unknown wrestler in segment.');

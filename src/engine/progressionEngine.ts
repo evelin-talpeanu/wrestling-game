@@ -12,7 +12,7 @@ import type {
 import { isLastDayOfWeek, weekOfDay, WEEKS_PER_YEAR } from './calendar';
 import { isNonFinish, winnerIdsOf } from './sidesEngine';
 import { average } from './utils';
-import { AIMS, PROGRESSION, STIPULATION_RULES, STORY } from './balance';
+import { AIMS, ANGLE_OUTCOMES, PROGRESSION, RUN_IN, STIPULATION_RULES, STORY } from './balance';
 import { weeklyRecovery } from './injuryEngine';
 
 export { PROGRESSION } from './balance';
@@ -38,18 +38,20 @@ function addChange(changes: StatChanges, id: string, delta: Partial<StatChange>)
 /**
  * Schimbările brute (nerotunjite, fără clamp) produse de un singur segment.
  * `popularityById` = popularitatea de dinainte de show (snapshot), ca ordinea segmentelor să nu conteze.
- * Doar meciurile produc progresie (§6.4 vorbește de matchRating și meciuri).
+ * Meciurile produc progresie (§6.4); angle-urile doar cele cu rezultat (Faza 10, `angleChanges`).
  */
 export function calculateSegmentChanges(
   segment: Segment,
   popularityById: ReadonlyMap<string, number>,
+  charismaById: ReadonlyMap<string, number> = new Map(),
 ): StatChanges {
-  if (segment.type !== 'Match' || segment.rating === undefined) return {};
+  if (segment.rating === undefined) return {};
+  if (segment.type === 'Angle') return angleChanges(segment, segment.rating, charismaById);
 
   const rating = segment.rating;
   const { winnerId } = segment;
-  // DQ și count-out protejează învinsul la fel ca DirtyFinish (nu se cumulează).
-  const dirty = segment.roadAgentNotes.includes('DirtyFinish') || isNonFinish(segment);
+  // DQ, count-out și run-in-urile protejează învinsul la fel ca DirtyFinish (nu se cumulează).
+  const dirty = segment.roadAgentNotes.includes('DirtyFinish') || isNonFinish(segment) || segment.runInId !== undefined;
   const allOut = segment.roadAgentNotes.includes('AllOut');
   // La tag câștigă toată echipa; popularitatea câștigătorilor = media echipei.
   const winners = winnerIdsOf(segment);
@@ -92,6 +94,37 @@ export function calculateSegmentChanges(
 
     changes = addChange(changes, id, delta);
   }
+  // Cel care a intervenit câștigă momentum (a influențat rezultatul).
+  if (segment.runInId !== undefined && !segment.participantIds.includes(segment.runInId)) {
+    changes = addChange(changes, segment.runInId, { ...ZERO, momentum: RUN_IN.runnerMomentum });
+  }
+  return changes;
+}
+
+/**
+ * Progresia unui angle (Faza 10). Brawl / Attack / Challenge cu un câștigător: el `+3` momentum, ceilalți `-2`.
+ * Turn: wrestlerul care se întoarce primește popularitate după charisma (`(charisma - 60) / 10`, rotunjit, ±4)
+ * și `+5` momentum dacă nota angle-ului `>= 60`, altfel `-5`. Promo și Interview nu schimbă nimic.
+ */
+function angleChanges(segment: Segment, rating: number, charismaById: ReadonlyMap<string, number>): StatChanges {
+  const type = segment.angleType ?? 'Promo';
+  let changes: StatChanges = {};
+  if ((type === 'Brawl' || type === 'Attack' || type === 'Challenge') && segment.angleWinnerId !== undefined) {
+    for (const id of segment.participantIds) {
+      const won = id === segment.angleWinnerId;
+      changes = addChange(changes, id, {
+        ...ZERO,
+        momentum: won ? ANGLE_OUTCOMES.winnerMomentum : -ANGLE_OUTCOMES.loserMomentum,
+      });
+    }
+  }
+  if (type === 'Turn' && segment.turnId !== undefined) {
+    const charisma = charismaById.get(segment.turnId) ?? ANGLE_OUTCOMES.turnCharismaPivot;
+    const raw = Math.round((charisma - ANGLE_OUTCOMES.turnCharismaPivot) / ANGLE_OUTCOMES.turnCharismaDivisor);
+    const popularity = Math.max(-ANGLE_OUTCOMES.turnMaxPopularity, Math.min(ANGLE_OUTCOMES.turnMaxPopularity, raw));
+    const momentum = rating >= ANGLE_OUTCOMES.turnGoodRating ? ANGLE_OUTCOMES.turnMomentum : -ANGLE_OUTCOMES.turnMomentum;
+    changes = addChange(changes, segment.turnId, { ...ZERO, popularity, momentum });
+  }
   return changes;
 }
 
@@ -101,10 +134,10 @@ export function wrestledIds(show: Show | undefined): Set<string> {
   return new Set(show.segments.filter((s) => s.type === 'Match').flatMap((s) => s.participantIds));
 }
 
-/** Wrestlerii care au apărut în orice segment (meci sau angle). */
+/** Wrestlerii care au apărut în orice segment (meci, angle sau run-in). */
 export function appearedIds(show: Show | undefined): Set<string> {
   if (!show) return new Set();
-  return new Set(show.segments.flatMap((s) => s.participantIds));
+  return new Set(show.segments.flatMap((s) => (s.runInId ? [...s.participantIds, s.runInId] : s.participantIds)));
 }
 
 /** Diferența reală (după rotunjire și clamp) între două versiuni ale rosterului. */
@@ -129,9 +162,10 @@ export function applyShowProgression(
   show: Show,
 ): { wrestlers: Wrestler[]; changes: StatChanges } {
   const popularityById = new Map(wrestlers.map((w) => [w.id, w.popularity]));
+  const charismaById = new Map(wrestlers.map((w) => [w.id, w.entertainment.charisma]));
   let total: StatChanges = {};
   for (const segment of show.segments) {
-    for (const [id, delta] of Object.entries(calculateSegmentChanges(segment, popularityById))) {
+    for (const [id, delta] of Object.entries(calculateSegmentChanges(segment, popularityById, charismaById))) {
       total = addChange(total, id, delta);
     }
   }

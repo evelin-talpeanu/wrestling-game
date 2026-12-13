@@ -5,6 +5,7 @@ import {
   MATCH_FINISHES,
   STIPULATIONS,
   MATCH_AIMS,
+  ANGLE_TYPES,
   type Alignment,
   type Chemistry,
   type Contract,
@@ -97,6 +98,7 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
     // Datele seed nu au uzură: toți pornesc de la 0.
     wear: o.wear === undefined ? 0 : stat(o, 'wear', path),
   };
+  if (o.managerId !== undefined) wrestler.managerId = str(o, 'managerId', path);
   if (o.injury !== undefined) {
     const inj = obj(o.injury, `${path}.injury`);
     const injPath = `${path}.injury`;
@@ -183,6 +185,10 @@ export function parseSegment(raw: unknown, path = 'segment'): Segment {
   if (o.finish !== undefined) segment.finish = oneOf(o, 'finish', MATCH_FINISHES, path);
   if (o.stipulation !== undefined) segment.stipulation = oneOf(o, 'stipulation', STIPULATIONS, path);
   if (o.aim !== undefined) segment.aim = oneOf(o, 'aim', MATCH_AIMS, path);
+  if (o.runInId !== undefined) segment.runInId = str(o, 'runInId', path);
+  if (o.angleType !== undefined) segment.angleType = oneOf(o, 'angleType', ANGLE_TYPES, path);
+  if (o.angleWinnerId !== undefined) segment.angleWinnerId = str(o, 'angleWinnerId', path);
+  if (o.turnId !== undefined) segment.turnId = str(o, 'turnId', path);
   const crowdHeat = optionalNum(o, 'crowdHeat', path, 0, 100);
   if (crowdHeat !== undefined) segment.crowdHeat = crowdHeat;
   if (winnerId !== undefined) segment.winnerId = winnerId;

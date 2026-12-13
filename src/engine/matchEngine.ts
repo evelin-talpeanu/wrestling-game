@@ -3,7 +3,7 @@ import type { InRingPerformance, Rng, SegmentResult, SimulationContext } from '@
 import { hasTeams, isNonFinish, sidesOf } from './sidesEngine';
 import { tagChemistryModifier } from './tagTeamEngine';
 import { average, clampRating, resolveParticipants, variance } from './utils';
-import { AIMS, FEATURED_SKILL_WEIGHT, MATCH, STIPULATION_RULES, STORY, WEAR } from './balance';
+import { AIMS, FEATURED_SKILL_WEIGHT, MANAGER, MATCH, RUN_IN, STIPULATION_RULES, STORY, WEAR } from './balance';
 
 export { MATCH } from './balance';
 
@@ -63,6 +63,28 @@ export function chemistryModifier(participantIds: readonly string[], chemistry: 
 }
 
 /**
+ * Managerii la ring: pentru fiecare participant cu `managerId`, managerul (dacă există, nu e accidentat și nu e
+ * în meci) aduce `(mic - 50) / 10`, doar pozitiv. Totalul meciului e limitat la `+3`.
+ */
+export function managersAtRingside(
+  participants: readonly Wrestler[],
+  wrestlers: readonly Wrestler[],
+): { bonus: number; notes: string[] } {
+  const inMatch = new Set(participants.map((w) => w.id));
+  let bonus = 0;
+  const notes: string[] = [];
+  for (const w of participants) {
+    const manager = w.managerId !== undefined ? wrestlers.find((m) => m.id === w.managerId) : undefined;
+    if (!manager || manager.injury || inMatch.has(manager.id)) continue;
+    const value = Math.max(0, (manager.entertainment.mic - MANAGER.micPivot) / MANAGER.micDivisor);
+    if (value <= 0) continue;
+    bonus += value;
+    notes.push(`${manager.name} was at ringside for ${w.name}.`);
+  }
+  return { bonus: Math.min(MANAGER.maxBonus, bonus), notes };
+}
+
+/**
  * Simulează un meci și returnează nota (0-100) plus feedback text.
  * Funcție pură: nu modifică segmentul, wrestlerii sau contextul primit.
  */
@@ -115,10 +137,22 @@ export function simulateMatch(segment: Segment, ctx: SimulationContext, rng: Rng
         ? MATCH.slowBuildBonus
         : -MATCH.slowBuildBonus;
   }
-  // DirtyFinish și finalurile fără câștigător clar (DQ, count-out) nu se cumulează.
-  if (agentNotes.includes('DirtyFinish') || isNonFinish(segment)) {
+  // DirtyFinish, finalurile fără câștigător clar (DQ, count-out) și run-in-urile nu se cumulează.
+  const runner = segment.runInId !== undefined ? ctx.wrestlers.find((w) => w.id === segment.runInId) : undefined;
+  if (agentNotes.includes('DirtyFinish') || isNonFinish(segment) || runner) {
     rating -= MATCH.dirtyFinishPenalty;
     if (isNonFinish(segment)) notes.push('The crowd wanted a decisive finish.');
+  }
+  if (runner) {
+    rating -= RUN_IN.ratingPenalty;
+    notes.push(`${runner.name} ran in and changed the outcome.`);
+  }
+
+  // 3c'. Managerii la ring (Faza 10): bonus după mic, cel mult +3 pe meci.
+  const managerBonus = managersAtRingside(participants, ctx.wrestlers);
+  if (managerBonus.bonus > 0) {
+    rating += managerBonus.bonus;
+    notes.push(...managerBonus.notes);
   }
 
   // 3d. Spectacolul stipulației

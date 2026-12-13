@@ -123,9 +123,26 @@ export function validateSides(segment: Segment): string[] {
     if (segment.finish !== undefined) errors.push('Only matches have a finish.');
     if (segment.stipulation !== undefined) errors.push('Only matches have a stipulation.');
     if (segment.aim !== undefined) errors.push('Only matches have an aim.');
+    if (segment.runInId !== undefined) errors.push('Only matches have a run-in.');
+    const type = segment.angleType ?? 'Promo';
+    if (segment.angleWinnerId !== undefined) {
+      if (type !== 'Brawl' && type !== 'Attack' && type !== 'Challenge') errors.push('Only a brawl, attack or challenge has a winner.');
+      else if (!segment.participantIds.includes(segment.angleWinnerId)) errors.push('The winner must be in the segment.');
+    }
+    if (type === 'Turn' && (segment.turnId === undefined || !segment.participantIds.includes(segment.turnId))) {
+      errors.push('Pick who turns.');
+    }
+    if (type !== 'Turn' && segment.turnId !== undefined) errors.push('Only a Turn angle has someone who turns.');
+    if (type === 'Challenge' && segment.participantIds.length !== 2) errors.push('A challenge is between exactly 2 wrestlers.');
     return errors;
   }
   const errors: string[] = [];
+  if (segment.angleType !== undefined || segment.angleWinnerId !== undefined || segment.turnId !== undefined) {
+    errors.push('Only angles have an angle type.');
+  }
+  if (segment.runInId !== undefined && segment.participantIds.includes(segment.runInId)) {
+    errors.push('The run-in must come from outside the match.');
+  }
   if (segment.aim === 'ShortAndSweet' && segment.durationMinutes > SHORT_AND_SWEET_MAX_MINUTES) {
     errors.push(`Short and Sweet lasts at most ${SHORT_AND_SWEET_MAX_MINUTES} minutes.`);
   }

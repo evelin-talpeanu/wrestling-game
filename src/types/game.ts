@@ -53,6 +53,7 @@ export interface Wrestler {
   morale: number;       // 0 - 100
   wear: number;         // 0 - 100: uzura pe termen lung (crește riscul de accidentare, scade stamina efectivă)
   injury?: Injury;      // Lipsește = sănătos
+  managerId?: string;   // Alt wrestler care îl însoțește la ring (Faza 10)
 }
 
 /** O accidentare: wrestlerul nu poate fi programat până se vindecă. */
@@ -69,6 +70,13 @@ export const STIPULATIONS: readonly Stipulation[] = ['Cage', 'Ladder', 'NoDQ', '
 /** Obiectivul dat de booker unui meci (Faza 9): schimbă nota, oboseala și momentum-ul. */
 export type MatchAim = 'StealTheShow' | 'Protect' | 'Story' | 'ShortAndSweet';
 export const MATCH_AIMS: readonly MatchAim[] = ['StealTheShow', 'Protect', 'Story', 'ShortAndSweet'];
+
+/**
+ * Tipul unui angle (Faza 10). Fiecare tip are propriile skill-uri; Brawl, Attack și Challenge au un câștigător
+ * (cine iese deasupra), Challenge pornește un feud, Turn schimbă alinierea unui wrestler.
+ */
+export type AngleType = 'Promo' | 'Interview' | 'Brawl' | 'Attack' | 'Challenge' | 'Turn';
+export const ANGLE_TYPES: readonly AngleType[] = ['Promo', 'Interview', 'Brawl', 'Attack', 'Challenge', 'Turn'];
 
 export interface Promotion {
   id: string;
@@ -159,6 +167,10 @@ export interface Segment {
   finish?: MatchFinish; // Doar pentru meciuri; lipsește = Pinfall
   stipulation?: Stipulation; // Doar pentru meciuri; lipsește = meci normal
   aim?: MatchAim; // Doar pentru meciuri; lipsește = fără obiectiv
+  runInId?: string; // Doar pentru meciuri: un wrestler din afara meciului intervine (final murdar)
+  angleType?: AngleType; // Doar pentru angle-uri; lipsește = Promo
+  angleWinnerId?: string; // Brawl / Attack / Challenge: cine iese deasupra (participant)
+  turnId?: string; // Turn: wrestlerul care își schimbă alinierea (participant)
   crowdHeat?: number; // Entuziasmul publicului după segment (0-100, calculat la Run Show)
   winnerId?: string;
   titleId?: string;  // Doar pentru meciuri: titlul pus în joc

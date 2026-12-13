@@ -1,5 +1,8 @@
 import { ArrowLeft, Flame, Trophy } from 'lucide-react';
+import { useMemo } from 'react';
 import { Link, useParams } from 'react-router';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { signedIds } from '@/engine/contractEngine';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
 import { InjuryBadge } from '@/components/InjuryBadge';
 import { StatBar } from '@/components/StatBar';
@@ -13,6 +16,8 @@ import { formatMoney } from '@/lib/format';
 import { chemistryFor, primaryStyle } from '@/lib/roster';
 import { useGameStore } from '@/store/gameStore';
 
+const NO_MANAGER = 'none';
+
 export function WrestlerProfilePage() {
   const { wrestlerId } = useParams();
   const wrestlers = useGameStore((s) => s.wrestlers);
@@ -25,6 +30,13 @@ export function WrestlerProfilePage() {
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
   const employer = useGameStore((s) => s.promotions.find((p) => p.id === contract?.promotionId));
   const ours = contract?.promotionId === playerPromotionId;
+  const contracts = useGameStore((s) => s.contracts);
+  const setManager = useGameStore((s) => s.setManager);
+  // Managerii posibili: ceilalți wrestleri din rosterul jucătorului.
+  const managerOptions = useMemo(() => {
+    const signed = signedIds(contracts, playerPromotionId);
+    return wrestlers.filter((w) => signed.has(w.id) && w.id !== wrestlerId);
+  }, [contracts, playerPromotionId, wrestlers, wrestlerId]);
 
   if (!wrestler) {
     return (
@@ -107,6 +119,32 @@ export function WrestlerProfilePage() {
                 </Link>
               )}
             </p>
+            {ours && (
+              <div className="flex items-center gap-2 pt-1 text-sm">
+                <span className="text-muted-foreground">Manager</span>
+                <Select
+                  value={wrestler.managerId ?? NO_MANAGER}
+                  onValueChange={(v) =>
+                    setManager(wrestler.id, typeof v === 'string' && v !== NO_MANAGER ? v : undefined)
+                  }
+                >
+                  <SelectTrigger className="w-52" aria-label="Manager">
+                    <SelectValue>
+                      {(v: string | null) => (v && v !== NO_MANAGER ? nameOf(v) : 'No manager')}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false} className="min-w-64">
+                    <SelectItem value={NO_MANAGER}>No manager</SelectItem>
+                    {managerOptions.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.name}
+                        <span className="text-xs text-muted-foreground">mic {m.entertainment.mic}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </CardContent>
         </Card>
 

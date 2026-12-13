@@ -304,3 +304,12 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Burnout:** perechile de adversari (de pe laturi diferite) care s-au mai întâlnit în meciuri ale aceleiași promoții în ultimele 4 săptămâni: `-3` pentru fiecare repetare a celei mai repetate perechi, cel mult `-9`. Rivalii dintr-un feud activ sunt scutiți. Istoricul vine din `recentShows` (jucătorul: `showHistory`, AI: `worldShows`).
 - **Ordine în `runShow`:** `simulateSegment` (meci/angle + titlu + feud + aliniere) → burnout → crowd heat → clamp → heat nou.
 - **Salvare:** câmpurile noi sunt opționale, deci versiunea rămâne 13.
+**Angle-uri, turn-uri, manageri și run-in-uri (Faza 10)**
+- **Tipuri de angle (`Segment.angleType`, lipsă = Promo; ponderi în `ANGLE_WEIGHTS`):** Promo (formula §6.2), Interview (charisma pe primul loc), Brawl și Sneak Attack (brawling + charisma), Challenge (mic), Turn (charisma). Restul formulei (cel mai bun vorbitor 70%, varianță) e la fel.
+- **Rezultate:** Brawl / Attack / Challenge pot avea un câștigător (`angleWinnerId`): el `+3` momentum, ceilalți `-2`. Challenge = exact 2 wrestleri; după show, dacă niciunul nu e într-un feud activ, pornește un feud între ei cu heat `30` (fără bonusul de heat al show-ului în care a pornit). Promo și Interview nu schimbă statisticile.
+- **Turn (`turnId`, obligatoriu la Turn):** după show alinierea se schimbă (Face → Heel, Heel → Face, Tweener → Heel). Popularitate `round((charisma - 60) / 10)` (limitat la ±4) și momentum `+5` dacă nota angle-ului `>= 60`, altfel `-5`.
+- **Manageri (`Wrestler.managerId`, setat din profil, doar wrestleri din rosterul jucătorului):** într-un meci, managerul (care nu e în meci și nu e accidentat) aduce `(mic - 50) / 10` (doar pozitiv); totalul pe meci e limitat la `+3`. Managerul nu trebuie programat pe card. Limitare: dacă managerul pleacă din promoție, legătura rămâne până o schimbă jucătorul.
+- **Run-in (`Segment.runInId`, doar la meciuri):** un wrestler din afara meciului intervine. Contează ca final murdar (aceeași penalizare `-3`, fără cumul cu DirtyFinish / DQ), plus `-1`. Momentum ca la DirtyFinish; cel care intervine primește `+2` momentum și contează ca apariție (salariu per apariție). Se validează ca un participant (contract, accidentare).
+- **Pipeline:** pasul 6 din `playShow` = `applyAngleOutcomes` (turn-uri, feud-uri din provocări).
+- **AI:** nu folosește încă tipurile noi de angle, managerii sau run-in-urile.
+- **Salvare:** toate câmpurile noi sunt opționale, versiunea rămâne 13.

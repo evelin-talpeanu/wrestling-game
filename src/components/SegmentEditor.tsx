@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DURATION_LIMITS, toggleRoadAgentNote } from '@/engine/bookingValidation';
 import { signedIds } from '@/engine/contractEngine';
 import { feudForSegment, feudModifier } from '@/engine/feudEngine';
+import { ANGLE_TYPE_HINTS, ANGLE_TYPE_LABELS, angleHasWinner, turnedAlignment } from '@/engine/angleEngine';
 import { SHORT_AND_SWEET_MAX_MINUTES, STIPULATION_RULES } from '@/engine/balance';
 import {
   AIM_HINTS,
@@ -30,6 +31,7 @@ import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { cn } from '@/lib/utils';
 import { playerTitlesOf, useGameStore } from '@/store/gameStore';
 import {
+  ANGLE_TYPES,
   MATCH_AIMS,
   MATCH_FINISHES,
   ROAD_AGENT_NOTES,
@@ -42,6 +44,7 @@ import {
 const NO_TITLE = 'none';
 const NO_STIPULATION = 'normal';
 const NO_AIM = 'none';
+const NO_ONE = 'nobody';
 
 interface SegmentEditorProps {
   segment: Segment;
@@ -71,6 +74,7 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
   const moveSegment = useGameStore((s) => s.moveSegment);
 
   const isMatch = segment.type === 'Match';
+  const angleType = segment.angleType ?? 'Promo';
   const position = cardPositionLabel(index, total);
   const isMain = index === total - 1;
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
@@ -311,6 +315,82 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
 
         {/* Câștigător + durată */}
         <div className="flex flex-wrap items-end gap-4">
+          {!isMatch && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">Angle type</div>
+              <Select
+                value={angleType}
+                onValueChange={(v) => {
+                  const next = ANGLE_TYPES.find((t) => t === v);
+                  update({ angleType: next === 'Promo' ? undefined : next });
+                }}
+              >
+                <SelectTrigger className="w-40" aria-label="Angle type">
+                  <SelectValue>
+                    {(v: string | null) => ANGLE_TYPE_LABELS[ANGLE_TYPES.find((t) => t === v) ?? 'Promo']}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false} className="min-w-72">
+                  {ANGLE_TYPES.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {ANGLE_TYPE_LABELS[t]}
+                      <span className="text-xs text-muted-foreground">{ANGLE_TYPE_HINTS[t]}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {!isMatch && angleHasWinner(angleType) && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">Comes out on top</div>
+              <Select
+                value={segment.angleWinnerId ?? NO_ONE}
+                onValueChange={(v) => update({ angleWinnerId: typeof v === 'string' && v !== NO_ONE ? v : undefined })}
+              >
+                <SelectTrigger className="w-48" aria-label="Comes out on top">
+                  <SelectValue>{(v: string | null) => (v && v !== NO_ONE ? nameOf(v) : 'Nobody (even)')}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_ONE}>Nobody (even)</SelectItem>
+                  {segment.participantIds.map((id) => (
+                    <SelectItem key={id} value={id}>
+                      {nameOf(id)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {!isMatch && angleType === 'Turn' && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">Who turns</div>
+              <Select
+                value={segment.turnId ?? null}
+                onValueChange={(v) => update({ turnId: typeof v === 'string' ? v : undefined })}
+                disabled={segment.participantIds.length === 0}
+              >
+                <SelectTrigger className="w-56" aria-label="Who turns">
+                  <SelectValue>{(v: string | null) => (v ? nameOf(v) : 'Pick who turns')}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {segment.participantIds.map((id) => {
+                    const w = wrestlers.find((x) => x.id === id);
+                    return (
+                      <SelectItem key={id} value={id}>
+                        {nameOf(id)}
+                        {w && (
+                          <span className="text-xs text-muted-foreground">
+                            {w.alignment} → {turnedAlignment(w.alignment)} · charisma {w.entertainment.charisma}
+                          </span>
+                        )}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           {isMatch && (
             <div className="space-y-1.5">
               <div className="text-sm font-medium">{teamMode ? 'Winner (wins the fall)' : 'Winner'}</div>
@@ -431,6 +511,28 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
                     <SelectItem key={a} value={a}>
                       {AIM_LABELS[a]}
                       <span className="text-xs text-muted-foreground">{AIM_HINTS[a]}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {isMatch && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">Run-in</div>
+              <Select
+                value={segment.runInId ?? NO_ONE}
+                onValueChange={(v) => update({ runInId: typeof v === 'string' && v !== NO_ONE ? v : undefined })}
+              >
+                <SelectTrigger className="w-44" aria-label="Run-in">
+                  <SelectValue>{(v: string | null) => (v && v !== NO_ONE ? nameOf(v) : 'No run-in')}</SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false} className="min-w-64">
+                  <SelectItem value={NO_ONE}>No run-in</SelectItem>
+                  {available.map((w) => (
+                    <SelectItem key={w.id} value={w.id} disabled={w.injury !== undefined}>
+                      {w.name}
+                      <span className="text-xs text-muted-foreground">dirty finish · -1 rating</span>
                     </SelectItem>
                   ))}
                 </SelectContent>

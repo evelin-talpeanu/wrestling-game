@@ -229,3 +229,36 @@ export const CROWD = {
   burnoutPerRepeat: 3,
   burnoutMax: 9,
 } as const;
+/**
+ * Tipurile de angle (Faza 10): ponderile skill-urilor (suma = 1). `brawling` vine din inRing, restul din entertainment
+ * sau popularitate. Promo = formula din §6.2.
+ */
+export const ANGLE_WEIGHTS = {
+  Promo: { mic: 0.4, charisma: 0.3, starQuality: 0.15, popularity: 0.15, brawling: 0 },
+  Interview: { mic: 0.3, charisma: 0.4, starQuality: 0.15, popularity: 0.15, brawling: 0 },
+  Brawl: { mic: 0, charisma: 0.3, starQuality: 0.15, popularity: 0.15, brawling: 0.4 },
+  Attack: { mic: 0, charisma: 0.3, starQuality: 0.2, popularity: 0.2, brawling: 0.3 },
+  Challenge: { mic: 0.35, charisma: 0.25, starQuality: 0.2, popularity: 0.2, brawling: 0 },
+  Turn: { mic: 0.3, charisma: 0.4, starQuality: 0.15, popularity: 0.15, brawling: 0 },
+} as const;
+
+/** Rezultatele angle-urilor (Faza 10). */
+export const ANGLE_OUTCOMES = {
+  // Brawl / Attack / Challenge: cine iese deasupra
+  winnerMomentum: 3,
+  loserMomentum: 2,
+  // Challenge: feud nou cu heat de start mai mare decât unul pornit din meniu
+  challengeFeudHeat: 30,
+  // Turn: popularitatea se schimbă după charisma, momentum-ul după nota angle-ului
+  turnCharismaPivot: 60,
+  turnCharismaDivisor: 10,
+  turnMaxPopularity: 4,
+  turnGoodRating: 60,
+  turnMomentum: 5,
+} as const;
+
+/** Managerii (Faza 10): bonus după mic-ul managerului când e la ring (nu în meci), cel mult +3. */
+export const MANAGER = { micPivot: 50, micDivisor: 10, maxBonus: 3 } as const;
+
+/** Run-in (Faza 10): final murdar (protejează învinsul), plus o mică penalizare pentru întrerupere. */
+export const RUN_IN = { ratingPenalty: 1, runnerMomentum: 2 } as const;

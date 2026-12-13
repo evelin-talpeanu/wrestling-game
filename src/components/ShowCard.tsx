@@ -16,6 +16,7 @@ import {
   STIPULATION_LABELS,
 } from '@/engine/sidesEngine';
 import { teamLabel } from '@/engine/tagTeamEngine';
+import { ANGLE_TYPE_LABELS } from '@/engine/angleEngine';
 import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
 import type { Segment, Show } from '@/types/game';
@@ -36,11 +37,18 @@ export function SegmentResultList({ show, nameOf }: { show: Show; nameOf: NameOf
                 <span className="font-semibold uppercase">{cardPositionLabel(i, total)}</span>
                 <span className="inline-flex items-center gap-1">
                   {seg.type === 'Match' ? <Swords className="size-3.5" /> : <Megaphone className="size-3.5" />}
-                  {seg.type === 'Match' ? MATCH_TYPE_LABELS[matchTypeOf(sidesOf(seg))] : seg.type}
+                  {seg.type === 'Match'
+                    ? MATCH_TYPE_LABELS[matchTypeOf(sidesOf(seg))]
+                    : `${ANGLE_TYPE_LABELS[seg.angleType ?? 'Promo']} angle`}
                 </span>
                 {seg.stipulation && (
                   <span className="rounded border border-orange-500/40 px-1.5 py-px text-orange-300">
                     {STIPULATION_LABELS[seg.stipulation]}
+                  </span>
+                )}
+                {seg.runInId && (
+                  <span className="rounded border border-red-500/40 px-1.5 py-px text-red-300">
+                    Run-in: {nameOf(seg.runInId)}
                   </span>
                 )}
                 {seg.aim && (

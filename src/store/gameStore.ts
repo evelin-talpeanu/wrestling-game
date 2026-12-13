@@ -10,6 +10,7 @@ import {
   seedWrestlers,
 } from '@/data';
 import { aiDepartures, runAiSigning, runAiWeek } from '@/engine/aiEngine';
+import { angleHasWinner } from '@/engine/angleEngine';
 import { isCardValid } from '@/engine/bookingValidation';
 import { isLastDayOfWeek, isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
 import {
@@ -45,6 +46,8 @@ interface GameActions {
   setShowName: (name: string) => void;
   addSegment: (type: Segment['type']) => void;
   updateSegment: (id: string, patch: SegmentPatch) => void;
+  /** Atașează un manager (alt wrestler din roster) sau îl scoate (`undefined`). */
+  setManager: (wrestlerId: string, managerId: string | undefined) => void;
   removeSegment: (id: string) => void;
   moveSegment: (id: string, direction: -1 | 1) => void;
   clearCard: () => void;
@@ -208,6 +211,19 @@ export const useGameStore = create<GameState>()(
 
         addSegment: (type) => updateSegments((segs) => [...segs, newSegment(type)]),
 
+        setManager: (wrestlerId, managerId) =>
+          set((s) => ({
+            wrestlers: s.wrestlers.map((w) => {
+              if (w.id !== wrestlerId) return w;
+              // Un wrestler nu își poate fi propriul manager.
+              if (managerId === undefined || managerId === wrestlerId) {
+                const { managerId: _removed, ...rest } = w;
+                return rest;
+              }
+              return { ...w, managerId };
+            }),
+          })),
+
         updateSegment: (id, patch) =>
           updateSegments((segs) =>
             segs.map((seg) => {
@@ -222,6 +238,18 @@ export const useGameStore = create<GameState>()(
                 next.finish = undefined;
                 next.stipulation = undefined;
                 next.aim = undefined;
+                next.runInId = undefined;
+              } else {
+                next.angleType = undefined;
+                next.angleWinnerId = undefined;
+                next.turnId = undefined;
+              }
+              // Cine iese deasupra / cine se întoarce rămân doar dacă tipul de angle îi are și sunt în segment.
+              if (next.angleWinnerId !== undefined && (!angleHasWinner(next.angleType) || !next.participantIds.includes(next.angleWinnerId))) {
+                next.angleWinnerId = undefined;
+              }
+              if (next.turnId !== undefined && (next.angleType !== 'Turn' || !next.participantIds.includes(next.turnId))) {
+                next.turnId = undefined;
               }
               // Participanții sunt mereu laturile concatenate; cu echipe, titlurile nu se pun în joc (încă).
               if (next.sides) {
