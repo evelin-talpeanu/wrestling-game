@@ -1,42 +1,10 @@
-import type { Chemistry, Contract, Segment, TagTeam } from '@/types/game';
+import type { Chemistry, Contract, TagTeam } from '@/types/game';
 
-/** Câți wrestleri are fiecare echipă într-un meci tag. */
+/** Câți wrestleri are un tag team cu nume. */
 export const TAG_TEAM_SIZE = 2;
 
-/** Meci tag = meci cu echipe. */
-export function isTagMatch(segment: Segment): segment is Segment & { teams: [string[], string[]] } {
-  return segment.type === 'Match' && segment.teams !== undefined;
-}
-
 /**
- * Câștigătorii unui meci: la tag, toată echipa celui care face pinul (`winnerId`);
- * altfel doar `winnerId`. Fără câștigător → listă goală.
- */
-export function winnerIdsOf(segment: Segment): string[] {
-  const { winnerId } = segment;
-  if (winnerId === undefined) return [];
-  if (!isTagMatch(segment)) return [winnerId];
-  return segment.teams.find((team) => team.includes(winnerId)) ?? [winnerId];
-}
-
-/** Erorile specifice meciurilor tag (listă goală = valid sau nu e meci tag). */
-export function validateTagSegment(segment: Segment): string[] {
-  if (segment.teams === undefined) return [];
-  if (segment.type !== 'Match') return ['Only matches can have teams.'];
-  const errors: string[] = [];
-  if (segment.teams.some((team) => team.length !== TAG_TEAM_SIZE)) {
-    errors.push(`Each team needs exactly ${TAG_TEAM_SIZE} wrestlers.`);
-  }
-  const flat = segment.teams.flat();
-  if (flat.length !== segment.participantIds.length || flat.some((id, i) => segment.participantIds[i] !== id)) {
-    errors.push('Teams and participants are out of sync.');
-  }
-  if (segment.titleId !== undefined) errors.push('Titles cannot be defended in tag matches.');
-  return errors;
-}
-
-/**
- * Chimia unui meci tag, limitată la [-10, +10]: partenerii din aceeași echipă contează doar
+ * Chimia unui meci cu echipe (laturi), limitată la [-10, +10]: partenerii de pe aceeași latură contează doar
  * cu chimie `TagTeam`, adversarii doar cu chimie `Opponent`.
  */
 export function tagChemistryModifier(teams: readonly (readonly string[])[], chemistry: readonly Chemistry[]): number {

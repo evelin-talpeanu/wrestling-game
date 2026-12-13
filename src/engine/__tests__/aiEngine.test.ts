@@ -402,7 +402,7 @@ describe('tag teams on AI cards', () => {
 
   it('a team faces the next pair in the first free middle slot', () => {
     const card = bookAiCard(roster, 'x', noVariance, { tagTeams: [tt('t1', 'o', 'j')] });
-    expect(byKey(card, 'comain')).toMatchObject({ participantIds: ['o', 'j', 'um', 'mc2'], teams: [['o', 'j'], ['um', 'mc2']] });
+    expect(byKey(card, 'comain')).toMatchObject({ participantIds: ['o', 'j', 'um', 'mc2'], sides: [['o', 'j'], ['um', 'mc2']] });
     // Echipa o+j: 30+50 + 10+50 = 140, um+mc2: 70+50 + 55+50 = 225 → cu 0.5 câștigă um+mc2, pinul îl face um.
     expect(byKey(card, 'comain')?.winnerId).toBe('um');
     // Main Event (2) + tag (4) = 6 = maxMatchWrestlers → fără undercard.
@@ -415,7 +415,7 @@ describe('tag teams on AI cards', () => {
       tagTeams: [tt('t1', 'o', 'j')],
     });
     // Main Event (2) + feud (2) = 4; un meci tag ar duce la 8.
-    expect(card.some((s) => s.teams)).toBe(false);
+    expect(card.some((s) => s.sides)).toBe(false);
     expect(byKey(card, 'undercard')?.participantIds).toEqual(['mc1', 'mc3']);
     const inMatches = card.filter((s) => s.type === 'Match').flatMap((s) => s.participantIds);
     expect(inMatches.length).toBeLessThanOrEqual(AI.maxMatchWrestlers);
@@ -444,7 +444,7 @@ describe('tag teams on AI cards', () => {
 
   it('two free teams face each other', () => {
     const card = bookAiCard(roster, 'x', noVariance, { tagTeams: [tt('t1', 'o', 'j'), tt('t2', 'mc1', 'mc3')] });
-    expect(byKey(card, 'comain')?.teams).toEqual([['o', 'j'], ['mc1', 'mc3']]);
+    expect(byKey(card, 'comain')?.sides).toEqual([['o', 'j'], ['mc1', 'mc3']]);
     expect(byKey(card, 'undercard')).toBeUndefined();
   });
 
@@ -454,9 +454,9 @@ describe('tag teams on AI cards', () => {
       feud: feud('f', 'ai', ['um', 'mc2']),
       tagTeams: [tt('t1', 'o', 'j')],
     });
-    expect(card.some((s) => s.teams)).toBe(false);
+    expect(card.some((s) => s.sides)).toBe(false);
     const tired = roster.map((x) => (x.id === 'j' ? { ...x, fatigue: 90 } : x));
-    expect(bookAiCard(tired, 'x', noVariance, { tagTeams: [tt('t1', 'o', 'j')] }).some((s) => s.teams)).toBe(false);
+    expect(bookAiCard(tired, 'x', noVariance, { tagTeams: [tt('t1', 'o', 'j')] }).some((s) => s.sides)).toBe(false);
   });
 
   it('runAiWeek books tag matches for active teams only', () => {
@@ -472,9 +472,9 @@ describe('tag teams on AI cards', () => {
       feuds: [],
     };
     const tagged = runAiWeek({ ...input, tagTeams: [tt('t1', 'o', 'j')] }, noVariance);
-    expect(tagged.shows[0]?.segments.some((s) => s.teams)).toBe(true);
+    expect(tagged.shows[0]?.segments.some((s) => s.sides)).toBe(true);
     const gone = runAiWeek({ ...input, contracts: contracts.filter((c) => c.wrestlerId !== 'j'), tagTeams: [tt('t1', 'o', 'j')] }, noVariance);
-    expect(gone.shows[0]?.segments.some((s) => s.teams)).toBe(false);
+    expect(gone.shows[0]?.segments.some((s) => s.sides)).toBe(false);
   });
 });
 

@@ -10,7 +10,7 @@ import type {
   WeekAdvanceOutcome,
 } from '@/types/progression';
 import { isLastDayOfWeek, weekOfDay, WEEKS_PER_YEAR } from './calendar';
-import { winnerIdsOf } from './tagTeamEngine';
+import { isNonFinish, winnerIdsOf } from './sidesEngine';
 import { average } from './utils';
 import { PROGRESSION } from './balance';
 
@@ -47,7 +47,8 @@ export function calculateSegmentChanges(
 
   const rating = segment.rating;
   const { winnerId } = segment;
-  const dirty = segment.roadAgentNotes.includes('DirtyFinish');
+  // DQ și count-out protejează învinsul la fel ca DirtyFinish (nu se cumulează).
+  const dirty = segment.roadAgentNotes.includes('DirtyFinish') || isNonFinish(segment);
   const allOut = segment.roadAgentNotes.includes('AllOut');
   // La tag câștigă toată echipa; popularitatea câștigătorilor = media echipei.
   const winners = winnerIdsOf(segment);

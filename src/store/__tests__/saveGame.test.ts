@@ -165,6 +165,19 @@ describe('save game', () => {
     expect(Number.isInteger(v11?.rngState)).toBe(true);
     // Pașii cu date din seed adaugă doar pentru promoțiile existente (aici: niciuna).
     expect(MIGRATIONS[9]?.(base)?.tagTeams).toEqual([]);
+    // v12: `teams` devine `sides` în card, istoric și show-urile AI; segmentele fără echipe rămân la fel.
+    const tagSeg = { id: 't', teams: [['a', 'b'], ['c', 'd']] };
+    const single = { id: 's' };
+    const v12 = MIGRATIONS[11]?.({
+      ...base,
+      booking: { showName: 'X', segments: [tagSeg, single] },
+      showHistory: [{ id: 'h', segments: [tagSeg] }],
+      worldShows: [{ id: 'w', segments: [tagSeg] }],
+    });
+    const renamed = { id: 't', sides: [['a', 'b'], ['c', 'd']] };
+    expect(v12?.booking).toEqual({ showName: 'X', segments: [renamed, single] });
+    expect(v12?.showHistory).toEqual([{ id: 'h', segments: [renamed] }]);
+    expect(v12?.worldShows).toEqual([{ id: 'w', segments: [renamed] }]);
   });
 
   it('keeps the RNG state; a v10 save gets a valid random one; a bad state is rejected', () => {
@@ -184,7 +197,7 @@ describe('save game', () => {
         id: 'tag',
         type: 'Match',
         participantIds: ['w-nova-sinclair', 'w-felix-duarte', 'w-lazlo-grimm', 'w-hank-dorsey'],
-        teams: [
+        sides: [
           ['w-nova-sinclair', 'w-felix-duarte'],
           ['w-lazlo-grimm', 'w-hank-dorsey'],
         ],
@@ -194,7 +207,7 @@ describe('save game', () => {
       },
     ];
     const loaded = parseSaveGame(serializeGame(data));
-    expect(loaded.booking.segments[0]?.teams).toEqual(data.booking.segments[0]?.teams);
+    expect(loaded.booking.segments[0]?.sides).toEqual(data.booking.segments[0]?.sides);
     expect(loaded.tagTeams).toEqual(seedTagTeams);
   });
 

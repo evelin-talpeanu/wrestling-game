@@ -280,3 +280,13 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Constante de balans (`balance.ts`):** `MATCH`, `ANGLE`, `SHOW`, `PROGRESSION`, `TITLES`, `FEUDS`, `CONTRACTS`, `AI` stau într-un singur fișier, fără importuri din engine. Motoarele le importă de acolo și le re-exportă.
 - **Migrări de salvare:** `MIGRATIONS[n]` din `saveGame.ts` aduce datele brute de la v`n` la v`n+1`; `parseSaveGame` rulează pașii în ordine, apoi validează o singură dată pe versiunea curentă. O versiune nouă = un pas nou și un test pentru el.
 - **Salvare:** versiunea 11 a adăugat `rngState`; salvările v1-v10 primesc un seed aleatoriu.
+
+**Tipuri de meci și finaluri (Faza 7, `sidesEngine.ts`)**
+- **Laturi:** un meci are `Segment.sides?: string[][]` (2-8 laturi, fiecare cu 1-3 wrestleri); `participantIds` = laturile concatenate. Fără `sides`, fiecare participant e propria latură (`sidesOf`), deci meciurile singles și free-for-all vechi merg la fel. `winnerId` = cel care câștigă căderea; toată latura lui câștigă (`winnerIdsOf`). Înlocuiește `teams` din Faza 5.
+- **Tipul meciului** se derivă din laturi (`matchTypeOf`): toate laturile de 1 → Singles (2), Triple Threat (3), Fatal 4-Way (4), Multi-Man (5+); laturi egale de 2 → Tag, de 3 → 6-Man Tag, 3+ echipe → Multi-Team Tag; laturi inegale → Handicap.
+- **Rating:** aceleași formule. Chimia: cu măcar o latură de 2+, partenerii contează cu `TagTeam` și adversarii cu `Opponent`; altfel toate perechile, ca înainte.
+- **Final (`Segment.finish`):** `Pinfall` (implicit), `Submission`, `DQ`, `CountOut`. DQ și count-out sunt permise doar cu exact 2 laturi; au același efect ca `DirtyFinish` (`-3` la rating, momentum `+2` / `-1`), fără cumul cu `DirtyFinish`, plus nota „The crowd wanted a decisive finish.”. Submission = pinfall.
+- **Titluri:** se pot pune în joc doar când fiecare latură are un singur wrestler (singles, triple threat, fatal 4-way etc.; titlurile tag vin în Faza 13). La DQ / count-out, campionul care pierde își păstrează titlul (apărare reușită, `defenses + 1`), iar un titlu vacant rămâne vacant.
+- **Booker:** formate rapide (Singles, Triple Threat, Fatal 4-Way, Tag Team, 6-Man Tag, Handicap) care reîmpart participanții în ordine (`reshapeSides`); cu un wrestler pe latură, fiecare wrestler adăugat e o latură nouă; cu echipe, laturile se editează pe rând, se pot adăuga sau scoate laturi și se pot alege tag team-uri. Rezultatele arată tipul meciului, finalul și cine a câștigat căderea.
+- **AI:** booking-ul AI nu s-a schimbat (singles și tag 2v2); tipurile noi de meci la AI vin în Faza 19.
+- **Salvare:** versiunea 12 redenumește `teams` în `sides` în card, istoric și show-urile AI.

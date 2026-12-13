@@ -2,6 +2,7 @@ import {
   ALIGNMENTS,
   PUSH_LEVELS,
   ROAD_AGENT_NOTES,
+  MATCH_FINISHES,
   type Alignment,
   type Chemistry,
   type Contract,
@@ -162,12 +163,10 @@ export function parseSegment(raw: unknown, path = 'segment'): Segment {
     durationMinutes: o.durationMinutes === null ? Number.NaN : num(o, 'durationMinutes', path, -1000, 1000),
     roadAgentNotes,
   };
-  if (o.teams !== undefined) {
-    const teams = arr(o.teams, `${path}.teams`);
-    const [a, b] = teams;
-    if (teams.length !== 2 || a === undefined || b === undefined) fail(`${path}.teams`, 'expected two teams');
-    segment.teams = [strList(a, `${path}.teams[0]`), strList(b, `${path}.teams[1]`)];
+  if (o.sides !== undefined) {
+    segment.sides = arr(o.sides, `${path}.sides`).map((side, i) => strList(side, `${path}.sides[${i}]`));
   }
+  if (o.finish !== undefined) segment.finish = oneOf(o, 'finish', MATCH_FINISHES, path);
   if (winnerId !== undefined) segment.winnerId = winnerId;
   if (o.titleId !== undefined) segment.titleId = str(o, 'titleId', path);
   const rating = optionalNum(o, 'rating', path, 0, 100);

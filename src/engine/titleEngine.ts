@@ -1,5 +1,6 @@
 import type { Segment, Show, Title, TitleReign, Wrestler } from '@/types/game';
 import { TITLES } from './balance';
+import { isNonFinish } from './sidesEngine';
 
 export { TITLES } from './balance';
 
@@ -61,6 +62,21 @@ export function processTitleMatches(
 
     let history = title.history;
     let note: string;
+    // DQ / count-out: titlul nu își schimbă deținătorul. Campionul care pierde așa îl păstrează (apărare reușită).
+    if (isNonFinish(segment) && title.holderId !== undefined && title.holderId !== winnerId) {
+      history = history.map((r, i) => (i === history.length - 1 ? { ...r, defenses: r.defenses + 1 } : r));
+      const updated: Title = { ...title, history, prestige: updateTitlePrestige(title.prestige, rating) };
+      nextTitles = nextTitles.map((t) => (t.id === updated.id ? updated : t));
+      const how = segment.finish === 'DQ' ? 'by disqualification' : 'by count-out';
+      note = `${nameOf(title.holderId)} lost ${how} but retained the ${title.name}.`;
+      return { ...segment, notes: [...(segment.notes ?? []), note] };
+    }
+    if (isNonFinish(segment) && title.holderId === undefined) {
+      // Un titlu vacant nu se câștigă prin DQ sau count-out.
+      const updated: Title = { ...title, prestige: updateTitlePrestige(title.prestige, rating) };
+      nextTitles = nextTitles.map((t) => (t.id === updated.id ? updated : t));
+      return { ...segment, notes: [...(segment.notes ?? []), `The ${title.name} remains vacant.`] };
+    }
     if (title.holderId === winnerId) {
       history = history.map((r, i) => (i === history.length - 1 ? { ...r, defenses: r.defenses + 1 } : r));
       note = `${nameOf(winnerId)} retained the ${title.name}.`;

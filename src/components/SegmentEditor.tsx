@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Flame, Trash2, Trophy, Users, X } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,11 +8,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DURATION_LIMITS, toggleRoadAgentNote } from '@/engine/bookingValidation';
 import { signedIds } from '@/engine/contractEngine';
 import { feudForSegment, feudModifier } from '@/engine/feudEngine';
-import { activeTagTeams, TAG_TEAM_SIZE, tagTeamOf } from '@/engine/tagTeamEngine';
+import {
+  FINISH_LABELS,
+  finishOf,
+  MATCH_PRESETS,
+  MATCH_TYPE_LABELS,
+  matchTypeOf,
+  MAX_SIDE_SIZE,
+  MAX_SIDES,
+  reshapeSides,
+  sidesOf,
+} from '@/engine/sidesEngine';
+import { activeTagTeams, tagTeamOf } from '@/engine/tagTeamEngine';
 import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { cn } from '@/lib/utils';
 import { playerTitlesOf, useGameStore } from '@/store/gameStore';
-import { ROAD_AGENT_NOTES, type Segment } from '@/types/game';
+import { MATCH_FINISHES, ROAD_AGENT_NOTES, type MatchFinish, type MatchType, type Segment } from '@/types/game';
 
 const NO_TITLE = 'none';
 
@@ -51,17 +62,23 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
 
   const update = (patch: Parameters<typeof updateSegment>[1]) => updateSegment(segment.id, patch);
 
-  /** Singles ↔ Tag: la Tag, primii 4 participanți devin echipele (2 + 2). */
-  const setTag = (on: boolean) => {
-    if (on === (segment.teams !== undefined)) return;
-    const ids = segment.participantIds;
-    update(on ? { teams: [ids.slice(0, TAG_TEAM_SIZE), ids.slice(TAG_TEAM_SIZE, TAG_TEAM_SIZE * 2)] } : { teams: undefined });
-  };
-  const setTeam = (index: number, ids: string[]) => {
-    if (!segment.teams) return;
-    const [a, b] = segment.teams;
-    update({ teams: index === 0 ? [ids, b] : [a, ids] });
-  };
+  // Laturile meciului. Cu un wrestler pe latură se editează ca o listă simplă; cu echipe, latură cu latură.
+  const sides = sidesOf(segment);
+  const [chosenPreset, setChosenPreset] = useState<MatchType | undefined>(undefined);
+  const teamMode = sides.some((side) => side.length !== 1);
+  // Formatul activ: cel cu exact aceste laturi; altfel, cât timp echipele se completează, ultimul ales (sau primul compatibil).
+  const fits = (shape: readonly number[]) =>
+    teamMode &&
+    shape.some((n) => n > 1) &&
+    shape.length === sides.length &&
+    shape.every((n, i) => (sides[i]?.length ?? 0) <= n);
+  const activePreset =
+    MATCH_PRESETS.find((p) => p.shape.length === sides.length && p.shape.every((n, i) => sides[i]?.length === n)) ??
+    MATCH_PRESETS.find((p) => p.type === chosenPreset && fits(p.shape)) ??
+    MATCH_PRESETS.find((p) => fits(p.shape));
+  const setSides = (next: string[][]) => update({ sides: next });
+  const setSide = (index: number, ids: string[]) => setSides(sides.map((side, i) => (i === index ? ids : side)));
+  const sideName = (i: number) => `Side ${String.fromCharCode(65 + i)}`;
   // Echipele care se pot alege: active la promoția jucătorului și fără membri deja în meci.
   const teamChoices = activeTeams.filter((t) => t.wrestlerIds.every((id) => !segment.participantIds.includes(id)));
 
@@ -174,50 +191,66 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
           <div className="flex flex-wrap items-center gap-3">
             <div className="text-sm font-medium">{isMatch ? 'Wrestlers' : 'Participants'}</div>
             {isMatch && (
-              <div className="flex rounded-lg border p-0.5" role="group" aria-label="Match type">
-                {(['Singles', 'Tag'] as const).map((kind) => {
-                  const active = (kind === 'Tag') === (segment.teams !== undefined);
+              <div className="flex flex-wrap rounded-lg border p-0.5" role="group" aria-label="Match type">
+                {MATCH_PRESETS.map((preset) => {
+                  const active = activePreset?.type === preset.type;
                   return (
                     <button
-                      key={kind}
+                      key={preset.type}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setTag(kind === 'Tag')}
+                      onClick={() => {
+                        setChosenPreset(preset.type);
+                        setSides(reshapeSides(segment.participantIds, preset.shape));
+                      }}
                       className={cn(
                         'rounded-md px-2.5 py-0.5 text-xs font-medium transition-colors',
                         active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      {kind}
+                      {MATCH_TYPE_LABELS[preset.type]}
                     </button>
                   );
                 })}
               </div>
             )}
+            {isMatch && sides.length > 1 && sides.every((s) => s.length > 0) && !activePreset && (
+              <span className="text-xs text-muted-foreground">{MATCH_TYPE_LABELS[matchTypeOf(sides)]}</span>
+            )}
           </div>
-          {segment.teams ? (
+          {isMatch && teamMode ? (
             <div className="space-y-2">
-              {segment.teams.map((team, i) => {
+              {sides.map((team, i) => {
                 const known = tagTeamOf(team, tagTeams);
                 return (
                   <div key={i} className="flex flex-wrap items-center gap-2">
-                    <span className="w-14 text-xs font-semibold text-muted-foreground uppercase">Team {i === 0 ? 'A' : 'B'}</span>
-                    {team.map((id) => chip(id, () => setTeam(i, team.filter((p) => p !== id))))}
+                    <span className="w-14 text-xs font-semibold text-muted-foreground uppercase">{sideName(i)}</span>
+                    {team.map((id) => chip(id, () => setSide(i, team.filter((p) => p !== id))))}
                     {known && (
                       <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-2 py-0.5 text-xs font-medium text-sky-300">
                         <Users className="size-3.5" /> {known.name}
                       </span>
                     )}
-                    {team.length < TAG_TEAM_SIZE && addSelect((id) => setTeam(i, [...team, id]))}
+                    {team.length < MAX_SIDE_SIZE && addSelect((id) => setSide(i, [...team, id]))}
+                    {sides.length > 2 && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Remove ${sideName(i)}`}
+                        onClick={() => setSides(sides.filter((_, k) => k !== i))}
+                      >
+                        <X />
+                      </Button>
+                    )}
                     {teamChoices.length > 0 && (
                       <Select
                         value={null}
                         onValueChange={(v) => {
                           const picked = teamChoices.find((t) => t.id === v);
-                          if (picked) setTeam(i, [...picked.wrestlerIds]);
+                          if (picked) setSide(i, [...picked.wrestlerIds]);
                         }}
                       >
-                        <SelectTrigger className="w-44" aria-label={`Pick a tag team for team ${i === 0 ? 'A' : 'B'}`}>
+                        <SelectTrigger className="w-44" aria-label={`Pick a tag team for ${sideName(i)}`}>
                           <SelectValue>{() => 'Use a tag team'}</SelectValue>
                         </SelectTrigger>
                         <SelectContent alignItemWithTrigger={false}>
@@ -233,6 +266,19 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
                   </div>
                 );
               })}
+              {sides.length < MAX_SIDES && (
+                <Button variant="outline" size="sm" onClick={() => setSides([...sides, []])}>
+                  + Add side
+                </Button>
+              )}
+            </div>
+          ) : isMatch ? (
+            // Un wrestler pe latură (singles, triple threat, fatal 4-way): fiecare wrestler adăugat e o latură nouă.
+            <div className="flex flex-wrap items-center gap-2">
+              {segment.participantIds.map((id) =>
+                chip(id, () => setSides(sides.filter((side) => !side.includes(id)))),
+              )}
+              {sides.length < MAX_SIDES && addSelect((id) => setSides([...sides, [id]]))}
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
@@ -248,7 +294,7 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
         <div className="flex flex-wrap items-end gap-4">
           {isMatch && (
             <div className="space-y-1.5">
-              <div className="text-sm font-medium">{segment.teams ? 'Winner (gets the pin)' : 'Winner'}</div>
+              <div className="text-sm font-medium">{teamMode ? 'Winner (wins the fall)' : 'Winner'}</div>
               <Select
                 value={segment.winnerId ?? null}
                 onValueChange={(v) => update({ winnerId: typeof v === 'string' ? v : undefined })}
@@ -267,7 +313,30 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
               </Select>
             </div>
           )}
-          {isMatch && !segment.teams && (
+          {isMatch && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">Finish</div>
+              <Select
+                value={finishOf(segment)}
+                onValueChange={(v) => {
+                  const finish = MATCH_FINISHES.find((f) => f === v);
+                  update({ finish: finish === 'Pinfall' ? undefined : finish });
+                }}
+              >
+                <SelectTrigger className="w-40" aria-label="Finish">
+                  <SelectValue>{(v: MatchFinish | null) => FINISH_LABELS[v ?? 'Pinfall']}</SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  {MATCH_FINISHES.map((f) => (
+                    <SelectItem key={f} value={f} disabled={(f === 'DQ' || f === 'CountOut') && sides.length !== 2}>
+                      {FINISH_LABELS[f]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {isMatch && !teamMode && (
             <div className="space-y-1.5">
               <div className="text-sm font-medium">Title</div>
               <Select

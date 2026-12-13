@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { formatMoney, formatSignedMoney } from '@/lib/format';
 import { showProfit } from '@/lib/show';
+import { FINISH_LABELS, finishOf, hasTeams, MATCH_TYPE_LABELS, matchTypeOf, sidesOf } from '@/engine/sidesEngine';
 import { teamLabel } from '@/engine/tagTeamEngine';
 import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
@@ -26,8 +27,11 @@ export function SegmentResultList({ show, nameOf }: { show: Show; nameOf: NameOf
                 <span className="font-semibold uppercase">{cardPositionLabel(i, total)}</span>
                 <span className="inline-flex items-center gap-1">
                   {seg.type === 'Match' ? <Swords className="size-3.5" /> : <Megaphone className="size-3.5" />}
-                  {seg.teams ? 'Tag match' : seg.type}
+                  {seg.type === 'Match' ? MATCH_TYPE_LABELS[matchTypeOf(sidesOf(seg))] : seg.type}
                 </span>
+                {seg.type === 'Match' && finishOf(seg) !== 'Pinfall' && (
+                  <span className="rounded border px-1.5 py-px">{FINISH_LABELS[finishOf(seg)]}</span>
+                )}
                 <span>{seg.durationMinutes} min</span>
                 {seg.roadAgentNotes.map((n) => (
                   <span key={n} className="rounded border px-1.5 py-px">
@@ -59,37 +63,33 @@ export function SegmentTitle({ segment, nameOf }: { segment: Segment; nameOf: Na
   if (segment.type === 'Angle') {
     return <>{segment.participantIds.map(nameOf).join(', ')}</>;
   }
-  const { winnerId, participantIds } = segment;
-  if (segment.teams) return <TagMatchTitle teams={segment.teams} winnerId={winnerId} nameOf={nameOf} />;
-  if (!winnerId) return <>{participantIds.map(nameOf).join(' vs ')}</>;
-  const losers = participantIds.filter((id) => id !== winnerId);
-  return (
-    <>
-      <span className="text-foreground">{nameOf(winnerId)}</span>
-      <span className="text-muted-foreground"> def. </span>
-      {losers.map((id, k) => (
-        <Fragment key={id}>
-          {k > 0 && <span className="text-muted-foreground">, </span>}
-          {nameOf(id)}
-        </Fragment>
-      ))}
-    </>
-  );
+  return <MatchTitle segment={segment} nameOf={nameOf} />;
 }
 
-/** „Echipa A def. Echipa B” (numele echipei sau „X & Y”), cu cel care a făcut pinul. */
-function TagMatchTitle({ teams, winnerId, nameOf }: { teams: readonly string[][]; winnerId: string | undefined; nameOf: NameOf }) {
+/** „Latura A def. Latura B, C” (numele echipei, „X & Y” sau wrestlerul), cu cine a câștigat căderea și cum. */
+function MatchTitle({ segment, nameOf }: { segment: Segment; nameOf: NameOf }) {
   const tagTeams = useGameStore((s) => s.tagTeams);
+  const sides = sidesOf(segment);
+  const { winnerId } = segment;
   const label = (ids: readonly string[]) => teamLabel(ids, tagTeams, nameOf);
-  const winners = winnerId !== undefined ? teams.find((t) => t.includes(winnerId)) : undefined;
-  if (!winners || winnerId === undefined) return <>{teams.map(label).join(' vs ')}</>;
-  const losers = teams.filter((t) => t !== winners);
+  const winners = winnerId !== undefined ? sides.find((s) => s.includes(winnerId)) : undefined;
+  if (!winners || winnerId === undefined) return <>{sides.map(label).join(' vs ')}</>;
+  const losers = sides.filter((s) => s !== winners);
+  const finish = finishOf(segment);
+  const how =
+    finish === 'Submission' ? 'by submission' : finish === 'DQ' ? 'by disqualification' : finish === 'CountOut' ? 'by count-out' : '';
+  const detail = hasTeams(segment) ? `${nameOf(winnerId)} won the fall${how ? ` ${how}` : ''}` : how;
   return (
     <>
       <span className="text-foreground">{label(winners)}</span>
       <span className="text-muted-foreground"> def. </span>
-      {losers.map(label).join(', ')}
-      <span className="text-sm text-muted-foreground"> · {nameOf(winnerId)} got the pin</span>
+      {losers.map((side, k) => (
+        <Fragment key={side.join('|')}>
+          {k > 0 && <span className="text-muted-foreground">, </span>}
+          {label(side)}
+        </Fragment>
+      ))}
+      {detail && <span className="text-sm text-muted-foreground"> · {detail}</span>}
     </>
   );
 }

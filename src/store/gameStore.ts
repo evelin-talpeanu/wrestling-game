@@ -212,17 +212,18 @@ export const useGameStore = create<GameState>()(
             segs.map((seg) => {
               if (seg.id !== id) return seg;
               const next: Segment = { ...seg, ...patch };
-              // Un angle nu are câștigător, Road Agent Notes de meci, titlu în joc sau echipe.
+              // Un angle nu are câștigător, Road Agent Notes de meci, titlu în joc, laturi sau final.
               if (next.type === 'Angle') {
                 next.winnerId = undefined;
                 next.roadAgentNotes = [];
                 next.titleId = undefined;
-                next.teams = undefined;
+                next.sides = undefined;
+                next.finish = undefined;
               }
-              // La meciurile tag, participanții sunt mereu echipele concatenate; titlurile nu se pun în joc.
-              if (next.teams) {
-                next.participantIds = next.teams.flat();
-                next.titleId = undefined;
+              // Participanții sunt mereu laturile concatenate; cu echipe, titlurile nu se pun în joc (încă).
+              if (next.sides) {
+                next.participantIds = next.sides.flat();
+                if (next.sides.some((side) => side.length > 1)) next.titleId = undefined;
               }
               // Câștigătorul trebuie să rămână printre participanți.
               if (next.winnerId !== undefined && !next.participantIds.includes(next.winnerId)) {

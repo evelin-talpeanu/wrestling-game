@@ -1,25 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import type { Chemistry, Contract, Segment, TagTeam } from '@/types/game';
-import { validateSegment } from '../bookingValidation';
 import { simulateMatch } from '../matchEngine';
 import { calculateSegmentChanges } from '../progressionEngine';
 import {
   activeTagTeams,
-  isTagMatch,
   tagChemistryModifier,
   tagTeamOf,
   teamLabel,
-  validateTagSegment,
-  winnerIdsOf,
 } from '../tagTeamEngine';
-import { makeContext, makeMatch, makeWrestler, noVariance } from './fixtures';
+import { makeContext, makeWrestler, noVariance } from './fixtures';
 
 function tag(teams: [string[], string[]], winnerId?: string, extra: Partial<Segment> = {}): Segment {
   const segment: Segment = {
     id: 'tag',
     type: 'Match',
     participantIds: teams.flat(),
-    teams,
+    sides: teams,
     durationMinutes: 10,
     roadAgentNotes: [],
     ...extra,
@@ -40,51 +36,6 @@ const team = (id: string, promotionId: string, a: string, b: string): TagTeam =>
   name: id.toUpperCase(),
   promotionId,
   wrestlerIds: [a, b],
-});
-
-describe('winnerIdsOf', () => {
-  it('returns the whole team of the wrestler who scored the pin', () => {
-    expect(winnerIdsOf(tag([['a', 'b'], ['c', 'd']], 'd'))).toEqual(['c', 'd']);
-  });
-
-  it('returns only the winner in singles and nobody without a winner', () => {
-    expect(winnerIdsOf(makeMatch(['a', 'b'], 10))).toEqual(['a']);
-    expect(winnerIdsOf(tag([['a', 'b'], ['c', 'd']]))).toEqual([]);
-  });
-
-  it('isTagMatch needs a match with teams', () => {
-    expect(isTagMatch(tag([['a', 'b'], ['c', 'd']]))).toBe(true);
-    expect(isTagMatch(makeMatch(['a', 'b'], 10))).toBe(false);
-  });
-});
-
-describe('validateTagSegment', () => {
-  it('accepts two teams of two that match the participants', () => {
-    expect(validateTagSegment(tag([['a', 'b'], ['c', 'd']], 'a'))).toEqual([]);
-    expect(validateTagSegment(makeMatch(['a', 'b'], 10))).toEqual([]);
-  });
-
-  it('rejects wrong team sizes, out-of-sync participants, titles and angles', () => {
-    expect(validateTagSegment(tag([['a'], ['c', 'd']], 'a'))).toContain('Each team needs exactly 2 wrestlers.');
-    expect(validateTagSegment({ ...tag([['a', 'b'], ['c', 'd']]), participantIds: ['a', 'b', 'c'] })).toContain(
-      'Teams and participants are out of sync.',
-    );
-    expect(validateTagSegment(tag([['a', 'b'], ['c', 'd']], 'a', { titleId: 't' }))).toContain(
-      'Titles cannot be defended in tag matches.',
-    );
-    expect(validateTagSegment({ ...tag([['a', 'b'], ['c', 'd']]), type: 'Angle' })).toEqual([
-      'Only matches can have teams.',
-    ]);
-  });
-
-  it('is part of validateSegment, without a duplicate title error', () => {
-    const wrestlers = ['a', 'b', 'c', 'd'].map((id) => makeWrestler(id));
-    const title = { id: 't', name: 'T', promotionId: 'p', prestige: 50, history: [] };
-    expect(validateSegment(tag([['a', 'b'], ['c', 'd']], 'a'), wrestlers)).toEqual([]);
-    expect(validateSegment(tag([['a', 'b'], ['c', 'd']], 'a', { titleId: 't' }), wrestlers, [title])).toEqual([
-      'Titles cannot be defended in tag matches.',
-    ]);
-  });
 });
 
 describe('tagChemistryModifier', () => {

@@ -1,5 +1,6 @@
 import type { Chemistry, Segment, Wrestler } from '@/types/game';
 import type { InRingPerformance, Rng, SegmentResult, SimulationContext } from '@/types/simulation';
+import { hasTeams, isNonFinish, sidesOf } from './sidesEngine';
 import { tagChemistryModifier } from './tagTeamEngine';
 import { average, clampRating, resolveParticipants, variance } from './utils';
 import { MATCH } from './balance';
@@ -82,8 +83,9 @@ export function simulateMatch(segment: Segment, ctx: SimulationContext, rng: Rng
   }
 
   // 3b. Chimie
-  const chem = segment.teams
-    ? tagChemistryModifier(segment.teams, ctx.chemistry)
+  // Cu echipe: parteneri (TagTeam) + adversari (Opponent). Fără echipe: toate perechile (§8).
+  const chem = hasTeams(segment)
+    ? tagChemistryModifier(sidesOf(segment), ctx.chemistry)
     : chemistryModifier(segment.participantIds, ctx.chemistry);
   rating += chem;
   if (chem >= MATCH.chemistryNoteThreshold) notes.push('Great chemistry!');
@@ -103,8 +105,10 @@ export function simulateMatch(segment: Segment, ctx: SimulationContext, rng: Rng
         ? MATCH.slowBuildBonus
         : -MATCH.slowBuildBonus;
   }
-  if (agentNotes.includes('DirtyFinish')) {
+  // DirtyFinish și finalurile fără câștigător clar (DQ, count-out) nu se cumulează.
+  if (agentNotes.includes('DirtyFinish') || isNonFinish(segment)) {
     rating -= MATCH.dirtyFinishPenalty;
+    if (isNonFinish(segment)) notes.push('The crowd wanted a decisive finish.');
   }
 
   // 3d. Varianță + clamp

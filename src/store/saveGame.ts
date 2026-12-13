@@ -18,7 +18,7 @@ import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 import type { WorldEvent, WorldEventKind } from '@/types/world';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 function parseRngState(raw: unknown): number {
   if (!isRngState(raw)) throw new Error('Invalid save: rngState');
@@ -228,6 +228,27 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   },
   // v11: generator aleatoriu cu seed.
   10: (d) => ({ ...d, rngState: randomSeed() }),
+  // v12: meciurile tag își păstrează echipele în `sides` (laturi), nu în `teams`.
+  11: (d) => {
+    const renameTeams = (segments: unknown): unknown =>
+      Array.isArray(segments)
+        ? segments.map((s: unknown) => {
+            if (!isObject(s) || s.teams === undefined) return s;
+            const { teams, ...rest } = s;
+            return { ...rest, sides: teams };
+          })
+        : segments;
+    const renameShows = (shows: unknown): unknown =>
+      Array.isArray(shows)
+        ? shows.map((sh: unknown) => (isObject(sh) ? { ...sh, segments: renameTeams(sh.segments) } : sh))
+        : shows;
+    return {
+      ...d,
+      booking: isObject(d.booking) ? { ...d.booking, segments: renameTeams(d.booking.segments) } : d.booking,
+      showHistory: renameShows(d.showHistory),
+      worldShows: renameShows(d.worldShows),
+    };
+  },
 };
 
 /** Validează datele unei salvări aduse la versiunea curentă. */

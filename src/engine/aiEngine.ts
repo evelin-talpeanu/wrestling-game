@@ -207,7 +207,7 @@ export function bookAiCard(
         id: `${idPrefix}-${slot.key}`,
         type: 'Match',
         participantIds: [...teamA, ...teamB].map((w) => w.id),
-        teams: [teamA.map((w) => w.id), teamB.map((w) => w.id)],
+        sides: [teamA.map((w) => w.id), teamB.map((w) => w.id)],
         durationMinutes: slot.minutes,
         roadAgentNotes: ['CleanFinish'],
       };

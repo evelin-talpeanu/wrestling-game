@@ -114,15 +114,32 @@ export interface TagTeam {
   wrestlerIds: [string, string];
 }
 
+/** Cum se termină un meci. DQ și count-out: titlul nu își schimbă deținătorul. */
+export type MatchFinish = 'Pinfall' | 'Submission' | 'DQ' | 'CountOut';
+export const MATCH_FINISHES: readonly MatchFinish[] = ['Pinfall', 'Submission', 'DQ', 'CountOut'];
+
+/** Tipul unui meci, derivat din laturi (`matchTypeOf`). */
+export type MatchType =
+  | 'Singles'
+  | 'TripleThreat'
+  | 'FatalFourWay'
+  | 'MultiMan'
+  | 'Tag'
+  | 'SixManTag'
+  | 'MultiTeamTag'
+  | 'Handicap';
+
 export interface Segment {
   id: string;
   type: 'Match' | 'Angle';
   participantIds: string[];
   /**
-   * Doar pentru meciuri tag: cele două echipe (câte 2 wrestleri).
-   * `participantIds` = echipele concatenate; `winnerId` = cel care face pinul, echipa lui câștigă.
+   * Doar pentru meciuri: laturile (fiecare = un wrestler sau o echipă de 2-3).
+   * `participantIds` = laturile concatenate; `winnerId` = cel care câștigă căderea, toată latura lui câștigă.
+   * Lipsește = fiecare participant e propria latură (singles sau free-for-all).
    */
-  teams?: [string[], string[]];
+  sides?: string[][];
+  finish?: MatchFinish; // Doar pentru meciuri; lipsește = Pinfall
   winnerId?: string;
   titleId?: string;  // Doar pentru meciuri: titlul pus în joc
   durationMinutes: number;
