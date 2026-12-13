@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from '@/components/AppLayout';
 import { BookerPage } from '@/pages/BookerPage';
+import { ContractsPage } from '@/pages/ContractsPage';
 import { FeudsPage } from '@/pages/FeudsPage';
 import { RosterPage } from '@/pages/RosterPage';
 import { SavePage } from '@/pages/SavePage';
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="history" element={<ShowHistoryPage />} />
           <Route path="titles" element={<TitlesPage />} />
           <Route path="feuds" element={<FeudsPage />} />
+          <Route path="contracts" element={<ContractsPage />} />
           <Route path="save" element={<SavePage />} />
           <Route path="*" element={<Navigate to="/roster" replace />} />
         </Route>

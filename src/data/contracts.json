@@ -11,10 +11,10 @@
   { "id": "c-ezra-quill", "wrestlerId": "w-ezra-quill", "promotionId": "p-crimson-harbor", "type": "Exclusive", "wagePerMonth": 1500, "expiresWeek": 65 },
   { "id": "c-mags-malloy", "wrestlerId": "w-mags-malloy", "promotionId": "p-crimson-harbor", "type": "Exclusive", "wagePerMonth": 1500, "expiresWeek": 52 },
   { "id": "c-cassius-bell", "wrestlerId": "w-cassius-bell", "promotionId": "p-crimson-harbor", "type": "Exclusive", "wagePerMonth": 900, "expiresWeek": 78 },
-  { "id": "c-hank-dorsey", "wrestlerId": "w-hank-dorsey", "promotionId": "p-crimson-harbor", "type": "PayPerAppearance", "wagePerMonth": 1200, "expiresWeek": 26 },
+  { "id": "c-hank-dorsey", "wrestlerId": "w-hank-dorsey", "promotionId": "p-crimson-harbor", "type": "PayPerAppearance", "wagePerMonth": 1200, "expiresWeek": 6 },
   { "id": "c-felix-duarte", "wrestlerId": "w-felix-duarte", "promotionId": "p-crimson-harbor", "type": "Exclusive", "wagePerMonth": 800, "expiresWeek": 104 },
   { "id": "c-ivy-ashgrove", "wrestlerId": "w-ivy-ashgrove", "promotionId": "p-crimson-harbor", "type": "Exclusive", "wagePerMonth": 900, "expiresWeek": 90 },
   { "id": "c-tobias-wren", "wrestlerId": "w-tobias-wren", "promotionId": "p-crimson-harbor", "type": "PayPerAppearance", "wagePerMonth": 600, "expiresWeek": 52 },
-  { "id": "c-oren-pike", "wrestlerId": "w-oren-pike", "promotionId": "p-crimson-harbor", "type": "PayPerAppearance", "wagePerMonth": 500, "expiresWeek": 40 },
+  { "id": "c-oren-pike", "wrestlerId": "w-oren-pike", "promotionId": "p-crimson-harbor", "type": "PayPerAppearance", "wagePerMonth": 500, "expiresWeek": 4 },
   { "id": "c-wes-calloway", "wrestlerId": "w-wes-calloway", "promotionId": "p-crimson-harbor", "type": "PayPerAppearance", "wagePerMonth": 500, "expiresWeek": 52 }
 ]

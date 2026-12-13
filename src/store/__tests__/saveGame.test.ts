@@ -28,6 +28,7 @@ function sampleData(): GameData {
         startedWeek: 3,
       },
     ],
+    negotiationLocks: { 'w-gideon-thorne': 9 },
     booking: {
       showName: 'Week 7 Show',
       segments: [
@@ -97,13 +98,22 @@ describe('save game', () => {
     const data: Record<string, unknown> = { ...sampleData() };
     delete data.titles;
     delete data.feuds;
+    delete data.negotiationLocks;
     const v2 = JSON.stringify({ version: 2, savedAt: '2026-12-10T00:00:00.000Z', data });
     expect(parseSaveGame(v2).titles).toEqual(seedTitles);
+  });
+
+  it('gives a v4 save (no negotiations) an empty lock list', () => {
+    const data: Record<string, unknown> = { ...sampleData() };
+    delete data.negotiationLocks;
+    const v4 = JSON.stringify({ version: 4, savedAt: '2026-12-10T00:00:00.000Z', data });
+    expect(parseSaveGame(v4).negotiationLocks).toEqual({});
   });
 
   it('gives a v3 save (no feuds) an empty feud list', () => {
     const data: Record<string, unknown> = { ...sampleData() };
     delete data.feuds;
+    delete data.negotiationLocks;
     const v3 = JSON.stringify({ version: 3, savedAt: '2026-12-10T00:00:00.000Z', data });
     expect(parseSaveGame(v3).feuds).toEqual([]);
   });

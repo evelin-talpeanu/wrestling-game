@@ -15,6 +15,7 @@ import {
   type SortDirection,
   type SortKey,
 } from '@/lib/roster';
+import { signedIds } from '@/engine/contractEngine';
 import { MATCH } from '@/engine/matchEngine';
 import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
@@ -44,7 +45,14 @@ function defaultDirection(col: Column): SortDirection {
 }
 
 export function RosterPage() {
-  const wrestlers = useGameStore((s) => s.wrestlers);
+  const allWrestlers = useGameStore((s) => s.wrestlers);
+  const contracts = useGameStore((s) => s.contracts);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  // Rosterul = doar wrestlerii cu contract; agenții liberi apar la Contracts.
+  const wrestlers = useMemo(() => {
+    const signed = signedIds(contracts, playerPromotionId);
+    return allWrestlers.filter((w) => signed.has(w.id));
+  }, [allWrestlers, contracts, playerPromotionId]);
   const changes = useGameStore((s) => s.lastShowChanges);
   const titles = useGameStore((s) => s.titles);
   const navigate = useNavigate();

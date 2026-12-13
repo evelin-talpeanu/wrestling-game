@@ -11,15 +11,25 @@ import {
 import { isCardValid } from '@/engine/bookingValidation';
 import { isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
 import {
+  CONTRACTS,
+  evaluateOffer,
+  expireContracts,
+  isLocked,
+  signContract,
+  signedIds,
+} from '@/engine/contractEngine';
+import {
   applyShowHeat,
   createFeud,
   endFeud as endFeudEngine,
+  endFeudsOf,
   validateNewFeud,
   weeklyFeudDecay,
 } from '@/engine/feudEngine';
 import { advanceDay as advanceDayEngine, processShow } from '@/engine/progressionEngine';
 import { runShow as simulateShow } from '@/engine/showEngine';
-import { processTitleMatches } from '@/engine/titleEngine';
+import { processTitleMatches, vacateTitles } from '@/engine/titleEngine';
+import type { ContractOffer, OfferOutcome } from '@/types/contract';
 import type { Segment, Show } from '@/types/game';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_STORAGE_KEY, SAVE_VERSION, serializeGame } from './saveGame';
@@ -37,8 +47,10 @@ interface GameActions {
   clearCard: () => void;
   /** Simulează cardul, aplică progresia și venitul. Returnează show-ul sau null dacă nu se poate rula. */
   runShow: () => Show | null;
-  /** Ziua următoare. La final de săptămână: odihnă, salarii, card nou. */
-  advanceDay: () => { weekEnded: boolean; payroll: number };
+  /** Ziua următoare. La final de săptămână: odihnă, salarii, contracte expirate, card nou. */
+  advanceDay: () => { weekEnded: boolean; payroll: number; expired: string[] };
+  /** Face o ofertă de contract. La acceptare semnează imediat. */
+  negotiate: (wrestlerId: string, offer: ContractOffer) => NegotiationResult;
   /** Pornește un feud între doi wrestleri. Returnează erorile (listă goală = pornit). */
   startFeud: (wrestlerIds: [string, string]) => string[];
   endFeud: (id: string) => void;
@@ -50,6 +62,8 @@ interface GameActions {
 }
 
 export type GameState = GameData & GameActions;
+
+export type NegotiationResult = OfferOutcome | { kind: 'locked'; lockedUntilWeek: number };
 
 export function defaultShowName(absoluteDay: number): string {
   return `Week ${toCalendar(weekOfDay(absoluteDay)).week} Show`;
@@ -75,6 +89,7 @@ export function createInitialGameData(): GameData {
     contracts: structuredClone(seedContracts),
     titles: structuredClone(seedTitles),
     feuds: [],
+    negotiationLocks: {},
     booking: { showName: defaultShowName(1), segments: [] },
     showHistory: [],
     lastShowChanges: {},
@@ -92,6 +107,7 @@ export function pickGameData(s: GameData): GameData {
     contracts: s.contracts,
     titles: s.titles,
     feuds: s.feuds,
+    negotiationLocks: s.negotiationLocks,
     booking: s.booking,
     showHistory: s.showHistory,
     lastShowChanges: s.lastShowChanges,
@@ -111,6 +127,11 @@ export function selectWeekShow(s: GameData): Show | undefined {
 
 export function selectPlayerPromotion(s: GameData) {
   return s.promotions.find((p) => p.id === s.playerPromotionId);
+}
+
+/** Wrestlerii cu contract la promoția jucătorului. Set nou la fiecare apel: în componente, folosește cu useMemo. */
+export function signedIdsOf(s: GameData): Set<string> {
+  return signedIds(s.contracts, s.playerPromotionId);
 }
 
 /** localStorage cu același format și aceeași validare ca la Export/Import. */
@@ -188,7 +209,7 @@ export const useGameStore = create<GameState>()(
             !promotion ||
             !isShowDay(s.currentDay) ||
             selectWeekShow(s) ||
-            !isCardValid(s.booking.segments, s.wrestlers, s.titles)
+            !isCardValid(s.booking.segments, s.wrestlers, s.titles, signedIdsOf(s))
           ) {
             return null;
           }
@@ -230,7 +251,7 @@ export const useGameStore = create<GameState>()(
         advanceDay: () => {
           const s = get();
           const promotion = selectPlayerPromotion(s);
-          if (!promotion) return { weekEnded: false, payroll: 0 };
+          if (!promotion) return { weekEnded: false, payroll: 0, expired: [] };
           const outcome = advanceDayEngine({
             currentDay: s.currentDay,
             wrestlers: s.wrestlers,
@@ -240,27 +261,67 @@ export const useGameStore = create<GameState>()(
           });
           if (!outcome.weekEnded) {
             set({ currentDay: outcome.currentDay });
-          } else {
-            // Cardul se golește doar dacă a fost folosit; un card nerulat rămâne pentru săptămâna nouă.
-            const ranShow = selectWeekShow(s) !== undefined;
-            const keepName = !ranShow && s.booking.showName !== defaultShowName(s.currentDay);
+            return { weekEnded: false, payroll: 0, expired: [] };
+          }
+
+          // Cardul se golește doar dacă a fost folosit; un card nerulat rămâne pentru săptămâna nouă.
+          const finishedWeek = selectCurrentWeek(s);
+          const ranShow = selectWeekShow(s) !== undefined;
+          const keepName = !ranShow && s.booking.showName !== defaultShowName(s.currentDay);
+          // Salariile pe săptămâna încheiată s-au plătit; apoi expiră contractele ajunse la final.
+          const { contracts, expired } = expireContracts(s.contracts, finishedWeek);
+          const leftIds = new Set(
+            expired.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId),
+          );
+          set({
+            currentDay: outcome.currentDay,
+            wrestlers: outcome.wrestlers,
+            promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
+            contracts,
+            titles: vacateTitles(s.titles, leftIds, finishedWeek),
+            feuds: endFeudsOf(weeklyFeudDecay(s.feuds, selectWeekShow(s), finishedWeek), leftIds, finishedWeek),
+            booking: {
+              showName: keepName ? s.booking.showName : defaultShowName(outcome.currentDay),
+              segments: ranShow ? [] : s.booking.segments,
+            },
+          });
+          const expiredNames = [...leftIds].map((id) => s.wrestlers.find((w) => w.id === id)?.name ?? id);
+          return { weekEnded: true, payroll: outcome.payroll, expired: expiredNames };
+        },
+
+        negotiate: (wrestlerId, offer) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          const wrestler = s.wrestlers.find((w) => w.id === wrestlerId);
+          const week = selectCurrentWeek(s);
+          if (!promotion || !wrestler) return { kind: 'rejected', asking: 0 };
+          const lockedUntil = s.negotiationLocks[wrestlerId];
+          if (lockedUntil !== undefined && isLocked(lockedUntil, week)) {
+            return { kind: 'locked', lockedUntilWeek: lockedUntil };
+          }
+
+          const outcome = evaluateOffer(offer, wrestler, promotion, week);
+          if (outcome.kind === 'accepted') {
+            set({ contracts: signContract(s.contracts, wrestlerId, promotion.id, offer, week) });
+          } else if (outcome.kind === 'insulted') {
             set({
-              currentDay: outcome.currentDay,
-              wrestlers: outcome.wrestlers,
-              promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
-              feuds: weeklyFeudDecay(s.feuds, selectWeekShow(s), selectCurrentWeek(s)),
-              booking: {
-                showName: keepName ? s.booking.showName : defaultShowName(outcome.currentDay),
-                segments: ranShow ? [] : s.booking.segments,
-              },
+              negotiationLocks: { ...s.negotiationLocks, [wrestlerId]: outcome.lockedUntilWeek },
+              wrestlers: s.wrestlers.map((w) =>
+                w.id === wrestlerId ? { ...w, morale: Math.max(0, w.morale + CONTRACTS.insultMorale) } : w,
+              ),
             });
           }
-          return { weekEnded: outcome.weekEnded, payroll: outcome.payroll };
+          return outcome;
         },
 
         startFeud: (wrestlerIds) => {
           const s = get();
-          const errors = validateNewFeud(wrestlerIds, s.feuds, s.wrestlers);
+          const signed = signedIdsOf(s);
+          const errors = validateNewFeud(
+            wrestlerIds,
+            s.feuds,
+            s.wrestlers.filter((w) => signed.has(w.id)),
+          );
           if (errors.length > 0) return errors;
           const feud = createFeud(crypto.randomUUID(), s.playerPromotionId, wrestlerIds, selectCurrentWeek(s));
           set({ feuds: [...s.feuds, feud] });

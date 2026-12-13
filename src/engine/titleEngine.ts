@@ -100,6 +100,15 @@ export function reignLength(reign: TitleReign, currentWeek: number): number {
   return Math.max(0, (reign.lostWeek ?? currentWeek) - reign.wonWeek);
 }
 
+/** Titlurile deținute de wrestlerii care au plecat devin vacante (domnia se încheie în `week`). */
+export function vacateTitles(titles: readonly Title[], leftIds: ReadonlySet<string>, week: number): Title[] {
+  return titles.map((t) => {
+    if (t.holderId === undefined || !leftIds.has(t.holderId)) return t;
+    const { holderId: _left, ...rest } = t;
+    return { ...rest, history: t.history.map((r) => (r.lostWeek === undefined ? { ...r, lostWeek: week } : r)) };
+  });
+}
+
 /** Titlurile deținute acum de un wrestler. */
 export function titlesHeldBy(wrestlerId: string, titles: readonly Title[]): Title[] {
   return titles.filter((t) => t.holderId === wrestlerId);

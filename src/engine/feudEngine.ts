@@ -66,6 +66,11 @@ export function endFeud(feud: Feud, week: number): Feud {
   return isActive(feud) ? { ...feud, endedWeek: week } : feud;
 }
 
+/** Feud-urile active ale wrestlerilor care au plecat se încheie în `week`. */
+export function endFeudsOf(feuds: readonly Feud[], leftIds: ReadonlySet<string>, week: number): Feud[] {
+  return feuds.map((f) => (f.wrestlerIds.some((id) => leftIds.has(id)) ? endFeud(f, week) : f));
+}
+
 /** Schimbarea de heat produsă de un segment simulat dintre rivali. */
 export function segmentHeatChange(segment: Segment): number {
   const rating = segment.rating ?? 0;

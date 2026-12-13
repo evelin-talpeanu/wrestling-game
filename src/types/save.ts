@@ -17,6 +17,8 @@ export interface GameData {
   contracts: Contract[];
   titles: Title[];
   feuds: Feud[];
+  /** wrestlerId → săptămâna până la care refuză să negocieze (după o ofertă insultătoare). */
+  negotiationLocks: Record<string, number>;
   booking: BookingCard;
   showHistory: Show[]; // În ordine cronologică
   lastShowChanges: StatChanges; // Schimbările aplicate de ultimul show rulat

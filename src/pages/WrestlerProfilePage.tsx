@@ -88,7 +88,10 @@ export function WrestlerProfilePage() {
             <p className="pt-2 text-sm text-muted-foreground">
               {contract
                 ? `${contract.type === 'Exclusive' ? 'Exclusive' : 'Pay per appearance'} · ${formatMoney(contract.wagePerMonth)}/month (${formatMoney(weeklyWage(contract))}/week) · expires ${formatCalendar(contract.expiresWeek)}`
-                : 'No contract'}
+                : 'Free agent: not under contract'}{' '}
+              <Link to="/contracts" className="text-foreground underline-offset-4 hover:underline">
+                {contract ? 'Renew' : 'Negotiate'}
+              </Link>
             </p>
           </CardContent>
         </Card>

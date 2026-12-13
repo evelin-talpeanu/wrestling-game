@@ -5,6 +5,7 @@ import { SegmentEditor } from '@/components/SegmentEditor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { validateCard } from '@/engine/bookingValidation';
+import { signedIds } from '@/engine/contractEngine';
 import { daysUntilShowDay, formatDate, isShowDay, SHOW_DAY } from '@/engine/calendar';
 import { selectWeekShow, useGameStore } from '@/store/gameStore';
 
@@ -21,9 +22,12 @@ export function BookerPage() {
 
   const { segments } = booking;
   const titles = useGameStore((s) => s.titles);
+  const contracts = useGameStore((s) => s.contracts);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const signed = useMemo(() => signedIds(contracts, playerPromotionId), [contracts, playerPromotionId]);
   const { cardErrors, segmentErrors } = useMemo(
-    () => validateCard(segments, wrestlers, titles),
-    [segments, wrestlers, titles],
+    () => validateCard(segments, wrestlers, titles, signed),
+    [segments, wrestlers, titles, signed],
   );
   const invalidCount = Object.keys(segmentErrors).length;
   const cardValid = cardErrors.length === 0 && invalidCount === 0;

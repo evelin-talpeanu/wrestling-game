@@ -1,10 +1,12 @@
 import { ArrowDown, ArrowUp, Flame, Trash2, Trophy, X } from 'lucide-react';
+import { useMemo } from 'react';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DURATION_LIMITS, toggleRoadAgentNote } from '@/engine/bookingValidation';
+import { signedIds } from '@/engine/contractEngine';
 import { feudForSegment, feudModifier } from '@/engine/feudEngine';
 import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { cn } from '@/lib/utils';
@@ -26,6 +28,9 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
   const wrestlers = useGameStore((s) => s.wrestlers);
   const titles = useGameStore((s) => s.titles);
   const feuds = useGameStore((s) => s.feuds);
+  const contracts = useGameStore((s) => s.contracts);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const signed = useMemo(() => signedIds(contracts, playerPromotionId), [contracts, playerPromotionId]);
   const feud = feudForSegment(segment, feuds);
   const updateSegment = useGameStore((s) => s.updateSegment);
   const removeSegment = useGameStore((s) => s.removeSegment);
@@ -35,7 +40,7 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
   const position = cardPositionLabel(index, total);
   const isMain = index === total - 1;
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
-  const available = wrestlers.filter((w) => !segment.participantIds.includes(w.id));
+  const available = wrestlers.filter((w) => signed.has(w.id) && !segment.participantIds.includes(w.id));
 
   const update = (patch: Parameters<typeof updateSegment>[1]) => updateSegment(segment.id, patch);
 

@@ -21,6 +21,7 @@ const NAV = [
   { to: '/results', label: 'Results' },
   { to: '/titles', label: 'Titles' },
   { to: '/feuds', label: 'Feuds' },
+  { to: '/contracts', label: 'Contracts' },
   { to: '/history', label: 'History' },
   { to: '/save', label: 'Save' },
 ] as const;
@@ -66,7 +67,10 @@ export function AppLayout() {
       return;
     }
     const result = advanceDay();
-    if (result.weekEnded) setFlash(`New week · paid ${formatMoney(result.payroll)} in wages`);
+    if (result.weekEnded) {
+      const expired = result.expired.length > 0 ? ` · contract expired: ${result.expired.join(', ')}` : '';
+      setFlash(`New week · paid ${formatMoney(result.payroll)} in wages${expired}`);
+    }
   }
 
   return (

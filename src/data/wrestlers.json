@@ -106,5 +106,17 @@
     "inRing": { "brawling": 50, "technical": 50, "aerial": 38, "psychology": 45, "selling": 64, "stamina": 66 },
     "entertainment": { "mic": 44, "charisma": 40, "starQuality": 30 },
     "popularity": 16, "momentum": 35, "fatigue": 18, "morale": 58
+  },
+  {
+    "id": "w-roman-vasquez", "name": "Roman Vasquez", "age": 33, "alignment": "Heel", "push": "Upper Midcard",
+    "inRing": { "brawling": 82, "technical": 66, "aerial": 40, "psychology": 74, "selling": 70, "stamina": 76 },
+    "entertainment": { "mic": 70, "charisma": 72, "starQuality": 74 },
+    "popularity": 66, "momentum": 58, "fatigue": 5, "morale": 62
+  },
+  {
+    "id": "w-juno-hartley", "name": "Juno Hartley", "age": 24, "alignment": "Face", "push": "Midcard",
+    "inRing": { "brawling": 48, "technical": 70, "aerial": 86, "psychology": 58, "selling": 72, "stamina": 80 },
+    "entertainment": { "mic": 52, "charisma": 66, "starQuality": 64 },
+    "popularity": 44, "momentum": 62, "fatigue": 0, "morale": 82
   }
 ]

@@ -1,0 +1,361 @@
+import { Handshake, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatCalendar } from '@/engine/calendar';
+import {
+  askingWage,
+  CONTRACTS,
+  isLocked,
+  rumouredRange,
+  signedIds,
+  weeksRemaining,
+} from '@/engine/contractEngine';
+import { weeklyWage } from '@/engine/progressionEngine';
+import { formatMoney } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import {
+  type NegotiationResult,
+  selectCurrentWeek,
+  selectPlayerPromotion,
+  useGameStore,
+} from '@/store/gameStore';
+import { CONTRACT_LENGTHS, type ContractLength, type ContractType } from '@/types/contract';
+import type { Contract, Wrestler } from '@/types/game';
+
+const TYPE_LABEL: Record<ContractType, string> = { Exclusive: 'Exclusive', PayPerAppearance: 'Per appearance' };
+
+export function ContractsPage() {
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const contracts = useGameStore((s) => s.contracts);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const currentWeek = useGameStore(selectCurrentWeek);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const ours = useMemo(
+    () =>
+      contracts
+        .filter((c) => c.promotionId === playerPromotionId)
+        .toSorted((a, b) => a.expiresWeek - b.expiresWeek),
+    [contracts, playerPromotionId],
+  );
+  const signed = useMemo(() => signedIds(contracts, playerPromotionId), [contracts, playerPromotionId]);
+  const freeAgents = wrestlers.filter((w) => !signed.has(w.id)).toSorted((a, b) => b.popularity - a.popularity);
+  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+
+  const exclusivePayroll = ours.filter((c) => c.type === 'Exclusive').reduce((sum, c) => sum + weeklyWage(c), 0);
+  const expiringSoon = ours.filter((c) => weeksRemaining(c, currentWeek) <= CONTRACTS.expiringSoonWeeks).length;
+  const selected = wrestlers.find((w) => w.id === selectedId);
+
+  function open(id: string) {
+    setSelectedId(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Contracts</h1>
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          Contracts end after their last week; the wrestler then leaves, gives up any title and ends any feud. Offers
+          at or above what a wrestler wants are accepted, close offers get a counter, and lowballing them (under{' '}
+          {Math.round(CONTRACTS.insultRatio * 100)}% of their ask) means they refuse to talk for{' '}
+          {CONTRACTS.insultLockWeeks} weeks.
+        </p>
+      </div>
+
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <Summary label="Under contract" value={String(ours.length)} />
+        <Summary label="Exclusive wages / week" value={formatMoney(exclusivePayroll)} />
+        <Summary
+          label={`Expiring in ${CONTRACTS.expiringSoonWeeks} weeks`}
+          value={String(expiringSoon)}
+          valueClass={expiringSoon > 0 ? 'text-amber-300' : undefined}
+        />
+        <Summary label="Free agents" value={String(freeAgents.length)} />
+      </dl>
+
+      {selected && (
+        <NegotiationPanel
+          key={selected.id}
+          wrestler={selected}
+          current={ours.find((c) => c.wrestlerId === selected.id)}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Roster contracts</h2>
+        <div className="overflow-x-auto rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Wrestler</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead className="text-right">Month</TableHead>
+                <TableHead className="text-right">Week</TableHead>
+                <TableHead>Expires</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {ours.map((c) => {
+                const left = weeksRemaining(c, currentWeek);
+                return (
+                  <TableRow key={c.id}>
+                    <TableCell className="font-medium">
+                      <Link to={`/roster/${c.wrestlerId}`} className="hover:underline">
+                        {nameOf(c.wrestlerId)}
+                      </Link>
+                    </TableCell>
+                    <TableCell>{TYPE_LABEL[c.type]}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatMoney(c.wagePerMonth)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatMoney(weeklyWage(c))}</TableCell>
+                    <TableCell className={cn(left <= CONTRACTS.expiringSoonWeeks && 'text-amber-300')}>
+                      {formatCalendar(c.expiresWeek)}
+                      <span className="text-xs text-muted-foreground">
+                        {' '}
+                        · {left} week{left === 1 ? '' : 's'} left
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button size="sm" variant="outline" onClick={() => open(c.wrestlerId)}>
+                        Renew
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Free agents</h2>
+        {freeAgents.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No free agents right now.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Wrestler</TableHead>
+                  <TableHead>Push</TableHead>
+                  <TableHead className="text-right">Popularity</TableHead>
+                  <TableHead>Rumoured ask (exclusive, 26 weeks)</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {freeAgents.map((w) => (
+                  <FreeAgentRow key={w.id} wrestler={w} onNegotiate={() => open(w.id)} />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function FreeAgentRow({ wrestler, onNegotiate }: { wrestler: Wrestler; onNegotiate: () => void }) {
+  const promotion = useGameStore(selectPlayerPromotion);
+  const [low, high] = promotion ? rumouredRange(askingWage(wrestler, promotion, 'Exclusive', 26)) : [0, 0];
+  return (
+    <TableRow>
+      <TableCell className="font-medium">
+        <Link to={`/roster/${wrestler.id}`} className="hover:underline">
+          {wrestler.name}
+        </Link>
+      </TableCell>
+      <TableCell>{wrestler.push}</TableCell>
+      <TableCell className="text-right tabular-nums">{wrestler.popularity}</TableCell>
+      <TableCell className="tabular-nums">
+        {formatMoney(low)} – {formatMoney(high)} / month
+      </TableCell>
+      <TableCell className="text-right">
+        <Button size="sm" onClick={onNegotiate}>
+          Negotiate
+        </Button>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function NegotiationPanel({
+  wrestler,
+  current,
+  onClose,
+}: {
+  wrestler: Wrestler;
+  current: Contract | undefined;
+  onClose: () => void;
+}) {
+  const promotion = useGameStore(selectPlayerPromotion);
+  const currentWeek = useGameStore(selectCurrentWeek);
+  const lockedUntil = useGameStore((s) => s.negotiationLocks[wrestler.id]);
+  const negotiate = useGameStore((s) => s.negotiate);
+
+  const [type, setType] = useState<ContractType>(current?.type ?? 'Exclusive');
+  const [length, setLength] = useState<ContractLength>(26);
+  // Oferta de pornire: salariul actual la reînnoire, altfel capătul de jos al intervalului auzit.
+  const [wage, setWage] = useState<number>(() => {
+    if (current) return current.wagePerMonth;
+    return promotion ? rumouredRange(askingWage(wrestler, promotion, 'Exclusive', 26))[0] : CONTRACTS.minWage;
+  });
+  const [result, setResult] = useState<NegotiationResult | null>(null);
+
+  if (!promotion) return null;
+  const locked = isLocked(lockedUntil, currentWeek);
+  const [low, high] = rumouredRange(askingWage(wrestler, promotion, type, length));
+  const signedNow = result?.kind === 'accepted';
+
+  function offer(wagePerMonth: number) {
+    setResult(negotiate(wrestler.id, { type, wagePerMonth, lengthWeeks: length }));
+  }
+
+  return (
+    <Card className="ring-1 ring-primary/30">
+      <CardContent className="space-y-4">
+        <div className="flex items-start gap-3">
+          <Handshake className="mt-0.5 size-5 text-primary" />
+          <div className="flex-1">
+            <h2 className="font-semibold">
+              {current ? 'Renew' : 'Sign'} {wrestler.name}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {current
+                ? `Current: ${TYPE_LABEL[current.type]} · ${formatMoney(current.wagePerMonth)}/month · until ${formatCalendar(current.expiresWeek)}`
+                : `Free agent · ${wrestler.push} · popularity ${wrestler.popularity} · morale ${wrestler.morale}`}
+            </p>
+          </div>
+          <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
+            <X />
+          </Button>
+        </div>
+
+        {locked ? (
+          <p className="text-sm text-red-400">
+            {wrestler.name} won't talk to you until {formatCalendar(lockedUntil ?? currentWeek)}.
+          </p>
+        ) : signedNow ? null : (
+          <>
+            <div className="flex flex-wrap items-end gap-4">
+              <div className="space-y-1.5">
+                <div className="text-sm font-medium">Type</div>
+                <div className="flex rounded-lg border p-0.5" role="group" aria-label="Contract type">
+                  {(['Exclusive', 'PayPerAppearance'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={type === t}
+                      onClick={() => setType(t)}
+                      className={cn(
+                        'rounded-md px-3 py-1 text-sm font-medium transition-colors',
+                        type === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {TYPE_LABEL[t]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-sm font-medium">Length</div>
+                <Select
+                  value={String(length)}
+                  onValueChange={(v) => {
+                    const n = CONTRACT_LENGTHS.find((l) => String(l) === v);
+                    if (n !== undefined) setLength(n);
+                  }}
+                >
+                  <SelectTrigger className="w-36" aria-label="Contract length">
+                    <SelectValue>{() => `${length} weeks`}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CONTRACT_LENGTHS.map((l) => (
+                      <SelectItem key={l} value={String(l)}>
+                        {l} weeks
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <label className="space-y-1.5">
+                <div className="text-sm font-medium">Offer ($ / month)</div>
+                <Input
+                  type="number"
+                  min={0}
+                  step={50}
+                  value={Number.isFinite(wage) ? wage : ''}
+                  onChange={(e) => setWage(e.target.valueAsNumber)}
+                  className="w-36"
+                />
+              </label>
+              <Button disabled={!Number.isFinite(wage) || wage <= 0} onClick={() => offer(wage)}>
+                Make offer
+              </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Word is {wrestler.name} wants {formatMoney(low)} – {formatMoney(high)} a month for these terms
+              {type === 'PayPerAppearance' && ' (paid only in weeks they appear)'}.
+            </p>
+          </>
+        )}
+
+        {result && <ResultMessage result={result} name={wrestler.name} onAcceptCounter={offer} />}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ResultMessage({
+  result,
+  name,
+  onAcceptCounter,
+}: {
+  result: NegotiationResult;
+  name: string;
+  onAcceptCounter: (wage: number) => void;
+}) {
+  switch (result.kind) {
+    case 'accepted':
+      return <p className="text-sm font-medium text-emerald-400">{name} signed the contract!</p>;
+    case 'countered':
+      return (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="text-amber-300">
+            {name} wants {formatMoney(result.counterWage)} a month.
+          </span>
+          <Button size="sm" onClick={() => onAcceptCounter(result.counterWage)}>
+            Accept {formatMoney(result.counterWage)}
+          </Button>
+        </div>
+      );
+    case 'rejected':
+      return <p className="text-sm text-red-400">{name} turned the offer down. Try a better one.</p>;
+    case 'insulted':
+      return (
+        <p className="text-sm text-red-400">
+          {name} was insulted by the offer and won't negotiate until {formatCalendar(result.lockedUntilWeek)}.
+        </p>
+      );
+    case 'locked':
+      return null;
+  }
+}
+
+function Summary({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) {
+  return (
+    <div className="rounded-lg border bg-card p-4">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={cn('mt-1 truncate text-lg font-semibold tabular-nums', valueClass)}>{value}</dd>
+    </div>
+  );
+}

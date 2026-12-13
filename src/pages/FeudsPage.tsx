@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatCalendar } from '@/engine/calendar';
+import { signedIds } from '@/engine/contractEngine';
 import { activeFeudOf, FEUDS, feudModifier, isActive } from '@/engine/feudEngine';
 import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
 import type { Feud } from '@/types/game';
@@ -59,7 +60,10 @@ function StartFeudForm() {
   const [b, setB] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const free = wrestlers.filter((w) => !activeFeudOf(w.id, feuds));
+  const contracts = useGameStore((s) => s.contracts);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const signed = signedIds(contracts, playerPromotionId);
+  const free = wrestlers.filter((w) => signed.has(w.id) && !activeFeudOf(w.id, feuds));
   const nameOf = (id: string | null) => wrestlers.find((w) => w.id === id)?.name;
 
   function pick(id: string | null, other: string | null) {

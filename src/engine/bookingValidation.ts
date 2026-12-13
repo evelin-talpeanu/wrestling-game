@@ -21,12 +21,20 @@ export function validateSegment(
   segment: Segment,
   wrestlers: readonly Wrestler[],
   titles: readonly Title[] = [],
+  signed?: ReadonlySet<string>,
 ): string[] {
   const errors: string[] = [];
   const ids = segment.participantIds;
 
   if (ids.some((id) => !wrestlers.some((w) => w.id === id))) {
     errors.push('Unknown wrestler in segment.');
+  }
+  // Doar wrestlerii cu contract la promoție pot fi programați (dacă lista e dată).
+  if (signed) {
+    for (const id of ids) {
+      const w = wrestlers.find((x) => x.id === id);
+      if (w && !signed.has(id)) errors.push(`${w.name} is not under contract.`);
+    }
   }
   if (new Set(ids).size !== ids.length) {
     errors.push('A wrestler is listed twice.');
@@ -52,6 +60,7 @@ export function validateCard(
   segments: readonly Segment[],
   wrestlers: readonly Wrestler[],
   titles: readonly Title[] = [],
+  signed?: ReadonlySet<string>,
 ): { cardErrors: string[]; segmentErrors: Record<string, string[]> } {
   const cardErrors = [
     ...(segments.length === 0 ? ['Add at least one segment.'] : []),
@@ -59,7 +68,7 @@ export function validateCard(
   ];
   const segmentErrors: Record<string, string[]> = {};
   for (const s of segments) {
-    const errs = validateSegment(s, wrestlers, titles);
+    const errs = validateSegment(s, wrestlers, titles, signed);
     if (errs.length > 0) segmentErrors[s.id] = errs;
   }
   return { cardErrors, segmentErrors };
@@ -69,7 +78,8 @@ export function isCardValid(
   segments: readonly Segment[],
   wrestlers: readonly Wrestler[],
   titles: readonly Title[] = [],
+  signed?: ReadonlySet<string>,
 ): boolean {
-  const { cardErrors, segmentErrors } = validateCard(segments, wrestlers, titles);
+  const { cardErrors, segmentErrors } = validateCard(segments, wrestlers, titles, signed);
   return cardErrors.length === 0 && Object.keys(segmentErrors).length === 0;
 }

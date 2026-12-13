@@ -14,7 +14,7 @@ import { firstDayOfWeek } from '@/engine/calendar';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const SAVE_STORAGE_KEY = 'wrestling-game-save';
 
 export function serializeGame(data: GameData, now: Date = new Date()): string {
@@ -44,6 +44,17 @@ function parseChanges(raw: unknown): StatChanges {
   return result;
 }
 
+function parseLocks(raw: unknown): Record<string, number> {
+  if (raw === undefined) return {};
+  if (!isObject(raw)) throw new Error('Invalid save: negotiationLocks must be an object');
+  const result: Record<string, number> = {};
+  for (const [id, week] of Object.entries(raw)) {
+    if (typeof week !== 'number' || !Number.isInteger(week)) throw new Error(`Invalid save: negotiationLocks.${id}`);
+    result[id] = week;
+  }
+  return result;
+}
+
 /**
  * Citește și validează un fișier de salvare (JSON).
  * Aruncă o eroare descriptivă dacă fișierul nu e valid sau versiunea nu e suportată.
@@ -57,7 +68,7 @@ export function parseSaveGame(json: string): GameData {
   }
   if (!isObject(raw)) throw new Error('Invalid save: expected an object');
   const version = raw.version;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== SAVE_VERSION) {
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== SAVE_VERSION) {
     throw new Error(`Unsupported save version: ${String(raw.version)} (expected ${SAVE_VERSION})`);
   }
   const d = raw.data;
@@ -90,6 +101,8 @@ export function parseSaveGame(json: string): GameData {
     titles: version < 3 ? structuredClone(seedTitles) : parseList(d.titles, parseTitle, 'titles'),
     // v1-v3 nu aveau feud-uri.
     feuds: version < 4 ? [] : parseList(d.feuds, parseFeud, 'feuds'),
+    // v1-v4 nu aveau negocieri.
+    negotiationLocks: version < 5 ? {} : parseLocks(d.negotiationLocks),
     booking: { showName: booking.showName, segments: parseList(booking.segments, parseSegment, 'booking.segments') },
     showHistory: parseList(d.showHistory, parseShow, 'showHistory'),
     lastShowChanges: parseChanges(d.lastShowChanges),

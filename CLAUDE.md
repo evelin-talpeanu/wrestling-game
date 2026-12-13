@@ -247,3 +247,10 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Heat după show:** angle cu ambii rivali `+10` (`+15` dacă nota `>= 70`); meci între rivali `+5` dacă nota `>= 60`, `-5` dacă nota `< 40`, altfel `0`. Heat-ul se limitează la `0 - 100`.
 - **Final de săptămână:** feud-urile active care n-au avut niciun segment cu ambii rivali în show-ul săptămânii (sau dacă show-ul n-a avut loc) pierd `5` heat; la `0` feud-ul se încheie automat (`endedWeek` = săptămâna respectivă).
 - **Salvare:** versiunea 4; salvările v1-v3 pornesc fără feud-uri.
+
+**Contracte și negocieri (Faza 4, `contractEngine.ts`)**
+- **Roster:** doar wrestlerii cu contract la promoția jucătorului apar în Roster și pot fi programați sau puși în feud-uri. Ceilalți sunt agenți liberi (pagina Contracts).
+- **Expirare:** `expiresWeek` e ultima săptămână acoperită. La final de săptămână se plătesc salariile, apoi contractele cu `expiresWeek <= săptămâna încheiată` expiră: wrestlerul devine agent liber, titlurile lui devin vacante (domnia se încheie în acea săptămână), feud-urile lui se încheie.
+- **Cerere salarială (lunar):** `(200 + popularity*30 + starQuality*8 + momentum*5)` × push (Main Event 1.5, Upper Midcard 1.25, Midcard 1, Opener 0.8, Jobber 0.6) × tip (Exclusive 1, PayPerAppearance 1.3) × durată (13 săpt. 1.1, 26 → 1, 52 → 0.95, 104 → 0.9) × moral (`< 40` → 1.15, `>= 80` → 0.95) × `(1 - (prestige - 50) * 0.003)`; rotunjit la $50, minim $300. Jucătorul vede doar un interval de ±10% în jurul cererii.
+- **Ofertă:** raport ofertă/cerere `>= 1` acceptat (se semnează imediat, contractul nou înlocuiește pe cel vechi și acoperă `currentWeek .. currentWeek + durată - 1`); `>= 0.85` contraofertă la cerere; `>= 0.7` refuz; sub `0.7` insultă: wrestlerul nu mai negociază 2 săptămâni și pierde 5 moral.
+- **Salvare:** versiunea 5 (`negotiationLocks`: wrestlerId → săptămâna de la care negociază din nou); salvările v1-v4 pornesc fără blocări.
