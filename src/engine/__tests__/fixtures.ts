@@ -24,6 +24,7 @@ export function makeWrestler(id: string, over: WrestlerOverrides = {}): Wrestler
     fatigue: 0,
     morale: 50,
     ...over,
+    wear: over.wear ?? 0,
     inRing: {
       brawling: 50,
       technical: 50,

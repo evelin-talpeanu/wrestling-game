@@ -56,14 +56,46 @@ function NewsFeed() {
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
   const promoName = (id: string) => promotions.find((p) => p.id === id)?.name ?? id;
 
-  const verb = (e: WorldEvent) =>
-    e.kind === 'signed' ? 'signed' : e.kind === 'renewed' ? 're-signed' : 'let go of';
+  const wrestlerLink = (e: WorldEvent) => (
+    <Link to={`/roster/${e.wrestlerId}`} className="font-medium underline-offset-4 hover:underline">
+      {nameOf(e.wrestlerId)}
+    </Link>
+  );
+  /** Textul știrii: mișcările de contract încep cu promoția, accidentările cu wrestlerul. */
+  const headline = (e: WorldEvent) => {
+    switch (e.kind) {
+      case 'injured':
+        return (
+          <>
+            <span className="text-red-300">Injury:</span> {wrestlerLink(e)} ({promoName(e.promotionId)}) is out for{' '}
+            {e.weeks ?? '?'} week{e.weeks === 1 ? '' : 's'}
+          </>
+        );
+      case 'returned':
+        return (
+          <>
+            {wrestlerLink(e)} ({promoName(e.promotionId)}) <span className="text-emerald-400">is cleared to wrestle</span>
+          </>
+        );
+      default:
+        return (
+          <>
+            {promoName(e.promotionId)} {e.kind === 'signed' ? 'signed' : e.kind === 'renewed' ? 're-signed' : 'let go of'}{' '}
+            {wrestlerLink(e)}
+            {e.wagePerMonth !== undefined && (
+              <span className="text-muted-foreground"> · {formatMoney(e.wagePerMonth)}/month</span>
+            )}
+            {e.kind === 'left' && <span className="text-emerald-400"> · now a free agent</span>}
+          </>
+        );
+    }
+  };
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Newspaper className="size-4" /> Contract news
+          <Newspaper className="size-4" /> News
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -80,16 +112,7 @@ function NewsFeed() {
               .map((e, i) => (
                 <li key={`${e.week}-${e.wrestlerId}-${i}`} className="flex flex-wrap items-baseline gap-x-2">
                   <span className="w-32 shrink-0 text-xs text-muted-foreground">{formatCalendar(e.week)}</span>
-                  <span>
-                    {promoName(e.promotionId)} {verb(e)}{' '}
-                    <Link to={`/roster/${e.wrestlerId}`} className="font-medium underline-offset-4 hover:underline">
-                      {nameOf(e.wrestlerId)}
-                    </Link>
-                    {e.wagePerMonth !== undefined && (
-                      <span className="text-muted-foreground"> · {formatMoney(e.wagePerMonth)}/month</span>
-                    )}
-                    {e.kind === 'left' && <span className="text-emerald-400"> · now a free agent</span>}
-                  </span>
+                  <span>{headline(e)}</span>
                 </li>
               ))}
           </ul>

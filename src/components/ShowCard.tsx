@@ -5,7 +5,15 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { formatMoney, formatSignedMoney } from '@/lib/format';
 import { showProfit } from '@/lib/show';
-import { FINISH_LABELS, finishOf, hasTeams, MATCH_TYPE_LABELS, matchTypeOf, sidesOf } from '@/engine/sidesEngine';
+import {
+  FINISH_LABELS,
+  finishOf,
+  hasTeams,
+  MATCH_TYPE_LABELS,
+  matchTypeOf,
+  sidesOf,
+  STIPULATION_LABELS,
+} from '@/engine/sidesEngine';
 import { teamLabel } from '@/engine/tagTeamEngine';
 import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
@@ -29,6 +37,11 @@ export function SegmentResultList({ show, nameOf }: { show: Show; nameOf: NameOf
                   {seg.type === 'Match' ? <Swords className="size-3.5" /> : <Megaphone className="size-3.5" />}
                   {seg.type === 'Match' ? MATCH_TYPE_LABELS[matchTypeOf(sidesOf(seg))] : seg.type}
                 </span>
+                {seg.stipulation && (
+                  <span className="rounded border border-orange-500/40 px-1.5 py-px text-orange-300">
+                    {STIPULATION_LABELS[seg.stipulation]}
+                  </span>
+                )}
                 {seg.type === 'Match' && finishOf(seg) !== 'Pinfall' && (
                   <span className="rounded border px-1.5 py-px">{FINISH_LABELS[finishOf(seg)]}</span>
                 )}

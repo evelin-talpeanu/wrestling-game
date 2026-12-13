@@ -3,7 +3,7 @@ import { bookAiCard, mainTitleOf } from '@/engine/aiEngine';
 import { isShowDay } from '@/engine/calendar';
 import { activeTagTeams } from '@/engine/tagTeamEngine';
 import type { GameData } from '@/types/save';
-import { createInitialGameData, selectWeekShow, signedIdsOf, useGameStore } from '../gameStore';
+import { createInitialGameData, selectCurrentWeek, selectWeekShow, signedIdsOf, useGameStore } from '../gameStore';
 
 /**
  * Test de referință (golden): 20 de săptămâni de joc cu seed fix, cu un card al jucătorului în fiecare vineri.
@@ -18,7 +18,7 @@ const WEEKS = 20;
 /** Cardul jucătorului: booking-ul automat al AI-ului aplicat rosterului jucătorului (determinist). */
 function bookPlayerCard(s: GameData) {
   const signed = signedIdsOf(s);
-  const roster = s.wrestlers.filter((w) => signed.has(w.id));
+  const roster = s.wrestlers.filter((w) => signed.has(w.id) && !w.injury);
   const title = mainTitleOf(s.titles, s.playerPromotionId);
   const tagTeams = activeTagTeams(s.tagTeams, s.contracts, s.playerPromotionId);
   const segments = bookAiCard(roster, `player-w${s.currentDay}`, () => 0.5, {
@@ -32,7 +32,7 @@ function summary(s: GameData) {
   return {
     currentDay: s.currentDay,
     rngState: s.rngState,
-    wrestlers: s.wrestlers.map((w) => [w.id, w.popularity, w.momentum, w.fatigue, w.morale]),
+    wrestlers: s.wrestlers.map((w) => [w.id, w.popularity, w.momentum, w.fatigue, w.morale, w.wear, w.injury?.weeksLeft ?? 0]),
     promotions: s.promotions.map((p) => [p.id, p.money, p.prestige]),
     contracts: s.contracts
       .map((c) => `${c.wrestlerId}|${c.promotionId}|${c.type}|${c.wagePerMonth}|${c.expiresWeek}`)
@@ -63,6 +63,11 @@ describe('golden simulation', () => {
     let playerShows = 0;
     for (let day = 0; day < WEEKS * 7; day++) {
       const s = useGameStore.getState();
+      // Nimeni accidentat nu apare pe cardurile show-urilor din săptămâna curentă.
+      const injured = new Set(s.wrestlers.filter((w) => w.injury && w.injury.sinceWeek < selectCurrentWeek(s)).map((w) => w.id));
+      for (const show of s.worldShows.filter((sh) => sh.week === selectCurrentWeek(s))) {
+        expect(show.segments.flatMap((x) => x.participantIds).filter((id) => injured.has(id))).toEqual([]);
+      }
       if (isShowDay(s.currentDay) && !selectWeekShow(s)) {
         bookPlayerCard(s);
         if (useGameStore.getState().runShow()) playerShows++;
@@ -73,6 +78,10 @@ describe('golden simulation', () => {
     // Simularea trebuie să fi făcut ceva real: show-uri ale jucătorului și ale AI-ului.
     expect(playerShows).toBeGreaterThanOrEqual(WEEKS - 2);
     expect(end.worldShows.length).toBeGreaterThanOrEqual(WEEKS * 2 - 4);
+    // Accidentările apar și se vindecă (cu seed-ul fix: măcar câte una din fiecare).
+    expect(end.worldNews.some((n) => n.kind === 'injured')).toBe(true);
+    expect(end.worldNews.some((n) => n.kind === 'returned')).toBe(true);
+    expect(end.wrestlers.some((w) => w.wear > 0)).toBe(true);
     expect(summary(end)).toMatchSnapshot();
   });
 

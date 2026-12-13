@@ -290,3 +290,10 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Booker:** formate rapide (Singles, Triple Threat, Fatal 4-Way, Tag Team, 6-Man Tag, Handicap) care reîmpart participanții în ordine (`reshapeSides`); cu un wrestler pe latură, fiecare wrestler adăugat e o latură nouă; cu echipe, laturile se editează pe rând, se pot adăuga sau scoate laturi și se pot alege tag team-uri. Rezultatele arată tipul meciului, finalul și cine a câștigat căderea.
 - **AI:** booking-ul AI nu s-a schimbat (singles și tag 2v2); tipurile noi de meci la AI vin în Faza 19.
 - **Salvare:** versiunea 12 redenumește `teams` în `sides` în card, istoric și show-urile AI.
+
+**Stipulații, accidentări și uzură (Faza 8, `injuryEngine.ts`)**
+- **Stipulații (`Segment.stipulation`):** Cage, Ladder, NoDQ, Hardcore, SubmissionMatch; doar la meciuri. Fiecare are în `STIPULATION_RULES` (`balance.ts`) un skill favorizat, un bonus de rating (după varianță), o șansă de accidentare și oboseală/uzură în plus. Cu stipulație, `primarySkill = best * 0.5 + featured * 0.5`. O stipulație exclude DQ / count-out; un Submission Match se termină doar prin `Submission`.
+- **Uzură (`Wrestler.wear`, 0-100):** fiecare meci adaugă `0.3 × minute` (+2 la AllOut, + extra de stipulație). Scade doar cu odihnă: `-1` pe săptămâna fără meci, `-3` pe săptămână cât e accidentat. Stamina efectivă la meci = `stamina - wear × 0.2`.
+- **Accidentări:** după fiecare show (pas 5 în `playShow`), fiecare participant la un meci are șansa `1%` + stipulație + `2%` AllOut + `0.1%` pe punct de oboseală peste 60 + `wear/100 × 4%` + `0.2%` pe an peste 35. Durata: 1-8 săptămâni (`Wrestler.injury { weeksLeft, weeks, sinceWeek }`), cu notă pe segment. Un campion accidentat 4+ săptămâni își pierde titlurile (vacante). Accidentații nu pot fi programați (validare la jucător, excluși la AI). La final de săptămână `weeksLeft - 1`; la 0 e vindecat.
+- **Știri:** `worldNews` are și `injured` (cu `weeks`) și `returned` (promoția = cea a contractului; agenții liberi nu apar), pentru jucător și AI.
+- **Salvare:** versiunea 13 dă `wear: 0` tuturor wrestlerilor.

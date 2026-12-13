@@ -21,6 +21,7 @@ export type SortKey =
   | 'popularity'
   | 'momentum'
   | 'fatigue'
+  | 'wear'
   | 'morale';
 export type SortDirection = 'asc' | 'desc';
 

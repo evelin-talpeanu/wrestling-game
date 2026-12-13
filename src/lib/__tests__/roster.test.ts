@@ -14,6 +14,7 @@ function makeWrestler(over: Partial<Wrestler> & Pick<Wrestler, 'id' | 'name'>): 
     fatigue: 0,
     morale: 50,
     ...over,
+    wear: over.wear ?? 0,
   };
 }
 

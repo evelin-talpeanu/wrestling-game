@@ -1,6 +1,7 @@
 import { ArrowLeft, Flame, Trophy } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
+import { InjuryBadge } from '@/components/InjuryBadge';
 import { StatBar } from '@/components/StatBar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -85,6 +86,16 @@ export function WrestlerProfilePage() {
             <StatBar label="Popularity" value={wrestler.popularity} delta={change?.popularity ?? 0} />
             <StatBar label="Momentum" value={wrestler.momentum} delta={change?.momentum ?? 0} />
             <StatBar label="Fatigue" value={wrestler.fatigue} inverted delta={change?.fatigue ?? 0} />
+            <StatBar label="Wear" value={wrestler.wear} inverted delta={0} />
+            {wrestler.injury && (
+              <p className="text-sm">
+                <InjuryBadge injury={wrestler.injury} />{' '}
+                <span className="text-muted-foreground">
+                  hurt in {formatCalendar(wrestler.injury.sinceWeek)}, out for {wrestler.injury.weeks} week
+                  {wrestler.injury.weeks === 1 ? '' : 's'} in total
+                </span>
+              </p>
+            )}
             <StatBar label="Morale" value={wrestler.morale} delta={0} />
             <p className="pt-2 text-sm text-muted-foreground">
               {contract

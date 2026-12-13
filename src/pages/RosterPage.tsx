@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Trophy } from 'lucide-r
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
+import { InjuryBadge } from '@/components/InjuryBadge';
 import { StatBar } from '@/components/StatBar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +37,7 @@ const COLUMNS: Column[] = [
   { key: 'popularity', label: 'Popularity', numeric: true },
   { key: 'momentum', label: 'Momentum', numeric: true },
   { key: 'fatigue', label: 'Fatigue', numeric: true },
+  { key: 'wear', label: 'Wear', numeric: true },
   { key: 'morale', label: 'Morale', numeric: true },
 ];
 
@@ -187,6 +189,7 @@ export function RosterPage() {
                             <title>{t.name}</title>
                           </Trophy>
                         ))}
+                      {w.injury && <InjuryBadge injury={w.injury} />}
                     </span>
                   </TableCell>
                   <TableCell className="tabular-nums">{w.age}</TableCell>
@@ -210,6 +213,7 @@ export function RosterPage() {
                       )}
                     </div>
                   </TableCell>
+                  <TableCell><StatBar value={w.wear} inverted compact /></TableCell>
                   <TableCell><StatBar value={w.morale} compact /></TableCell>
                 </TableRow>
               );

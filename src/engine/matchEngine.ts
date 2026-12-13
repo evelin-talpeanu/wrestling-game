@@ -1,20 +1,30 @@
-import type { Chemistry, Segment, Wrestler } from '@/types/game';
+import type { Chemistry, Segment, Stipulation, Wrestler } from '@/types/game';
 import type { InRingPerformance, Rng, SegmentResult, SimulationContext } from '@/types/simulation';
 import { hasTeams, isNonFinish, sidesOf } from './sidesEngine';
 import { tagChemistryModifier } from './tagTeamEngine';
 import { average, clampRating, resolveParticipants, variance } from './utils';
-import { MATCH } from './balance';
+import { FEATURED_SKILL_WEIGHT, MATCH, STIPULATION_RULES, WEAR } from './balance';
 
 export { MATCH } from './balance';
 
 /**
  * Performanța in-ring a unui wrestler (§6.1.1), inclusiv penalizările de oboseală și durată.
  */
-export function calculateInRingPerformance(wrestler: Wrestler, durationMinutes: number): InRingPerformance {
-  const { brawling, technical, aerial, psychology, selling, stamina } = wrestler.inRing;
+export function calculateInRingPerformance(
+  wrestler: Wrestler,
+  durationMinutes: number,
+  stipulation?: Stipulation,
+): InRingPerformance {
+  const { brawling, technical, aerial, psychology, selling } = wrestler.inRing;
+  // Uzura pe termen lung scade stamina efectivă.
+  const stamina = Math.max(0, wrestler.inRing.stamina - wrestler.wear * WEAR.staminaPenaltyFactor);
   const notes: string[] = [];
 
-  const primarySkill = Math.max(brawling, technical, aerial);
+  // O stipulație pune în valoare o abilitate: jumătate din `primarySkill` vine din ea.
+  const best = Math.max(brawling, technical, aerial);
+  const primarySkill = stipulation
+    ? best * (1 - FEATURED_SKILL_WEIGHT) + wrestler.inRing[STIPULATION_RULES[stipulation].featured] * FEATURED_SKILL_WEIGHT
+    : best;
   let value =
     primarySkill * MATCH.primaryWeight + psychology * MATCH.psychologyWeight + selling * MATCH.sellingWeight;
 
@@ -66,7 +76,7 @@ export function simulateMatch(segment: Segment, ctx: SimulationContext, rng: Rng
   const notes: string[] = [];
 
   // 1. Performanța fiecărui wrestler
-  const performances = participants.map((w) => calculateInRingPerformance(w, duration));
+  const performances = participants.map((w) => calculateInRingPerformance(w, duration, segment.stipulation));
   for (const p of performances) notes.push(...p.notes);
 
   // 2. Nota de bază
@@ -111,7 +121,10 @@ export function simulateMatch(segment: Segment, ctx: SimulationContext, rng: Rng
     if (isNonFinish(segment)) notes.push('The crowd wanted a decisive finish.');
   }
 
-  // 3d. Varianță + clamp
+  // 3d. Spectacolul stipulației
+  if (segment.stipulation) rating += STIPULATION_RULES[segment.stipulation].ratingBonus;
+
+  // 3e. Varianță + clamp
   rating += variance(rng, MATCH.varianceRange);
 
   return { rating: clampRating(rating), notes };

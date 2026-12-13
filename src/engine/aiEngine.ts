@@ -15,6 +15,7 @@ import type { WorldEvent } from '@/types/world';
 import { toCalendar } from './calendar';
 import { askingWage, contractedIds, signContract, weeksRemaining } from './contractEngine';
 import { activeFeudOf, createFeud, endFeud, isActive, weeklyFeudDecay } from './feudEngine';
+import { injuryNews } from './injuryEngine';
 import { calculateWeeklyPayroll } from './progressionEngine';
 import { playShow } from './showPipeline';
 import { activeTagTeams, TAG_TEAM_SIZE } from './tagTeamEngine';
@@ -310,6 +311,7 @@ export interface AiWeekOutcome {
   promotions: Promotion[];
   titles: Title[];
   feuds: Feud[];
+  news: WorldEvent[]; // Accidentările din show-urile AI
 }
 
 /** Titlurile unei promoții, de la cel mai prestigios la cel mai puțin prestigios. */
@@ -346,12 +348,14 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
   let titles: Title[] = [...input.titles];
   let feuds: Feud[] = [...input.feuds];
   const shows: Show[] = [];
+  const news: WorldEvent[] = [];
 
   const promotions = input.promotions.map((promotion) => {
     if (promotion.id === playerPromotionId) return promotion;
 
     const signed = new Set(contracts.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId));
-    const roster = wrestlers.filter((w) => signed.has(w.id));
+    // Accidentații nu intră pe card.
+    const roster = wrestlers.filter((w) => signed.has(w.id) && !w.injury);
     const storylines: AiStorylines = {};
     const [title, secondaryTitle] = titlesOfPromotion(titles, promotion.id);
     const feud = feuds.find((f) => f.promotionId === promotion.id && isActive(f));
@@ -373,6 +377,7 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       titles = relinquishSecondary(outcome.titles, promotion.id, week);
       feuds = outcome.feuds;
       wrestlers = outcome.wrestlers;
+      news.push(...injuryNews(outcome.injuries, promotion.id, week));
       show = outcome.show;
       shows.push(outcome.show);
       // Venitul intră la show, salariile săptămânii (show.expenses) se plătesc imediat, la final de săptămână.
@@ -384,7 +389,7 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
     return paid;
   });
 
-  return { shows, wrestlers, promotions, titles, feuds };
+  return { shows, wrestlers, promotions, titles, feuds, news };
 }
 
 export interface AiSigningInput {

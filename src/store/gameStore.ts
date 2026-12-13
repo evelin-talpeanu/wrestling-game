@@ -27,6 +27,7 @@ import {
   validateNewFeud,
   weeklyFeudDecay,
 } from '@/engine/feudEngine';
+import { injuryNews, returnNews } from '@/engine/injuryEngine';
 import { advanceDay as advanceDayEngine } from '@/engine/progressionEngine';
 import { randomSeed, seededRng } from '@/engine/rng';
 import { playShow } from '@/engine/showPipeline';
@@ -219,6 +220,7 @@ export const useGameStore = create<GameState>()(
                 next.titleId = undefined;
                 next.sides = undefined;
                 next.finish = undefined;
+                next.stipulation = undefined;
               }
               // Participanții sunt mereu laturile concatenate; cu echipe, titlurile nu se pun în joc (încă).
               if (next.sides) {
@@ -288,6 +290,7 @@ export const useGameStore = create<GameState>()(
             promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
             showHistory: [...s.showHistory, outcome.show],
             lastShowChanges: outcome.changes,
+            worldNews: [...s.worldNews, ...injuryNews(outcome.injuries, promotion.id, draft.week)].slice(-WORLD_NEWS_KEPT),
             rngState: rng.state(),
           });
           return outcome.show;
@@ -354,7 +357,12 @@ export const useGameStore = create<GameState>()(
             wrestlers: outcome.wrestlers,
             contracts,
           });
-          const news = [...aiDepartures(expired, s.playerPromotionId, finishedWeek), ...signing.events];
+          const news = [
+            ...(ai?.news ?? []),
+            ...aiDepartures(expired, s.playerPromotionId, finishedWeek),
+            ...returnNews(outcome.healedIds, signing.contracts, finishedWeek + 1),
+            ...signing.events,
+          ];
           set({
             currentDay: outcome.currentDay,
             wrestlers: outcome.wrestlers,

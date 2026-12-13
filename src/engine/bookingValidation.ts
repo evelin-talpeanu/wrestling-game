@@ -37,6 +37,11 @@ export function validateSegment(
       if (w && !signed.has(id)) errors.push(`${w.name} is not under contract.`);
     }
   }
+  // Un wrestler accidentat nu poate fi programat (nici în angle-uri).
+  for (const id of ids) {
+    const w = wrestlers.find((x) => x.id === id);
+    if (w?.injury) errors.push(`${w.name} is injured (${w.injury.weeksLeft} wk left).`);
+  }
   if (new Set(ids).size !== ids.length) {
     errors.push('A wrestler is listed twice.');
   }

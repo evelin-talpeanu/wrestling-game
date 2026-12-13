@@ -12,7 +12,8 @@ import type {
 import { isLastDayOfWeek, weekOfDay, WEEKS_PER_YEAR } from './calendar';
 import { isNonFinish, winnerIdsOf } from './sidesEngine';
 import { average } from './utils';
-import { PROGRESSION } from './balance';
+import { PROGRESSION, STIPULATION_RULES } from './balance';
+import { weeklyRecovery } from './injuryEngine';
 
 export { PROGRESSION } from './balance';
 
@@ -77,7 +78,10 @@ export function calculateSegmentChanges(
     }
 
     // Oboseală
-    delta.fatigue += segment.durationMinutes * PROGRESSION.fatiguePerMinute + (allOut ? PROGRESSION.allOutFatigue : 0);
+    delta.fatigue +=
+      segment.durationMinutes * PROGRESSION.fatiguePerMinute +
+      (allOut ? PROGRESSION.allOutFatigue : 0) +
+      (segment.stipulation ? STIPULATION_RULES[segment.stipulation].extraFatigue : 0);
 
     changes = addChange(changes, id, delta);
   }
@@ -213,7 +217,7 @@ export function advanceDay({
   otherShows,
 }: DayAdvanceInput): DayAdvanceOutcome {
   if (!isLastDayOfWeek(currentDay)) {
-    return { currentDay: currentDay + 1, wrestlers: [...wrestlers], promotion, weekEnded: false, payroll: 0 };
+    return { currentDay: currentDay + 1, wrestlers: [...wrestlers], promotion, weekEnded: false, payroll: 0, healedIds: [] };
   }
   const week = advanceWeek({
     currentWeek: weekOfDay(currentDay),
@@ -229,6 +233,7 @@ export function advanceDay({
     promotion: week.promotion,
     weekEnded: true,
     payroll: week.payroll,
+    healedIds: week.healedIds,
   };
 }
 
@@ -244,10 +249,13 @@ export function advanceWeek({
   const payroll = calculateWeeklyPayroll(contracts, promotion.id, appearedIds(weekShow));
   // Odihnă: nu se odihnesc cei care au luptat în show-ul jucătorului sau în show-urile AI din săptămână.
   const worked = new Set([...wrestledIds(weekShow), ...otherShows.flatMap((s) => [...wrestledIds(s)])]);
+  // Accidentările scad cu o săptămână, uzura scade pentru cei care n-au luptat.
+  const recovered = weeklyRecovery(applyRest(wrestlers, worked), worked);
   return {
     currentWeek: currentWeek + 1,
-    wrestlers: applyRest(wrestlers, worked),
+    wrestlers: recovered.wrestlers,
     promotion: { ...promotion, money: promotion.money - payroll },
     payroll,
+    healedIds: recovered.healedIds,
   };
 }

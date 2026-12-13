@@ -1,12 +1,12 @@
 /**
- * Constantele de balans ale simulării, într-un singur loc (formulele din CLAUDE.md §6 și deciziile din §8).
- * Motoarele le importă de aici și le re-exportă pentru compatibilitate. Fișierul nu importă nimic din engine,
- * ca un pachet de mod să-l poată suprascrie mai târziu.
+ * Constantele de balans ale simulÄƒrii, Ã®ntr-un singur loc (formulele din CLAUDE.md Â§6 È™i deciziile din Â§8).
+ * Motoarele le importÄƒ de aici È™i le re-exportÄƒ pentru compatibilitate. FiÈ™ierul nu importÄƒ nimic din engine,
+ * ca un pachet de mod sÄƒ-l poatÄƒ suprascrie mai tÃ¢rziu.
  */
 import type { ContractLength, ContractType } from '@/types/contract';
-import type { PushLevel } from '@/types/game';
+import type { PushLevel, Stipulation } from '@/types/game';
 
-/** Constantele din CLAUDE.md §6.1 — păstrate într-un singur loc. */
+/** Constantele din CLAUDE.md Â§6.1 â€” pÄƒstrate Ã®ntr-un singur loc. */
 export const MATCH = {
   primaryWeight: 0.45,
   psychologyWeight: 0.35,
@@ -29,18 +29,18 @@ export const MATCH = {
   varianceRange: 3,
 } as const;
 
-/** Constantele din CLAUDE.md §6.2. */
+/** Constantele din CLAUDE.md Â§6.2. */
 export const ANGLE = {
   micWeight: 0.4,
   charismaWeight: 0.3,
   starQualityWeight: 0.15,
   popularityWeight: 0.15,
-  /** Ponderea celui mai bun vorbitor când segmentul are mai mulți participanți. */
+  /** Ponderea celui mai bun vorbitor cÃ¢nd segmentul are mai mulÈ›i participanÈ›i. */
   bestSpeakerWeight: 0.7,
   varianceRange: 3,
 } as const;
 
-/** Ponderile din CLAUDE.md §6.3. */
+/** Ponderile din CLAUDE.md Â§6.3. */
 export const SHOW = {
   mainEvent: 0.55,
   coMainEvent: 0.2,
@@ -49,7 +49,7 @@ export const SHOW = {
   twoSegmentCoMain: 0.3,
 } as const;
 
-/** Constantele din CLAUDE.md §6.4 (+ deciziile din §8). */
+/** Constantele din CLAUDE.md Â§6.4 (+ deciziile din Â§8). */
 export const PROGRESSION = {
   popularityGainMargin: 5,
   winnerPopularityGain: 2,
@@ -69,37 +69,37 @@ export const PROGRESSION = {
   prestigeStep: 1,
 } as const;
 
-/** Constantele pentru titluri (CLAUDE.md §8, Faza 4). */
+/** Constantele pentru titluri (CLAUDE.md Â§8, Faza 4). */
 export const TITLES = {
-  /** Bonus de rating = (prestige - 50) / 10 → între -5 și +5. */
+  /** Bonus de rating = (prestige - 50) / 10 â†’ Ã®ntre -5 È™i +5. */
   prestigeBaseline: 50,
   prestigeDivisor: 10,
-  /** Prestigiul titlului se mișcă cu ±1 dacă meciul e cu 10+ puncte peste/sub prestigiu. */
+  /** Prestigiul titlului se miÈ™cÄƒ cu Â±1 dacÄƒ meciul e cu 10+ puncte peste/sub prestigiu. */
   prestigeMargin: 10,
   prestigeStep: 1,
 } as const;
 
-/** Constantele pentru feud-uri (CLAUDE.md §8, Faza 4). */
+/** Constantele pentru feud-uri (CLAUDE.md Â§8, Faza 4). */
 export const FEUDS = {
   startHeat: 20,
-  /** Bonus de rating = heat / 10 → între 0 și +10. */
+  /** Bonus de rating = heat / 10 â†’ Ã®ntre 0 È™i +10. */
   bonusDivisor: 10,
-  /** Angle cu ambii rivali: +10 heat, plus încă +5 dacă angle-ul are nota >= 70. */
+  /** Angle cu ambii rivali: +10 heat, plus Ã®ncÄƒ +5 dacÄƒ angle-ul are nota >= 70. */
   angleHeat: 10,
   goodAngleRating: 70,
   goodAngleBonus: 5,
-  /** Meci între rivali: +5 heat dacă nota >= 60, -5 dacă nota < 40. */
+  /** Meci Ã®ntre rivali: +5 heat dacÄƒ nota >= 60, -5 dacÄƒ nota < 40. */
   goodMatchRating: 60,
   goodMatchHeat: 5,
   badMatchRating: 40,
   badMatchHeat: -5,
-  /** La final de săptămână, un feud absent din show pierde 5 heat; la 0 se încheie. */
+  /** La final de sÄƒptÄƒmÃ¢nÄƒ, un feud absent din show pierde 5 heat; la 0 se Ã®ncheie. */
   weeklyDecay: 5,
 } as const;
 
-/** Constantele pentru negocieri (CLAUDE.md §8, Faza 4). */
+/** Constantele pentru negocieri (CLAUDE.md Â§8, Faza 4). */
 export const CONTRACTS = {
-  /** Cererea lunară de bază: base + popularity*30 + starQuality*8 + momentum*5, apoi multiplicatori. */
+  /** Cererea lunarÄƒ de bazÄƒ: base + popularity*30 + starQuality*8 + momentum*5, apoi multiplicatori. */
   base: 200,
   popularityRate: 30,
   starQualityRate: 8,
@@ -111,11 +111,11 @@ export const CONTRACTS = {
     Opener: 0.8,
     Jobber: 0.6,
   } satisfies Record<PushLevel, number>,
-  /** PayPerAppearance cere mai mult pe lună (e plătit doar când apare). */
+  /** PayPerAppearance cere mai mult pe lunÄƒ (e plÄƒtit doar cÃ¢nd apare). */
   type: { Exclusive: 1, PayPerAppearance: 1.3 } satisfies Record<ContractType, number>,
-  /** Contractele lungi oferă siguranță: wrestlerul acceptă mai puțin. */
+  /** Contractele lungi oferÄƒ siguranÈ›Äƒ: wrestlerul acceptÄƒ mai puÈ›in. */
   length: { 13: 1.1, 26: 1, 52: 0.95, 104: 0.9 } satisfies Record<ContractLength, number>,
-  /** Fiecare punct de prestigiu peste 50 scade cererea cu 0.3% (și invers). */
+  /** Fiecare punct de prestigiu peste 50 scade cererea cu 0.3% (È™i invers). */
   prestigePerPoint: 0.003,
   lowMorale: 40,
   lowMoraleMultiplier: 1.15,
@@ -123,38 +123,81 @@ export const CONTRACTS = {
   highMoraleMultiplier: 0.95,
   roundTo: 50,
   minWage: 300,
-  /** Oferta / cerere: >= 1 acceptat, >= 0.85 contraofertă, >= 0.7 refuz, sub 0.7 insultă. */
+  /** Oferta / cerere: >= 1 acceptat, >= 0.85 contraofertÄƒ, >= 0.7 refuz, sub 0.7 insultÄƒ. */
   counterRatio: 0.85,
   insultRatio: 0.7,
-  /** După o insultă: nu mai negociază 2 săptămâni, morala scade cu 5. */
+  /** DupÄƒ o insultÄƒ: nu mai negociazÄƒ 2 sÄƒptÄƒmÃ¢ni, morala scade cu 5. */
   insultLockWeeks: 2,
   insultMorale: -5,
-  /** Intervalul afișat jucătorului în jurul cererii reale. */
+  /** Intervalul afiÈ™at jucÄƒtorului Ã®n jurul cererii reale. */
   rumourSpread: 0.1,
-  /** Sub atâtea săptămâni rămase, contractul e marcat „expiră curând”. */
+  /** Sub atÃ¢tea sÄƒptÄƒmÃ¢ni rÄƒmase, contractul e marcat â€žexpirÄƒ curÃ¢ndâ€. */
   expiringSoonWeeks: 8,
 } as const;
 
-/** Constantele pentru promoțiile AI (CLAUDE.md §8, Faza 5). */
+/** Constantele pentru promoÈ›iile AI (CLAUDE.md Â§8, Faza 5). */
 export const AI = {
-  /** Wrestlerii cu oboseală peste prag nu sunt programați în meciuri (se odihnesc o săptămână). */
+  /** Wrestlerii cu obosealÄƒ peste prag nu sunt programaÈ›i Ã®n meciuri (se odihnesc o sÄƒptÄƒmÃ¢nÄƒ). */
   maxFatigue: 50,
   durations: { mainEvent: 15, coMainEvent: 12, undercard: 8, angle: 6 },
-  /** Reînnoiește contractele cu atâtea săptămâni rămase (sau mai puține). */
+  /** ReÃ®nnoieÈ™te contractele cu atÃ¢tea sÄƒptÄƒmÃ¢ni rÄƒmase (sau mai puÈ›ine). */
   renewWithinWeeks: 4,
-  /** Nu reînnoiește wrestlerii cu popularitate sub prag: îi lasă să plece. */
+  /** Nu reÃ®nnoieÈ™te wrestlerii cu popularitate sub prag: Ã®i lasÄƒ sÄƒ plece. */
   releaseBelowPopularity: 20,
-  /** Semnează / reînnoiește doar dacă are în cont cel puțin atâtea luni din noul salariu. */
+  /** SemneazÄƒ / reÃ®nnoieÈ™te doar dacÄƒ are Ã®n cont cel puÈ›in atÃ¢tea luni din noul salariu. */
   affordMonths: 6,
-  /** Contractele AI: exclusive, pe 52 de săptămâni, la cererea wrestlerului. */
+  /** Contractele AI: exclusive, pe 52 de sÄƒptÄƒmÃ¢ni, la cererea wrestlerului. */
   contractLength: 52,
-  /** Un feud AI se încheie după atâtea săptămâni, iar promoția pornește altul. */
+  /** Un feud AI se Ã®ncheie dupÄƒ atÃ¢tea sÄƒptÄƒmÃ¢ni, iar promoÈ›ia porneÈ™te altul. */
   feudMaxWeeks: 8,
-  /** În meciurile pentru titlu, scorul campionului (popularity + momentum) se înmulțește cu atât. */
+  /** ÃŽn meciurile pentru titlu, scorul campionului (popularity + momentum) se Ã®nmulÈ›eÈ™te cu atÃ¢t. */
   championEdge: 2,
   /**
-   * Câți wrestleri folosește un card AI în meciuri (cât trei meciuri singles). Un meci tag intră doar
-   * dacă încape: altfel rosterul ar fi folosit tot într-o săptămână și ar fi obosit tot în următoarea.
+   * CÃ¢È›i wrestleri foloseÈ™te un card AI Ã®n meciuri (cÃ¢t trei meciuri singles). Un meci tag intrÄƒ doar
+   * dacÄƒ Ã®ncape: altfel rosterul ar fi folosit tot Ã®ntr-o sÄƒptÄƒmÃ¢nÄƒ È™i ar fi obosit tot Ã®n urmÄƒtoarea.
    */
   maxMatchWrestlers: 6,
+} as const;
+
+/** StipulaÈ›iile (Faza 8): abilitatea pusÄƒ Ã®n valoare, bonusul de spectacol È™i costul fizic. */
+export const STIPULATION_RULES: Record<
+  Stipulation,
+  { featured: 'brawling' | 'technical' | 'aerial'; ratingBonus: number; injuryChance: number; extraFatigue: number; extraWear: number }
+> = {
+  Cage: { featured: 'brawling', ratingBonus: 3, injuryChance: 0.02, extraFatigue: 5, extraWear: 3 },
+  Ladder: { featured: 'aerial', ratingBonus: 4, injuryChance: 0.04, extraFatigue: 8, extraWear: 5 },
+  NoDQ: { featured: 'brawling', ratingBonus: 1, injuryChance: 0.015, extraFatigue: 3, extraWear: 2 },
+  Hardcore: { featured: 'brawling', ratingBonus: 2, injuryChance: 0.04, extraFatigue: 8, extraWear: 5 },
+  SubmissionMatch: { featured: 'technical', ratingBonus: 0, injuryChance: 0.01, extraFatigue: 0, extraWear: 1 },
+};
+
+/** Ponderea abilitÄƒÈ›ii puse Ã®n valoare de stipulaÈ›ie Ã®n `primarySkill` (restul = cea mai bunÄƒ abilitate). */
+export const FEATURED_SKILL_WEIGHT = 0.5;
+
+/** AccidentÄƒri È™i uzurÄƒ (Faza 8). È˜ansele sunt pe participant, pe meci. */
+export const INJURY = {
+  baseChance: 0.01,
+  allOutChance: 0.02,
+  /** Peste pragul de obosealÄƒ: È™ansÄƒ Ã®n plus pe fiecare punct. */
+  fatigueThreshold: 60,
+  fatigueChancePerPoint: 0.001,
+  /** Uzura maximÄƒ (100) adaugÄƒ atÃ¢t. */
+  maxWearChance: 0.04,
+  /** Peste aceastÄƒ vÃ¢rstÄƒ: È™ansÄƒ Ã®n plus pe fiecare an. */
+  ageThreshold: 35,
+  ageChancePerYear: 0.002,
+  minWeeks: 1,
+  maxWeeks: 8,
+  /** Un campion accidentat cel puÈ›in atÃ¢tea sÄƒptÄƒmÃ¢ni Ã®È™i lasÄƒ titlurile vacante. */
+  vacateTitleWeeks: 4,
+} as const;
+
+export const WEAR = {
+  perMatchMinute: 0.3,
+  allOut: 2,
+  /** Uzura scade doar Ã®n sÄƒptÄƒmÃ¢nile fÄƒrÄƒ meci; mai repede cÃ¢nd wrestlerul e accidentat (pauzÄƒ forÈ›atÄƒ). */
+  weeklyRecovery: 1,
+  injuredRecovery: 3,
+  /** Stamina efectivÄƒ scade cu uzura: stamina - wear * factor. */
+  staminaPenaltyFactor: 0.2,
 } as const;

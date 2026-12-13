@@ -178,6 +178,11 @@ describe('save game', () => {
     expect(v12?.booking).toEqual({ showName: 'X', segments: [renamed, single] });
     expect(v12?.showHistory).toEqual([{ id: 'h', segments: [renamed] }]);
     expect(v12?.worldShows).toEqual([{ id: 'w', segments: [renamed] }]);
+    // v13: toți wrestlerii pornesc fără uzură.
+    expect(MIGRATIONS[12]?.({ ...base, wrestlers: [{ id: 'a' }, { id: 'b', wear: 9 }] })?.wrestlers).toEqual([
+      { id: 'a', wear: 0 },
+      { id: 'b', wear: 0 },
+    ]);
   });
 
   it('keeps the RNG state; a v10 save gets a valid random one; a bad state is rejected', () => {

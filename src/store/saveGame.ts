@@ -16,9 +16,9 @@ import { isRngState, randomSeed } from '@/engine/rng';
 import type { Chemistry, Contract, Title, Wrestler } from '@/types/game';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
-import type { WorldEvent, WorldEventKind } from '@/types/world';
+import { WORLD_EVENT_KINDS, type WorldEvent, type WorldEventKind } from '@/types/world';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 function parseRngState(raw: unknown): number {
   if (!isRngState(raw)) throw new Error('Invalid save: rngState');
@@ -51,7 +51,6 @@ export function addMissingSeedTitles(titles: Title[], contracts: readonly Contra
   return [...titles, ...added];
 }
 
-const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left'];
 
 function parseWorldNews(raw: unknown): WorldEvent[] {
   if (!Array.isArray(raw)) throw new Error('Invalid save: worldNews must be an array');
@@ -63,7 +62,8 @@ function parseWorldNews(raw: unknown): WorldEvent[] {
       typeof e.promotionId !== 'string' ||
       typeof e.wrestlerId !== 'string' ||
       !WORLD_EVENT_KINDS.includes(e.kind as WorldEventKind) ||
-      (e.wagePerMonth !== undefined && typeof e.wagePerMonth !== 'number')
+      (e.wagePerMonth !== undefined && typeof e.wagePerMonth !== 'number') ||
+      (e.weeks !== undefined && typeof e.weeks !== 'number')
     ) {
       throw new Error(`Invalid save: worldNews[${i}]`);
     }
@@ -74,6 +74,7 @@ function parseWorldNews(raw: unknown): WorldEvent[] {
       kind: e.kind as WorldEventKind,
     };
     if (typeof e.wagePerMonth === 'number') event.wagePerMonth = e.wagePerMonth;
+    if (typeof e.weeks === 'number') event.weeks = e.weeks;
     return event;
   });
 }
@@ -249,6 +250,13 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       worldShows: renameShows(d.worldShows),
     };
   },
+  // v13: uzură pe termen lung (pornește de la 0) și accidentări (nimeni nu e accidentat).
+  12: (d) => ({
+    ...d,
+    wrestlers: Array.isArray(d.wrestlers)
+      ? d.wrestlers.map((w: unknown) => (isObject(w) ? { ...w, wear: 0 } : w))
+      : d.wrestlers,
+  }),
 };
 
 /** Validează datele unei salvări aduse la versiunea curentă. */

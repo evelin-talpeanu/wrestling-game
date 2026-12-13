@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Flame, Trash2, Trophy, Users, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
+import { InjuryBadge } from '@/components/InjuryBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,9 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DURATION_LIMITS, toggleRoadAgentNote } from '@/engine/bookingValidation';
 import { signedIds } from '@/engine/contractEngine';
 import { feudForSegment, feudModifier } from '@/engine/feudEngine';
+import { STIPULATION_RULES } from '@/engine/balance';
 import {
   FINISH_LABELS,
   finishOf,
+  isNonFinish,
+  STIPULATION_LABELS,
   MATCH_PRESETS,
   MATCH_TYPE_LABELS,
   matchTypeOf,
@@ -23,9 +27,17 @@ import { activeTagTeams, tagTeamOf } from '@/engine/tagTeamEngine';
 import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { cn } from '@/lib/utils';
 import { playerTitlesOf, useGameStore } from '@/store/gameStore';
-import { MATCH_FINISHES, ROAD_AGENT_NOTES, type MatchFinish, type MatchType, type Segment } from '@/types/game';
+import {
+  MATCH_FINISHES,
+  ROAD_AGENT_NOTES,
+  STIPULATIONS,
+  type MatchFinish,
+  type MatchType,
+  type Segment,
+} from '@/types/game';
 
 const NO_TITLE = 'none';
+const NO_STIPULATION = 'normal';
 
 interface SegmentEditorProps {
   segment: Segment;
@@ -89,6 +101,7 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
         {nameOf(id)}
         {titles.some((t) => t.holderId === id) && <Trophy className="size-3.5 text-amber-400" aria-label="Champion" />}
         {w && <AlignmentBadge alignment={w.alignment} />}
+        {w?.injury && <InjuryBadge injury={w.injury} />}
         {bookedElsewhere.has(id) && (
           <span className="text-xs text-amber-400" title="Also booked in another segment">
             ×2
@@ -118,9 +131,11 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>
         {available.map((w) => (
-          <SelectItem key={w.id} value={w.id}>
+          <SelectItem key={w.id} value={w.id} disabled={w.injury !== undefined}>
             {w.name}
-            <span className="text-xs text-muted-foreground">{w.push}</span>
+            <span className="text-xs text-muted-foreground">
+              {w.injury ? `injured · ${w.injury.weeksLeft} wk` : w.push}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>
@@ -328,8 +343,55 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
                   {MATCH_FINISHES.map((f) => (
-                    <SelectItem key={f} value={f} disabled={(f === 'DQ' || f === 'CountOut') && sides.length !== 2}>
+                    <SelectItem
+                      key={f}
+                      value={f}
+                      disabled={
+                        ((f === 'DQ' || f === 'CountOut') && (sides.length !== 2 || segment.stipulation !== undefined)) ||
+                        (segment.stipulation === 'SubmissionMatch' && f !== 'Submission')
+                      }
+                    >
                       {FINISH_LABELS[f]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {isMatch && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">Stipulation</div>
+              <Select
+                value={segment.stipulation ?? NO_STIPULATION}
+                onValueChange={(v) => {
+                  const stipulation = STIPULATIONS.find((s) => s === v);
+                  // O stipulație nu are DQ / count-out; un Submission Match se termină prin submission.
+                  const finish =
+                    stipulation === 'SubmissionMatch'
+                      ? 'Submission'
+                      : stipulation && isNonFinish(segment)
+                        ? undefined
+                        : segment.finish;
+                  update({ stipulation, finish });
+                }}
+              >
+                <SelectTrigger className="w-48" aria-label="Stipulation">
+                  <SelectValue>
+                    {(v: string | null) => {
+                      const s = STIPULATIONS.find((x) => x === v);
+                      return s ? STIPULATION_LABELS[s] : 'Normal match';
+                    }}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false} className="min-w-72">
+                  <SelectItem value={NO_STIPULATION}>Normal match</SelectItem>
+                  {STIPULATIONS.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {STIPULATION_LABELS[s]}
+                      <span className="text-xs text-muted-foreground">
+                        +{STIPULATION_RULES[s].ratingBonus} · {STIPULATION_RULES[s].featured} ·{' '}
+                        {Math.round(STIPULATION_RULES[s].injuryChance * 100)}% injury risk
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>

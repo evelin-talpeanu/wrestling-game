@@ -1,4 +1,4 @@
-import type { MatchFinish, MatchType, Segment } from '@/types/game';
+import type { MatchFinish, MatchType, Segment, Stipulation } from '@/types/game';
 
 /** Câți wrestleri poate avea o latură (un wrestler singur sau o echipă). */
 export const MAX_SIDE_SIZE = 3;
@@ -49,6 +49,14 @@ export const FINISH_LABELS: Record<MatchFinish, string> = {
   CountOut: 'Count-out',
 };
 
+export const STIPULATION_LABELS: Record<Stipulation, string> = {
+  Cage: 'Steel Cage match',
+  Ladder: 'Ladder match',
+  NoDQ: 'No DQ match',
+  Hardcore: 'Hardcore match',
+  SubmissionMatch: 'Submission Match',
+};
+
 export function finishOf(segment: Segment): MatchFinish {
   return segment.finish ?? 'Pinfall';
 }
@@ -97,6 +105,7 @@ export function validateSides(segment: Segment): string[] {
     const errors: string[] = [];
     if (segment.sides !== undefined) errors.push('Only matches have sides.');
     if (segment.finish !== undefined) errors.push('Only matches have a finish.');
+    if (segment.stipulation !== undefined) errors.push('Only matches have a stipulation.');
     return errors;
   }
   const errors: string[] = [];
@@ -115,6 +124,13 @@ export function validateSides(segment: Segment): string[] {
   }
   if (isNonFinish(segment) && sides.length !== 2) {
     errors.push('Only matches with 2 sides can end by DQ or count-out.');
+  }
+  // Stipulațiile n-au descalificări sau count-out; un submission match se termină doar prin submission.
+  if (segment.stipulation !== undefined && isNonFinish(segment)) {
+    errors.push(`A ${STIPULATION_LABELS[segment.stipulation]} has no DQ or count-out.`);
+  }
+  if (segment.stipulation === 'SubmissionMatch' && finishOf(segment) !== 'Submission') {
+    errors.push('A Submission Match ends by submission.');
   }
   // Titlurile tag vin într-o fază viitoare: deocamdată fiecare latură trebuie să fie un singur wrestler.
   if (segment.titleId !== undefined && sides.some((s) => s.length > 1)) {

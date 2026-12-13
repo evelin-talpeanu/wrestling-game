@@ -3,6 +3,7 @@ import {
   PUSH_LEVELS,
   ROAD_AGENT_NOTES,
   MATCH_FINISHES,
+  STIPULATIONS,
   type Alignment,
   type Chemistry,
   type Contract,
@@ -69,7 +70,7 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
   const ent = obj(o.entertainment, `${path}.entertainment`);
   const irPath = `${path}.inRing`;
   const entPath = `${path}.entertainment`;
-  return {
+  const wrestler: Wrestler = {
     id: str(o, 'id', path),
     name: str(o, 'name', path),
     age: num(o, 'age', path, 16, 70),
@@ -92,7 +93,19 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
     momentum: stat(o, 'momentum', path),
     fatigue: stat(o, 'fatigue', path),
     morale: stat(o, 'morale', path),
+    // Datele seed nu au uzură: toți pornesc de la 0.
+    wear: o.wear === undefined ? 0 : stat(o, 'wear', path),
   };
+  if (o.injury !== undefined) {
+    const inj = obj(o.injury, `${path}.injury`);
+    const injPath = `${path}.injury`;
+    wrestler.injury = {
+      weeksLeft: num(inj, 'weeksLeft', injPath, 1, 520),
+      weeks: num(inj, 'weeks', injPath, 1, 520),
+      sinceWeek: num(inj, 'sinceWeek', injPath, 0, 100_000),
+    };
+  }
+  return wrestler;
 }
 
 export function parsePromotion(raw: unknown, path = 'promotion'): Promotion {
@@ -167,6 +180,7 @@ export function parseSegment(raw: unknown, path = 'segment'): Segment {
     segment.sides = arr(o.sides, `${path}.sides`).map((side, i) => strList(side, `${path}.sides[${i}]`));
   }
   if (o.finish !== undefined) segment.finish = oneOf(o, 'finish', MATCH_FINISHES, path);
+  if (o.stipulation !== undefined) segment.stipulation = oneOf(o, 'stipulation', STIPULATIONS, path);
   if (winnerId !== undefined) segment.winnerId = winnerId;
   if (o.titleId !== undefined) segment.titleId = str(o, 'titleId', path);
   const rating = optionalNum(o, 'rating', path, 0, 100);

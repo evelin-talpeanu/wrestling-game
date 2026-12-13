@@ -28,6 +28,7 @@ export interface DayAdvanceOutcome {
   /** true dacă s-a încheiat săptămâna (duminică → luni): odihnă + salarii. */
   weekEnded: boolean;
   payroll: number; // 0 dacă săptămâna nu s-a încheiat
+  healedIds: string[]; // Wrestlerii care s-au vindecat la finalul săptămânii (gol dacă nu s-a încheiat)
 }
 
 /** Data în calendarul jocului (derivată din numărul absolut al săptămânii). */
@@ -61,10 +62,18 @@ export interface ShowPipelineInput {
   feuds: readonly Feud[];
 }
 
+/** O accidentare nouă dintr-un show. */
+export interface NewInjury {
+  wrestlerId: string;
+  weeks: number;
+  segmentId: string;
+}
+
 /** Rezultatul pipeline-ului: show-ul rulat și toată starea pe care o schimbă. */
 export interface ShowPipelineOutcome extends ShowOutcome {
   titles: Title[];
   feuds: Feud[];
+  injuries: NewInjury[];
 }
 
 export interface WeekAdvanceInput {
@@ -81,4 +90,5 @@ export interface WeekAdvanceOutcome {
   wrestlers: Wrestler[];
   promotion: Promotion;
   payroll: number;
+  healedIds: string[];
 }

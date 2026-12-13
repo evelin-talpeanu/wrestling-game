@@ -51,7 +51,20 @@ export interface Wrestler {
   momentum: number;     // 0 - 100
   fatigue: number;      // 0 - 100
   morale: number;       // 0 - 100
+  wear: number;         // 0 - 100: uzura pe termen lung (crește riscul de accidentare, scade stamina efectivă)
+  injury?: Injury;      // Lipsește = sănătos
 }
+
+/** O accidentare: wrestlerul nu poate fi programat până se vindecă. */
+export interface Injury {
+  weeksLeft: number;  // Săptămâni rămase (scade la fiecare final de săptămână; la 0 revine)
+  weeks: number;      // Durata totală
+  sinceWeek: number;  // Săptămâna în care s-a accidentat
+}
+
+/** Stipulația unui meci: alte abilități contează mai mult, iar riscul de accidentare crește. */
+export type Stipulation = 'Cage' | 'Ladder' | 'NoDQ' | 'Hardcore' | 'SubmissionMatch';
+export const STIPULATIONS: readonly Stipulation[] = ['Cage', 'Ladder', 'NoDQ', 'Hardcore', 'SubmissionMatch'];
 
 export interface Promotion {
   id: string;
@@ -140,6 +153,7 @@ export interface Segment {
    */
   sides?: string[][];
   finish?: MatchFinish; // Doar pentru meciuri; lipsește = Pinfall
+  stipulation?: Stipulation; // Doar pentru meciuri; lipsește = meci normal
   winnerId?: string;
   titleId?: string;  // Doar pentru meciuri: titlul pus în joc
   durationMinutes: number;
