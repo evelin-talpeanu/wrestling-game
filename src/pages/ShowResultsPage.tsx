@@ -1,18 +1,16 @@
-import { Megaphone, RotateCcw, Swords } from 'lucide-react';
-import { Fragment } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { RatingBadge } from '@/components/RatingBadge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
+import { SegmentResultList, ShowFinances } from '@/components/ShowCard';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatCalendar } from '@/engine/calendar';
+import { formatDelta } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
-import type { Segment } from '@/types/game';
 
 export function ShowResultsPage() {
-  const navigate = useNavigate();
-  const show = useGameStore((s) => s.lastShow);
+  const show = useGameStore((s) => s.showHistory.at(-1));
   const wrestlers = useGameStore((s) => s.wrestlers);
-  const runShow = useGameStore((s) => s.runShow);
+  const changes = useGameStore((s) => s.lastShowChanges);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
 
   if (!show) {
@@ -30,83 +28,68 @@ export function ShowResultsPage() {
     );
   }
 
-  const total = show.segments.length;
+  const changed = Object.entries(changes).toSorted(([a], [b]) => nameOf(a).localeCompare(nameOf(b)));
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-6">
         <RatingBadge rating={show.overallRating ?? 0} size="lg" />
         <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">Week {show.week} · Final show rating</p>
+          <p className="text-sm text-muted-foreground">{formatCalendar(show.week)} · Final show rating</p>
           <h1 className="text-3xl font-semibold tracking-tight">{show.name}</h1>
         </div>
-        <div className="ml-auto flex gap-2">
-          <Button variant="outline" onClick={() => navigate('/booker')}>
-            Back to Booker
-          </Button>
-          <Button variant="ghost" onClick={() => runShow()} title="Simulate the same card again">
-            <RotateCcw /> Re-run
-          </Button>
-        </div>
+        <ShowFinances show={show} className="ml-auto min-w-80" />
       </div>
 
-      <div className="space-y-3">
-        {show.segments.map((seg, i) => (
-          <Card key={seg.id}>
-            <CardContent className="flex gap-4">
-              <RatingBadge rating={seg.rating ?? 0} />
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span className="font-semibold uppercase">{cardPositionLabel(i, total)}</span>
-                  <span className="inline-flex items-center gap-1">
-                    {seg.type === 'Match' ? <Swords className="size-3.5" /> : <Megaphone className="size-3.5" />}
-                    {seg.type}
-                  </span>
-                  <span>{seg.durationMinutes} min</span>
-                  {seg.roadAgentNotes.map((n) => (
-                    <span key={n} className="rounded border px-1.5 py-px">
-                      {ROAD_AGENT_NOTE_LABELS[n]}
-                    </span>
-                  ))}
-                </div>
-                <div className="text-base font-medium">
-                  <SegmentTitle segment={seg} nameOf={nameOf} />
-                </div>
-                {seg.notes && seg.notes.length > 0 ? (
-                  <ul className="space-y-0.5 text-sm text-muted-foreground">
-                    {seg.notes.map((note, k) => (
-                      <li key={k}>— {note}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-muted-foreground/60">No notes from the road agents.</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <SegmentResultList show={show} nameOf={nameOf} />
+
+      {changed.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Roster changes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="pb-2 font-medium">Wrestler</th>
+                  <th className="pb-2 text-right font-medium">Popularity</th>
+                  <th className="pb-2 text-right font-medium">Momentum</th>
+                  <th className="pb-2 text-right font-medium">Fatigue</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {changed.map(([id, c]) => (
+                  <tr key={id}>
+                    <td className="py-1.5">
+                      <Link to={`/roster/${id}`} className="hover:underline">
+                        {nameOf(id)}
+                      </Link>
+                    </td>
+                    <DeltaCell value={c.popularity} />
+                    <DeltaCell value={c.momentum} />
+                    <DeltaCell value={c.fatigue} inverted />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
 
-function SegmentTitle({ segment, nameOf }: { segment: Segment; nameOf: (id: string) => string }) {
-  if (segment.type === 'Angle') {
-    return <>{segment.participantIds.map(nameOf).join(', ')}</>;
-  }
-  const { winnerId, participantIds } = segment;
-  const losers = participantIds.filter((id) => id !== winnerId);
-  if (!winnerId) return <>{participantIds.map(nameOf).join(' vs ')}</>;
+function DeltaCell({ value, inverted = false }: { value: number; inverted?: boolean }) {
+  const good = inverted ? value < 0 : value > 0;
   return (
-    <>
-      <span className="text-foreground">{nameOf(winnerId)}</span>
-      <span className="text-muted-foreground"> def. </span>
-      {losers.map((id, k) => (
-        <Fragment key={id}>
-          {k > 0 && <span className="text-muted-foreground">, </span>}
-          {nameOf(id)}
-        </Fragment>
-      ))}
-    </>
+    <td
+      className={cn(
+        'py-1.5 text-right tabular-nums',
+        value === 0 ? 'text-muted-foreground' : good ? 'text-emerald-400' : 'text-red-400',
+      )}
+    >
+      {formatDelta(value)}
+    </td>
   );
 }

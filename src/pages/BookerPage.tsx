@@ -5,13 +5,15 @@ import { SegmentEditor } from '@/components/SegmentEditor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { validateCard } from '@/engine/bookingValidation';
-import { useGameStore } from '@/store/gameStore';
+import { formatCalendar } from '@/engine/calendar';
+import { selectWeekShow, useGameStore } from '@/store/gameStore';
 
 export function BookerPage() {
   const navigate = useNavigate();
   const wrestlers = useGameStore((s) => s.wrestlers);
   const booking = useGameStore((s) => s.booking);
   const week = useGameStore((s) => s.currentWeek);
+  const weekShow = useGameStore(selectWeekShow);
   const setShowName = useGameStore((s) => s.setShowName);
   const addSegment = useGameStore((s) => s.addSegment);
   const clearCard = useGameStore((s) => s.clearCard);
@@ -36,13 +38,31 @@ export function BookerPage() {
     if (runShow()) navigate('/results');
   }
 
+  if (weekShow) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Show Booker</h1>
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-6">
+          <p className="font-medium">This week's show is done: {weekShow.name} scored {weekShow.overallRating ?? 0}.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Use <span className="font-medium text-foreground">Advance Week</span> in the header to rest the roster, pay
+            wages and book the next show.
+          </p>
+          <Button variant="outline" className="mt-4" onClick={() => navigate('/results')}>
+            View results
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">Show Booker</h1>
           <p className="text-sm text-muted-foreground">
-            Week {week} · The card runs top to bottom: the last segment is the Main Event.
+            {formatCalendar(week)} · The card runs top to bottom: the last segment is the Main Event.
           </p>
         </div>
         <div className="flex items-center gap-2">

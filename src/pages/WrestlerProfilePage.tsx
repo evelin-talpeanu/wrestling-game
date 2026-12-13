@@ -4,6 +4,9 @@ import { AlignmentBadge } from '@/components/AlignmentBadge';
 import { StatBar } from '@/components/StatBar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatCalendar } from '@/engine/calendar';
+import { weeklyWage } from '@/engine/progressionEngine';
+import { formatMoney } from '@/lib/format';
 import { chemistryFor, primaryStyle } from '@/lib/roster';
 import { useGameStore } from '@/store/gameStore';
 
@@ -12,6 +15,10 @@ export function WrestlerProfilePage() {
   const wrestlers = useGameStore((s) => s.wrestlers);
   const chemistry = useGameStore((s) => s.chemistry);
   const wrestler = wrestlers.find((w) => w.id === wrestlerId);
+  const change = useGameStore((s) => (wrestlerId ? s.lastShowChanges[wrestlerId] : undefined));
+  const contract = useGameStore((s) =>
+    s.contracts.find((c) => c.wrestlerId === wrestlerId && c.promotionId === s.playerPromotionId),
+  );
 
   if (!wrestler) {
     return (
@@ -45,10 +52,15 @@ export function WrestlerProfilePage() {
             <CardTitle>Status</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            <StatBar label="Popularity" value={wrestler.popularity} />
-            <StatBar label="Momentum" value={wrestler.momentum} />
-            <StatBar label="Fatigue" value={wrestler.fatigue} inverted />
-            <StatBar label="Morale" value={wrestler.morale} />
+            <StatBar label="Popularity" value={wrestler.popularity} delta={change?.popularity ?? 0} />
+            <StatBar label="Momentum" value={wrestler.momentum} delta={change?.momentum ?? 0} />
+            <StatBar label="Fatigue" value={wrestler.fatigue} inverted delta={change?.fatigue ?? 0} />
+            <StatBar label="Morale" value={wrestler.morale} delta={0} />
+            <p className="pt-2 text-sm text-muted-foreground">
+              {contract
+                ? `${contract.type === 'Exclusive' ? 'Exclusive' : 'Pay per appearance'} · ${formatMoney(contract.wagePerMonth)}/month (${formatMoney(weeklyWage(contract))}/week) · expires ${formatCalendar(contract.expiresWeek)}`
+                : 'No contract'}
+            </p>
           </CardContent>
         </Card>
 

@@ -213,3 +213,22 @@ Nu trece la faza următoare până când cea curentă nu este completă și test
 - **Faza 3 — Calendar & Progresie:** Avansare săptămână, aplicare `progressionEngine`, istoric show-uri, finanțe și Save/Load JSON.
 - **Faza 4 — Storylines, Titluri & Contracte:** Centuri (istoric + prestigiu), feud-uri (heat), negocieri de contracte.
 - **Faza 5 — AI World:** Promoții controlate de AI care rulează show-uri proprii și semnează wrestleri.
+
+---
+
+## 8. Decizii de implementare (completări la formulele de mai sus)
+Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau explicite. Respectă-le ca pe restul specificației.
+
+**Match / Angle (Faza 2)**
+- **Chimie în meciuri cu 3+ participanți:** se adună modificatorii tuturor perechilor găsite, totalul se limitează la `[-10, +10]`.
+- **Angle cu mai mulți participanți:** `best * 0.7 + avg(ceilalți) * 0.3`. Angle-urile ignoră oboseala și Road Agent Notes.
+- **Road Agent Notes exclusive:** `CleanFinish` ↔ `DirtyFinish`, `CallInRing` ↔ `Scripted`. `CleanFinish`, `CallInRing`, `Scripted` nu modifică nota.
+- **Validare booking:** meci = minim 2 wrestleri + câștigător din meci; angle = minim 1 participant; durată întreagă 1-60 min.
+
+**Progresie, calendar, finanțe (Faza 3)**
+- **Calendar:** `currentWeek` e numărul absolut al săptămânii; 52 de săptămâni pe an (`Week N, Year Y`). Un singur show pe săptămână.
+- **Progresia** se aplică doar meciurilor (angle-urile nu schimbă popularity/momentum/fatigue). Comparațiile de popularitate folosesc valorile de dinainte de show. Fără câștigător → fără schimbare de momentum. Valorile se rotunjesc și se limitează la `0 - 100` la final.
+- **Odihnă:** la Advance Week, `-10` oboseală pentru toți cei care n-au fost într-un meci în acea săptămână (inclusiv cei care au avut doar angle-uri).
+- **Prestigiu:** după show, `+1` dacă `showRating >= prestige + 10`, `-1` dacă `showRating <= prestige - 10`.
+- **Salarii:** `weeklyWage = round(wagePerMonth * 12 / 52)`. `Exclusive` se plătește în fiecare săptămână; `PayPerAppearance` doar în săptămânile în care wrestlerul apare în show. Venitul intră la Run Show; salariile se scad la Advance Week și sunt trecute ca `show.expenses`.
+- **Salvare:** localStorage (cheia `wrestling-game-save`) și Export/Import folosesc același format `{ version, savedAt, data }`, validat la încărcare (`src/store/saveGame.ts`).

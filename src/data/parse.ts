@@ -1,10 +1,15 @@
 import {
   ALIGNMENTS,
   PUSH_LEVELS,
+  ROAD_AGENT_NOTES,
   type Alignment,
   type Chemistry,
+  type Contract,
   type Promotion,
   type PushLevel,
+  type RoadAgentNote,
+  type Segment,
+  type Show,
   type Wrestler,
 } from '@/types/game';
 
@@ -110,6 +115,72 @@ export function parseChemistry(raw: unknown, path = 'chemistry'): Chemistry {
     type: oneOf(o, 'type', ['Opponent', 'TagTeam'] as const, path),
     modifier: num(o, 'modifier', path, -10, 10),
   };
+}
+
+const MAX_MONEY = Number.MAX_SAFE_INTEGER;
+
+function optionalNum(o: Obj, key: string, path: string, min: number, max: number): number | undefined {
+  return o[key] === undefined ? undefined : num(o, key, path, min, max);
+}
+
+function strList(v: unknown, path: string): string[] {
+  return arr(v, path).map((item, i) => {
+    if (typeof item !== 'string' || item.length === 0) fail(`${path}[${i}]`, 'expected non-empty string');
+    return item;
+  });
+}
+
+export function parseContract(raw: unknown, path = 'contract'): Contract {
+  const o = obj(raw, path);
+  return {
+    id: str(o, 'id', path),
+    wrestlerId: str(o, 'wrestlerId', path),
+    promotionId: str(o, 'promotionId', path),
+    type: oneOf(o, 'type', ['Exclusive', 'PayPerAppearance'] as const, path),
+    wagePerMonth: num(o, 'wagePerMonth', path, 0, MAX_MONEY),
+    expiresWeek: num(o, 'expiresWeek', path, 0, 100_000),
+  };
+}
+
+export function parseSegment(raw: unknown, path = 'segment'): Segment {
+  const o = obj(raw, path);
+  const winnerId = o.winnerId === undefined ? undefined : str(o, 'winnerId', path);
+  const roadAgentNotes = arr(o.roadAgentNotes, `${path}.roadAgentNotes`).map((n, i) => {
+    const match = ROAD_AGENT_NOTES.find((r): r is RoadAgentNote => r === n);
+    if (match === undefined) fail(`${path}.roadAgentNotes[${i}]`, 'unknown road agent note');
+    return match;
+  });
+  const segment: Segment = {
+    id: str(o, 'id', path),
+    type: oneOf(o, 'type', ['Match', 'Angle'] as const, path),
+    participantIds: strList(o.participantIds, `${path}.participantIds`),
+    // Durata poate fi NaN într-un card în lucru (input gol) — se salvează ca null în JSON.
+    durationMinutes: o.durationMinutes === null ? Number.NaN : num(o, 'durationMinutes', path, -1000, 1000),
+    roadAgentNotes,
+  };
+  if (winnerId !== undefined) segment.winnerId = winnerId;
+  const rating = optionalNum(o, 'rating', path, 0, 100);
+  if (rating !== undefined) segment.rating = rating;
+  if (o.notes !== undefined) segment.notes = arr(o.notes, `${path}.notes`).map(String);
+  return segment;
+}
+
+export function parseShow(raw: unknown, path = 'show'): Show {
+  const o = obj(raw, path);
+  const show: Show = {
+    id: str(o, 'id', path),
+    name: str(o, 'name', path),
+    week: num(o, 'week', path, 1, 100_000),
+    promotionId: str(o, 'promotionId', path),
+    segments: parseList(o.segments, parseSegment, `${path}.segments`),
+  };
+  const overallRating = optionalNum(o, 'overallRating', path, 0, 100);
+  if (overallRating !== undefined) show.overallRating = overallRating;
+  const revenue = optionalNum(o, 'revenue', path, -MAX_MONEY, MAX_MONEY);
+  if (revenue !== undefined) show.revenue = revenue;
+  const expenses = optionalNum(o, 'expenses', path, -MAX_MONEY, MAX_MONEY);
+  if (expenses !== undefined) show.expenses = expenses;
+  return show;
 }
 
 export function parseList<T>(raw: unknown, parseItem: (v: unknown, path: string) => T, name: string): T[] {

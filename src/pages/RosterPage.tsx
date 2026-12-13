@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
@@ -15,6 +15,8 @@ import {
   type SortDirection,
   type SortKey,
 } from '@/lib/roster';
+import { MATCH } from '@/engine/matchEngine';
+import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
 import { ALIGNMENTS, PUSH_LEVELS } from '@/types/game';
 
@@ -43,6 +45,7 @@ function defaultDirection(col: Column): SortDirection {
 
 export function RosterPage() {
   const wrestlers = useGameStore((s) => s.wrestlers);
+  const changes = useGameStore((s) => s.lastShowChanges);
   const navigate = useNavigate();
   const [filter, setFilter] = useState<RosterFilter>(DEFAULT_FILTER);
   const [sortKey, setSortKey] = useState<SortKey>('push');
@@ -71,7 +74,9 @@ export function RosterPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Roster</h1>
           <p className="text-sm text-muted-foreground">
-            {rows.length} of {wrestlers.length} wrestlers
+            {rows.length} of {wrestlers.length} wrestlers · small numbers show the change from the last show ·{' '}
+            <AlertTriangle className="inline size-3.5 text-red-400" /> fatigue above {MATCH.fatigueThreshold} hurts
+            match quality
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -156,6 +161,7 @@ export function RosterPage() {
           <TableBody>
             {rows.map((w) => {
               const style = primaryStyle(w);
+              const tired = w.fatigue > MATCH.fatigueThreshold;
               return (
                 <TableRow
                   key={w.id}
@@ -171,9 +177,19 @@ export function RosterPage() {
                   <TableCell>
                     {style.style} <span className="text-muted-foreground tabular-nums">({style.value})</span>
                   </TableCell>
-                  <TableCell><StatBar value={w.popularity} compact /></TableCell>
-                  <TableCell><StatBar value={w.momentum} compact /></TableCell>
-                  <TableCell><StatBar value={w.fatigue} inverted compact /></TableCell>
+                  <TableCell><StatBar value={w.popularity} delta={changes[w.id]?.popularity ?? 0} compact /></TableCell>
+                  <TableCell><StatBar value={w.momentum} delta={changes[w.id]?.momentum ?? 0} compact /></TableCell>
+                  <TableCell className={cn(tired && 'bg-red-500/10')}>
+                    <div className="flex items-center gap-1.5">
+                      <StatBar value={w.fatigue} delta={changes[w.id]?.fatigue ?? 0} inverted compact />
+                      {tired && (
+                        <AlertTriangle
+                          className="size-4 shrink-0 text-red-400"
+                          aria-label="Tired: performs worse in matches"
+                        />
+                      )}
+                    </div>
+                  </TableCell>
                   <TableCell><StatBar value={w.morale} compact /></TableCell>
                 </TableRow>
               );
