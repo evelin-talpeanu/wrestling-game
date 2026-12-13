@@ -43,8 +43,8 @@ describe('seed data', () => {
       expect(seedTitles.some((t) => t.promotionId === p.id)).toBe(true);
     }
     for (const t of seedTitles) {
-      if (t.holderId) {
-        expect(seedContracts.some((c) => c.wrestlerId === t.holderId && c.promotionId === t.promotionId)).toBe(true);
+      for (const id of t.holderIds) {
+        expect(seedContracts.some((c) => c.wrestlerId === id && c.promotionId === t.promotionId)).toBe(true);
       }
     }
   });

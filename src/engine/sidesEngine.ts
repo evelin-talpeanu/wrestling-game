@@ -169,9 +169,5 @@ export function validateSides(segment: Segment): string[] {
   if (segment.stipulation === 'SubmissionMatch' && finishOf(segment) !== 'Submission') {
     errors.push('A Submission Match ends by submission.');
   }
-  // Titlurile tag vin într-o fază viitoare: deocamdată fiecare latură trebuie să fie un singur wrestler.
-  if (segment.titleId !== undefined && sides.some((s) => s.length > 1)) {
-    errors.push('Titles can only be defended when every side is one wrestler.');
-  }
   return errors;
 }

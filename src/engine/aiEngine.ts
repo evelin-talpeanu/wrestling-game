@@ -20,7 +20,7 @@ import { injuryNews } from './injuryEngine';
 import { calculateWeeklyPayroll } from './progressionEngine';
 import { playShow } from './showPipeline';
 import { activeTagTeams, TAG_TEAM_SIZE } from './tagTeamEngine';
-import { vacateTitles } from './titleEngine';
+import { byTier, isVacant, vacateTitles } from './titleEngine';
 import { AI } from './balance';
 
 export { AI } from './balance';
@@ -70,6 +70,8 @@ export interface AiStorylines {
   secondaryTitle?: Title;
   /** Feud-ul activ al promoției, dacă are unul. */
   feud?: Feud;
+  /** Titlul tag al promoției (Faza 13): apărat când echipa campioană luptă în meciul tag. */
+  tagTitle?: Title;
   /** Echipele active ale promoției (ambii membri cu contract). */
   tagTeams?: readonly TagTeam[];
 }
@@ -97,7 +99,11 @@ export function bookAiCard(
   rng: Rng = Math.random,
   storylines: AiStorylines = {},
 ): Segment[] {
-  const { title, secondaryTitle, feud, tagTeams = [] } = storylines;
+  const { title, secondaryTitle, feud, tagTitle } = storylines;
+  // Echipa campioană (dacă există) e prima aleasă pentru meciul tag, ca titlul tag să fie apărat.
+  const tagTeams = (storylines.tagTeams ?? []).toSorted(
+    (a, b) => Number(isTeamOf(b, tagTitle)) - Number(isTeamOf(a, tagTitle)),
+  );
   const available = aiRosterOrder(roster.filter((w) => w.fatigue <= AI.maxFatigue));
   const byId = new Map(roster.map((w) => [w.id, w]));
   const used = new Set<string>();
@@ -125,7 +131,7 @@ export function bookAiCard(
     return [a, a ? pick(a) : undefined];
   };
   const holderOf = (titleId: string | undefined) =>
-    titleId === undefined ? undefined : [title, secondaryTitle].find((t) => t?.id === titleId)?.holderId;
+    titleId === undefined ? undefined : [title, secondaryTitle].find((t) => t?.id === titleId)?.holderIds[0];
 
   const match = (a: Wrestler | undefined, b: Wrestler | undefined, minutes: number, key: string, titleId?: string): Segment[] => {
     if (!a || !b) return [];
@@ -151,7 +157,8 @@ export function bookAiCard(
 
   // Main Event
   let main: Segment[];
-  const champion = title?.holderId !== undefined ? byId.get(title.holderId) : undefined;
+  const championId = title?.holderIds[0];
+  const champion = championId !== undefined ? byId.get(championId) : undefined;
   if (title && champion && isFree(champion)) {
     const rivalId = feud?.wrestlerIds.includes(champion.id)
       ? feud.wrestlerIds.find((id) => id !== champion.id)
@@ -161,7 +168,7 @@ export function bookAiCard(
     main = match(champion, challenger, AI.durations.mainEvent, 'main', title.id);
   } else {
     // Titlu vacant: primii 2 se bat pentru el. Campion obosit: Main Event fără titlu.
-    const vacant = title !== undefined && title.holderId === undefined;
+    const vacant = title !== undefined && isVacant(title);
     main = match(...pair(), AI.durations.mainEvent, 'main', vacant ? title.id : undefined);
   }
 
@@ -181,9 +188,10 @@ export function bookAiCard(
 
   // 2. Titlul secundar.
   if (secondaryTitle) {
-    const holder = secondaryTitle.holderId !== undefined ? byId.get(secondaryTitle.holderId) : undefined;
+    const holderId = secondaryTitle.holderIds[0];
+    const holder = holderId !== undefined ? byId.get(holderId) : undefined;
     if (holder && isFree(holder)) book(holder, nextMidcard(holder), secondaryTitle.id);
-    else if (secondaryTitle.holderId === undefined) book(...pair(nextMidcard), secondaryTitle.id);
+    else if (isVacant(secondaryTitle)) book(...pair(nextMidcard), secondaryTitle.id);
   }
 
   // 3. Meci tag.
@@ -214,6 +222,11 @@ export function bookAiCard(
         roadAgentNotes: ['CleanFinish'],
       };
       if (winnerId !== undefined) segment.winnerId = winnerId;
+      // Titlul tag: în joc dacă una dintre echipe e campioană, sau dacă titlul e vacant.
+      const sides = [teamA.map((w) => w.id), teamB.map((w) => w.id)];
+      if (tagTitle && (isVacant(tagTitle) || sides.some((s) => s.every((id) => tagTitle.holderIds.includes(id))))) {
+        segment.titleId = tagTitle.id;
+      }
       middle.push(segment);
     } else {
       teamA.forEach((w) => used.delete(w.id));
@@ -269,7 +282,7 @@ export function updateAiFeuds(
   if (next.some((f) => f.promotionId === promotionId && isActive(f))) return next;
 
   const ordered = aiRosterOrder(roster).filter((w) => !activeFeudOf(w.id, next));
-  const champion = ordered.find((w) => w.id === title?.holderId);
+  const champion = ordered.find((w) => title?.holderIds.includes(w.id));
   const lead = champion ?? ordered[0];
   if (!lead) return next;
   const others = ordered.filter((w) => w.id !== lead.id);
@@ -319,9 +332,18 @@ export interface AiWeekOutcome {
   tagTeams: TagTeam[];
 }
 
-/** Titlurile unei promoții, de la cel mai prestigios la cel mai puțin prestigios. */
+/** Titlurile individuale ale unei promoții, după nivel (World, Secondary, Midcard), apoi după prestigiu. */
 export function titlesOfPromotion(titles: readonly Title[], promotionId: string): Title[] {
-  return titles.filter((t) => t.promotionId === promotionId).toSorted((a, b) => b.prestige - a.prestige);
+  return titles.filter((t) => t.promotionId === promotionId && t.tier !== 'Tag').toSorted(byTier);
+}
+
+/** Titlul tag al unei promoții, dacă are unul. */
+export function tagTitleOf(titles: readonly Title[], promotionId: string): Title | undefined {
+  return titles.filter((t) => t.promotionId === promotionId && t.tier === 'Tag').toSorted(byTier)[0];
+}
+
+function isTeamOf(team: TagTeam, title: Title | undefined): boolean {
+  return title !== undefined && team.wrestlerIds.every((id) => title.holderIds.includes(id));
 }
 
 /**
@@ -330,8 +352,9 @@ export function titlesOfPromotion(titles: readonly Title[], promotionId: string)
  */
 export function relinquishSecondary(titles: readonly Title[], promotionId: string, week: number): Title[] {
   const [main, secondary] = titlesOfPromotion(titles, promotionId);
-  if (!main || !secondary || main.holderId === undefined || secondary.holderId !== main.holderId) return [...titles];
-  const [vacated] = vacateTitles([secondary], new Set([main.holderId]), week);
+  const holder = main?.holderIds[0];
+  if (!main || !secondary || holder === undefined || secondary.holderIds[0] !== holder) return [...titles];
+  const [vacated] = vacateTitles([secondary], new Set([holder]), week);
   return titles.map((t) => (t.id === secondary.id && vacated ? vacated : t));
 }
 
@@ -371,6 +394,8 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
     if (feud) storylines.feud = feud;
     const teams = activeTagTeams(tagTeams, contracts, promotion.id);
     if (teams.length > 0) storylines.tagTeams = teams;
+    const tagTitle = tagTitleOf(titles, promotion.id);
+    if (tagTitle) storylines.tagTitle = tagTitle;
     const segments = bookAiCard(roster, `${promotion.id}-w${week}`, rng, storylines);
 
     let paid: Promotion;

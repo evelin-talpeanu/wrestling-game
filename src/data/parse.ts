@@ -13,6 +13,7 @@ import {
   type Gimmick,
   type Personality,
   PERSONALITIES,
+  TITLE_TIERS,
   type Promotion,
   type Stable,
   type PushLevel,
@@ -231,7 +232,7 @@ export function parseShow(raw: unknown, path = 'show'): Show {
 function parseReign(raw: unknown, path: string): TitleReign {
   const o = obj(raw, path);
   const reign: TitleReign = {
-    wrestlerId: str(o, 'wrestlerId', path),
+    holderIds: idList(o.holderIds, `.holderIds`),
     wonWeek: num(o, 'wonWeek', path, 0, 100_000),
     defenses: num(o, 'defenses', path, 0, 100_000),
   };
@@ -246,14 +247,28 @@ export function parseTitle(raw: unknown, path = 'title'): Title {
     id: str(o, 'id', path),
     name: str(o, 'name', path),
     promotionId: str(o, 'promotionId', path),
+    tier: oneOf(o, 'tier', TITLE_TIERS, path),
     prestige: stat(o, 'prestige', path),
+    holderIds: idList(o.holderIds, `${path}.holderIds`),
     history: parseList(o.history, parseReign, `${path}.history`),
   };
-  if (o.holderId !== undefined) title.holderId = str(o, 'holderId', path);
+  const lastDefendedWeek = optionalNum(o, 'lastDefendedWeek', path, 0, 100_000);
+  if (lastDefendedWeek !== undefined) title.lastDefendedWeek = lastDefendedWeek;
   const current = title.history.at(-1);
-  const currentHolder = current && current.lostWeek === undefined ? current.wrestlerId : undefined;
-  if (currentHolder !== title.holderId) fail(path, 'holderId must match the open reign in history');
+  const currentHolders = current && current.lostWeek === undefined ? current.holderIds : [];
+  if (currentHolders.join() !== title.holderIds.join()) fail(path, 'holderIds must match the open reign in history');
+  const size = title.tier === 'Tag' ? 2 : 1;
+  if ([title.holderIds, ...title.history.map((r) => r.holderIds)].some((ids) => ids.length !== 0 && ids.length !== size)) {
+    fail(path, `a ${title.tier} title is held by ${size} wrestler${size === 1 ? '' : 's'}`);
+  }
   return title;
+}
+
+function idList(raw: unknown, path: string): string[] {
+  return arr(raw, path).map((id, i) => {
+    if (typeof id !== 'string') fail(`${path}[${i}]`, 'expected a wrestler id');
+    return id;
+  });
 }
 
 export function parseFeud(raw: unknown, path = 'feud'): Feud {

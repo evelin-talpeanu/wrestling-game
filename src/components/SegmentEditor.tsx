@@ -112,7 +112,7 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
     return (
       <span key={id} className="inline-flex items-center gap-2 rounded-full border bg-muted/40 py-1 pr-1 pl-3 text-sm">
         {nameOf(id)}
-        {titles.some((t) => t.holderId === id) && <Trophy className="size-3.5 text-amber-400" aria-label="Champion" />}
+        {titles.some((t) => t.holderIds.includes(id)) && <Trophy className="size-3.5 text-amber-400" aria-label="Champion" />}
         {w && <AlignmentBadge alignment={w.alignment} />}
         {w?.injury && <InjuryBadge injury={w.injury} />}
         {bookedElsewhere.has(id) && (
@@ -554,7 +554,7 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
               Blow-off <span className="text-xs text-muted-foreground">({feudStage(blowOffFeud)}: ends the storyline)</span>
             </label>
           )}
-          {isMatch && !teamMode && (
+          {isMatch && (
             <div className="space-y-1.5">
               <div className="text-sm font-medium">Title</div>
               <Select
@@ -570,11 +570,13 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} className="min-w-80">
                   <SelectItem value={NO_TITLE}>Non-title match</SelectItem>
-                  {titles.map((t) => (
+                  {titles
+                    .filter((t) => (t.tier === 'Tag') === teamMode)
+                    .map((t) => (
                     <SelectItem key={t.id} value={t.id}>
                       {t.name}
                       <span className="text-xs text-muted-foreground">
-                        {t.holderId ? nameOf(t.holderId) : 'Vacant'}
+                        {t.holderIds.length > 0 ? t.holderIds.map(nameOf).join(' & ') : 'Vacant'}
                       </span>
                     </SelectItem>
                   ))}

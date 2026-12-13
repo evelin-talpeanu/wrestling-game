@@ -1,12 +1,14 @@
 import { Trophy } from 'lucide-react';
+import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { StatBar } from '@/components/StatBar';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatCalendar } from '@/engine/calendar';
-import { reignLength, titleMatchModifier } from '@/engine/titleEngine';
+import { byTier, isVacant, reignLength, TIER_LABELS, TITLES_II, titleMatchModifier } from '@/engine/titleEngine';
 import { cn } from '@/lib/utils';
 import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
-import type { Title } from '@/types/game';
+import type { Title, TitleReign } from '@/types/game';
 
 function weeks(n: number): string {
   return `${n} week${n === 1 ? '' : 's'}`;
@@ -19,15 +21,18 @@ function wonLabel(week: number): string {
 export function TitlesPage() {
   const titles = useGameStore((s) => s.titles);
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
-  const ours = titles.filter((t) => t.promotionId === playerPromotionId).toSorted((a, b) => b.prestige - a.prestige);
+  const ours = titles.filter((t) => t.promotionId === playerPromotionId).toSorted(byTier);
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Titles</h1>
-        <p className="text-sm text-muted-foreground">
-          Put a title on the line from the Booker. The champion must be in the match; prestige adds (or takes away) up
-          to 5 rating points and moves with how good title matches are.
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          Put a title on the line from the Booker. Singles champions must be in the match; tag team titles need a
+          2-on-2 match with the champions together. Prestige adds (or takes away) up to 5 rating points. It moves with
+          how good title matches are, drifts toward the champions' popularity, drops when the belt changes hands within{' '}
+          {TITLES_II.quickChangeWeeks} weeks, and fades by {TITLES_II.inactivityPenalty} a week after{' '}
+          {TITLES_II.inactivityWeeks} weeks without a defense.
         </p>
       </div>
       <div className="space-y-4">
@@ -39,28 +44,50 @@ export function TitlesPage() {
   );
 }
 
-function TitleCard({ title }: { title: Title }) {
+function Holders({ ids }: { ids: readonly string[] }) {
   const wrestlers = useGameStore((s) => s.wrestlers);
-  const currentWeek = useGameStore(selectCurrentWeek);
-  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+  return (
+    <>
+      {ids.map((id, i) => (
+        <Fragment key={id}>
+          {i > 0 && ' & '}
+          <Link to={`/roster/${id}`} className="font-medium underline-offset-4 hover:underline">
+            {wrestlers.find((w) => w.id === id)?.name ?? id}
+          </Link>
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
-  const current = title.holderId ? title.history.at(-1) : undefined;
+/** Cel mai lung domn și cel mai des campion din istoria unui titlu. */
+function lineageRecords(history: readonly TitleReign[], currentWeek: number) {
+  const longest = history.toSorted((a, b) => reignLength(b, currentWeek) - reignLength(a, currentWeek))[0];
+  const counts = new Map<string, number>();
+  for (const r of history) counts.set(r.holderIds.join('|'), (counts.get(r.holderIds.join('|')) ?? 0) + 1);
+  const [mostKey, mostCount] = [...counts.entries()].toSorted((a, b) => b[1] - a[1])[0] ?? [];
+  return { longest, most: mostKey !== undefined && mostCount !== undefined && mostCount > 1 ? { ids: mostKey.split('|'), count: mostCount } : undefined };
+}
+
+function TitleCard({ title }: { title: Title }) {
+  const currentWeek = useGameStore(selectCurrentWeek);
+  const current = isVacant(title) ? undefined : title.history.at(-1);
   const modifier = Math.round(titleMatchModifier(title));
   const lineage = title.history.toReversed();
+  const records = lineageRecords(title.history, currentWeek);
 
   return (
     <Card>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-start gap-4">
-          <Trophy className={cn('mt-1 size-6 shrink-0', title.holderId ? 'text-amber-400' : 'text-muted-foreground')} />
+          <Trophy className={cn('mt-1 size-6 shrink-0', current ? 'text-amber-400' : 'text-muted-foreground')} />
           <div className="min-w-0 flex-1 space-y-1">
-            <h2 className="text-lg font-semibold">{title.name}</h2>
-            {title.holderId && current ? (
+            <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+              {title.name} <Badge variant="secondary">{TIER_LABELS[title.tier]}</Badge>
+            </h2>
+            {current ? (
               <p className="text-sm">
-                Champion:{' '}
-                <Link to={`/roster/${title.holderId}`} className="font-medium underline-offset-4 hover:underline">
-                  {nameOf(title.holderId)}
-                </Link>
+                Champion{title.holderIds.length > 1 ? 's' : ''}: <Holders ids={title.holderIds} />
                 <span className="text-muted-foreground">
                   {' '}
                   · {weeks(reignLength(current, currentWeek))} · {current.defenses} defense
@@ -69,6 +96,18 @@ function TitleCard({ title }: { title: Title }) {
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">Vacant: book a match for it to crown a champion.</p>
+            )}
+            {title.history.length > 1 && records.longest && (
+              <p className="text-xs text-muted-foreground">
+                {title.history.length} reigns · longest: <Holders ids={records.longest.holderIds} /> (
+                {weeks(reignLength(records.longest, currentWeek))})
+                {records.most && (
+                  <>
+                    {' '}
+                    · most reigns: <Holders ids={records.most.ids} /> ({records.most.count})
+                  </>
+                )}
+              </p>
             )}
           </div>
           <div className="w-56 space-y-1">
@@ -85,6 +124,7 @@ function TitleCard({ title }: { title: Title }) {
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr>
+                  <th className="py-1 pr-4 font-medium">#</th>
                   <th className="py-1 pr-4 font-medium">Champion</th>
                   <th className="py-1 pr-4 font-medium">Won</th>
                   <th className="py-1 pr-4 font-medium">Lost</th>
@@ -93,9 +133,12 @@ function TitleCard({ title }: { title: Title }) {
                 </tr>
               </thead>
               <tbody>
-                {lineage.map((reign) => (
-                  <tr key={`${reign.wrestlerId}-${reign.wonWeek}`} className="border-t">
-                    <td className="py-1.5 pr-4 font-medium">{nameOf(reign.wrestlerId)}</td>
+                {lineage.map((reign, i) => (
+                  <tr key={`${reign.holderIds.join('-')}-${reign.wonWeek}`} className="border-t">
+                    <td className="py-1.5 pr-4 tabular-nums text-muted-foreground">{lineage.length - i}</td>
+                    <td className="py-1.5 pr-4">
+                      <Holders ids={reign.holderIds} />
+                    </td>
                     <td className="py-1.5 pr-4 text-muted-foreground">{wonLabel(reign.wonWeek)}</td>
                     <td className="py-1.5 pr-4 text-muted-foreground">
                       {reign.lostWeek === undefined ? (

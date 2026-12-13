@@ -110,12 +110,12 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
   "promotions": [
     [
       "p-crimson-harbor",
-      289409,
+      289459,
       65,
     ],
     [
       "p-apex-spectacle",
-      1195089,
+      1195039,
       78,
     ],
     [
@@ -157,8 +157,8 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
     },
     {
       "expenses": 7915,
-      "rating": 87,
-      "revenue": 8950,
+      "rating": 88,
+      "revenue": 9000,
       "segments": [
         [
           "player-w12-angle",
@@ -178,7 +178,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "player-w12-main",
           "w-silas-crowe,w-dante-moreau",
           "w-silas-crowe",
-          98,
+          99,
           "t-chw-world",
         ],
       ],
@@ -236,7 +236,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "player-w26-main",
           "w-silas-crowe,w-rook-halvorsen",
           "w-silas-crowe",
-          83,
+          84,
           "t-chw-world",
         ],
       ],
@@ -453,7 +453,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "player-w75-angle",
           "w-silas-crowe",
           null,
-          94,
+          95,
           null,
         ],
         [
@@ -532,7 +532,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "player-w89-main",
           "w-silas-crowe,w-brutus-okafor",
           "w-silas-crowe",
-          81,
+          82,
           "t-chw-world",
         ],
       ],
@@ -662,7 +662,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "player-w117-main",
           "w-silas-crowe,w-marisol-vega",
           "w-silas-crowe",
-          93,
+          94,
           "t-chw-world",
         ],
       ],
@@ -768,169 +768,293 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "history": [
         {
           "defenses": 13,
+          "holderIds": [
+            "w-silas-crowe",
+          ],
           "wonWeek": 0,
-          "wrestlerId": "w-silas-crowe",
         },
       ],
-      "holderId": "w-silas-crowe",
+      "holderIds": [
+        "w-silas-crowe",
+      ],
       "id": "t-chw-world",
-      "prestige": 72,
+      "prestige": 80,
     },
     {
       "history": [
         {
           "defenses": 1,
+          "holderIds": [
+            "w-kenji-arakawa",
+          ],
           "wonWeek": 0,
-          "wrestlerId": "w-kenji-arakawa",
         },
       ],
-      "holderId": "w-kenji-arakawa",
+      "holderIds": [
+        "w-kenji-arakawa",
+      ],
       "id": "t-chw-harbor",
-      "prestige": 41,
+      "prestige": 24,
     },
     {
       "history": [],
-      "holderId": null,
+      "holderIds": [],
       "id": "t-chw-breakout",
       "prestige": 25,
     },
     {
       "history": [
         {
+          "defenses": 2,
+          "holderIds": [
+            "w-lazlo-grimm",
+            "w-hank-dorsey",
+          ],
+          "lostWeek": 6,
+          "wonWeek": 0,
+        },
+      ],
+      "holderIds": [],
+      "id": "t-chw-tag",
+      "prestige": 36,
+    },
+    {
+      "history": [
+        {
           "defenses": 7,
+          "holderIds": [
+            "w-titan-cross",
+          ],
           "lostWeek": 2,
           "wonWeek": 0,
-          "wrestlerId": "w-titan-cross",
         },
         {
           "defenses": 0,
+          "holderIds": [
+            "w-valentina-reyes",
+          ],
           "lostWeek": 3,
           "wonWeek": 2,
-          "wrestlerId": "w-valentina-reyes",
         },
         {
           "defenses": 0,
+          "holderIds": [
+            "w-titan-cross",
+          ],
           "lostWeek": 5,
           "wonWeek": 3,
-          "wrestlerId": "w-titan-cross",
         },
         {
           "defenses": 1,
+          "holderIds": [
+            "w-valentina-reyes",
+          ],
           "lostWeek": 9,
           "wonWeek": 5,
-          "wrestlerId": "w-valentina-reyes",
         },
         {
           "defenses": 0,
+          "holderIds": [
+            "w-titan-cross",
+          ],
           "lostWeek": 11,
           "wonWeek": 9,
-          "wrestlerId": "w-titan-cross",
         },
         {
           "defenses": 3,
+          "holderIds": [
+            "w-dex-monroe",
+          ],
           "wonWeek": 11,
-          "wrestlerId": "w-dex-monroe",
         },
       ],
-      "holderId": "w-dex-monroe",
+      "holderIds": [
+        "w-dex-monroe",
+      ],
       "id": "t-ase-universal",
-      "prestige": 87,
+      "prestige": 86,
     },
     {
       "history": [
         {
           "defenses": 2,
+          "holderIds": [
+            "w-ansel-krieger",
+          ],
           "lostWeek": 1,
           "wonWeek": 0,
-          "wrestlerId": "w-ansel-krieger",
         },
         {
           "defenses": 3,
+          "holderIds": [
+            "w-mara-quinlan",
+          ],
           "lostWeek": 7,
           "wonWeek": 1,
-          "wrestlerId": "w-mara-quinlan",
         },
         {
           "defenses": 1,
+          "holderIds": [
+            "w-ansel-krieger",
+          ],
           "lostWeek": 11,
           "wonWeek": 7,
-          "wrestlerId": "w-ansel-krieger",
         },
         {
           "defenses": 1,
+          "holderIds": [
+            "w-ren-takeda",
+          ],
           "lostWeek": 16,
           "wonWeek": 11,
-          "wrestlerId": "w-ren-takeda",
         },
         {
           "defenses": 2,
+          "holderIds": [
+            "w-ansel-krieger",
+          ],
           "wonWeek": 16,
-          "wrestlerId": "w-ansel-krieger",
         },
       ],
-      "holderId": "w-ansel-krieger",
+      "holderIds": [
+        "w-ansel-krieger",
+      ],
       "id": "t-up-championship",
-      "prestige": 63,
+      "prestige": 67,
     },
     {
       "history": [
         {
           "defenses": 3,
+          "holderIds": [
+            "w-dex-monroe",
+          ],
           "lostWeek": 1,
           "wonWeek": 0,
-          "wrestlerId": "w-dex-monroe",
         },
         {
           "defenses": 2,
+          "holderIds": [
+            "w-kai-sterling",
+          ],
           "lostWeek": 15,
           "wonWeek": 1,
-          "wrestlerId": "w-kai-sterling",
         },
         {
           "defenses": 1,
+          "holderIds": [
+            "w-sasha-blaze",
+          ],
           "lostWeek": 19,
           "wonWeek": 15,
-          "wrestlerId": "w-sasha-blaze",
         },
         {
           "defenses": 0,
+          "holderIds": [
+            "w-roman-vasquez",
+          ],
           "wonWeek": 19,
-          "wrestlerId": "w-roman-vasquez",
         },
       ],
-      "holderId": "w-roman-vasquez",
+      "holderIds": [
+        "w-roman-vasquez",
+      ],
       "id": "t-ase-crown",
-      "prestige": 63,
+      "prestige": 58,
     },
     {
       "history": [
         {
           "defenses": 1,
+          "holderIds": [
+            "w-ren-takeda",
+          ],
           "lostWeek": 1,
           "wonWeek": 0,
-          "wrestlerId": "w-ren-takeda",
         },
         {
           "defenses": 0,
+          "holderIds": [
+            "w-hollis-grey",
+          ],
           "lostWeek": 2,
           "wonWeek": 1,
-          "wrestlerId": "w-hollis-grey",
         },
         {
           "defenses": 4,
+          "holderIds": [
+            "w-ren-takeda",
+          ],
           "lostWeek": 11,
           "wonWeek": 2,
-          "wrestlerId": "w-ren-takeda",
         },
         {
           "defenses": 0,
+          "holderIds": [
+            "w-hollis-grey",
+          ],
           "wonWeek": 13,
-          "wrestlerId": "w-hollis-grey",
         },
       ],
-      "holderId": "w-hollis-grey",
+      "holderIds": [
+        "w-hollis-grey",
+      ],
       "id": "t-up-tide",
-      "prestige": 47,
+      "prestige": 45,
+    },
+    {
+      "history": [
+        {
+          "defenses": 4,
+          "holderIds": [
+            "w-big-otto",
+            "w-rex-harlan",
+          ],
+          "lostWeek": 6,
+          "wonWeek": 0,
+        },
+        {
+          "defenses": 0,
+          "holderIds": [
+            "w-sasha-blaze",
+            "w-juno-hartley",
+          ],
+          "wonWeek": 6,
+        },
+      ],
+      "holderIds": [
+        "w-sasha-blaze",
+        "w-juno-hartley",
+      ],
+      "id": "t-ase-tag",
+      "prestige": 42,
+    },
+    {
+      "history": [
+        {
+          "defenses": 3,
+          "holderIds": [
+            "w-jonah-pike",
+            "w-colt-maddox",
+          ],
+          "lostWeek": 18,
+          "wonWeek": 0,
+        },
+        {
+          "defenses": 1,
+          "holderIds": [
+            "w-mara-quinlan",
+            "w-ren-takeda",
+          ],
+          "wonWeek": 18,
+        },
+      ],
+      "holderIds": [
+        "w-mara-quinlan",
+        "w-ren-takeda",
+      ],
+      "id": "t-up-tag",
+      "prestige": 36,
     },
   ],
   "worldNews": [
@@ -1405,7 +1529,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "w-big-otto,w-rex-harlan,w-roman-vasquez,w-sasha-blaze",
           "w-big-otto",
           70,
-          null,
+          "t-ase-tag",
         ],
         [
           "p-apex-spectacle-w4-main",
@@ -1463,7 +1587,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "w-big-otto,w-rex-harlan,w-roman-vasquez,w-sasha-blaze",
           "w-big-otto",
           75,
-          null,
+          "t-ase-tag",
         ],
         [
           "p-apex-spectacle-w5-main",
@@ -1528,7 +1652,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "w-big-otto,w-rex-harlan,w-sasha-blaze,w-juno-hartley",
           "w-sasha-blaze",
           69,
-          null,
+          "t-ase-tag",
         ],
         [
           "p-apex-spectacle-w6-main",
@@ -1839,8 +1963,8 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "p-undertow-pro-w11-comain",
           "w-jonah-pike,w-colt-maddox,w-mara-quinlan,w-hollis-grey",
           "w-jonah-pike",
-          76,
-          null,
+          74,
+          "t-up-tag",
         ],
         [
           "p-undertow-pro-w11-main",
@@ -1962,7 +2086,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "p-undertow-pro-w13-comain",
           "w-hollis-grey,w-ines-varga",
           "w-hollis-grey",
-          73,
+          74,
           "t-up-tide",
         ],
         [
@@ -2129,8 +2253,8 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "p-undertow-pro-w16-comain",
           "w-jonah-pike,w-colt-maddox,w-mara-quinlan,w-silvio-brandt",
           "w-jonah-pike",
-          77,
-          null,
+          75,
+          "t-up-tag",
         ],
         [
           "p-undertow-pro-w16-main",
@@ -2144,8 +2268,8 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
     {
       "expenses": 12184,
       "id": "p-apex-spectacle-w17",
-      "rating": 80,
-      "revenue": 11700,
+      "rating": 79,
+      "revenue": 11650,
       "segments": [
         [
           "p-apex-spectacle-w17-undercard",
@@ -2165,7 +2289,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "p-apex-spectacle-w17-comain",
           "w-sasha-blaze,w-kai-sterling",
           "w-sasha-blaze",
-          71,
+          70,
           "t-ase-crown",
         ],
         [
@@ -2245,8 +2369,8 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "p-undertow-pro-w18-comain",
           "w-jonah-pike,w-colt-maddox,w-mara-quinlan,w-ren-takeda",
           "w-mara-quinlan",
-          77,
-          null,
+          75,
+          "t-up-tag",
         ],
         [
           "p-undertow-pro-w18-main",
@@ -2361,8 +2485,8 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "p-undertow-pro-w20-comain",
           "w-jonah-pike,w-colt-maddox,w-mara-quinlan,w-ren-takeda",
           "w-mara-quinlan",
-          76,
-          null,
+          74,
+          "t-up-tag",
         ],
         [
           "p-undertow-pro-w20-main",

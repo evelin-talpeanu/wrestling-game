@@ -288,10 +288,10 @@ describe('runAiWeek', () => {
 });
 
 function title(id: string, promotionId: string, holderId?: string, prestige = 60): Title {
-  const t: Title = { id, name: id.toUpperCase(), promotionId, prestige, history: [] };
+  const t: Title = { id, name: id.toUpperCase(), promotionId, prestige, tier: 'World', holderIds: [], history: [] };
   if (holderId !== undefined) {
-    t.holderId = holderId;
-    t.history = [{ wrestlerId: holderId, wonWeek: 0, defenses: 0 }];
+    t.holderIds = [holderId];
+    t.history = [{ holderIds: [holderId], wonWeek: 0, defenses: 0 }];
   }
   return t;
 }
@@ -480,13 +480,13 @@ describe('tag teams on AI cards', () => {
 
 describe('relinquishSecondary', () => {
   it('a wrestler who holds both titles gives up the secondary one', () => {
-    const main = { ...title('t', 'ai', 'me1', 70), history: [{ wrestlerId: 'me1', wonWeek: 6, defenses: 0 }] };
-    const crown = { ...title('s', 'ai', 'me1', 40), history: [{ wrestlerId: 'me1', wonWeek: 2, defenses: 3 }] };
+    const main = { ...title('t', 'ai', 'me1', 70), history: [{ holderIds: ['me1'], wonWeek: 6, defenses: 0 }] };
+    const crown = { ...title('s', 'ai', 'me1', 40), history: [{ holderIds: ['me1'], wonWeek: 2, defenses: 3 }] };
     const other = title('o', 'other', 'x');
     const out = relinquishSecondary([main, crown, other], 'ai', 6);
     expect(out[0]).toBe(main);
-    expect(out[1]?.holderId).toBeUndefined();
-    expect(out[1]?.history).toEqual([{ wrestlerId: 'me1', wonWeek: 2, defenses: 3, lostWeek: 6 }]);
+    expect(out[1]?.holderIds).toEqual([]);
+    expect(out[1]?.history).toEqual([{ holderIds: ['me1'], wonWeek: 2, defenses: 3, lostWeek: 6 }]);
     expect(out[2]).toBe(other);
   });
 
@@ -548,7 +548,7 @@ describe('runAiWeek with titles and feuds', () => {
     // noVariance (0.5): campionul me1 are 130 × 2 = 260 din 400 → își păstrează titlul.
     expect(mainEvent?.winnerId).toBe('me1');
     const t = out.titles.find((x) => x.id === 't');
-    expect(t?.holderId).toBe('me1');
+    expect(t?.holderIds).toEqual(['me1']);
     expect(t?.history.at(-1)?.defenses).toBe(1);
   });
 
@@ -556,7 +556,7 @@ describe('runAiWeek with titles and feuds', () => {
     const undercard = show?.segments.find((s) => s.id.endsWith('-undercard'));
     expect(undercard).toMatchObject({ titleId: 's', participantIds: ['mc1', 'mc3'], winnerId: 'mc1' });
     expect(out.titles.find((x) => x.id === 's')?.history.at(-1)?.defenses).toBe(1);
-    expect(out.titles.find((t) => t.id === 'pt')?.holderId).toBe('p1');
+    expect(out.titles.find((t) => t.id === 'pt')?.holderIds).toEqual(['p1']);
   });
 
   it('builds heat for the AI feud and does not touch the player feud', () => {

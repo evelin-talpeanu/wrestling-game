@@ -193,6 +193,23 @@ describe('save game', () => {
     expect(v14?.wrestlers).toEqual([{ id: 'a', gimmick: { name: 'Original', rating: 50, sinceWeek: 0 } }]);
   });
 
+  it('a v14 save gets holderIds, tiers and the seed tag titles', () => {
+    const data = sampleData();
+    const old = data.titles
+      .filter((t) => t.tier !== 'Tag')
+      .map(({ tier: _tier, holderIds, history, ...t }) => ({
+        ...t,
+        ...(holderIds[0] ? { holderId: holderIds[0] } : {}),
+        history: history.map(({ holderIds: ids, ...r }) => ({ ...r, wrestlerId: ids[0] })),
+      }));
+    const loaded = parseSaveGame(JSON.stringify({ version: 14, savedAt: '2026-12-14T00:00:00.000Z', data: { ...data, titles: old } }));
+    const world = loaded.titles.find((t) => t.id === 't-chw-world');
+    expect(world).toMatchObject({ tier: 'World', holderIds: ['w-silas-crowe'] });
+    expect(world?.history[0]?.holderIds).toEqual(['w-silas-crowe']);
+    expect(loaded.titles.find((t) => t.id === 't-chw-harbor')?.tier).toBe('Secondary');
+    expect(loaded.titles.find((t) => t.id === 't-chw-tag')).toMatchObject({ tier: 'Tag', holderIds: ['w-lazlo-grimm', 'w-hank-dorsey'] });
+  });
+
   it('keeps the RNG state; a v10 save gets a valid random one; a bad state is rejected', () => {
     expect(parseSaveGame(serializeGame(sampleData())).rngState).toBe(2026);
     const { rngState: _gone, ...old } = sampleData();
@@ -245,8 +262,8 @@ describe('save game', () => {
     apex.prestige = 90; // schimbat în joc: nu trebuie suprascris
     const old = { ...data, titles: data.titles.filter((t) => t.id !== 't-ase-crown' && t.id !== 't-up-tide') };
     const loaded = parseSaveGame(JSON.stringify({ version: 8, savedAt: '2026-12-10T00:00:00.000Z', data: old }));
-    expect(loaded.titles.find((t) => t.id === 't-ase-crown')?.holderId).toBe('w-dex-monroe');
-    expect(loaded.titles.find((t) => t.id === 't-up-tide')?.holderId).toBe('w-ren-takeda');
+    expect(loaded.titles.find((t) => t.id === 't-ase-crown')?.holderIds).toEqual(['w-dex-monroe']);
+    expect(loaded.titles.find((t) => t.id === 't-up-tide')?.holderIds).toEqual(['w-ren-takeda']);
     expect(loaded.titles.find((t) => t.id === 't-ase-universal')?.prestige).toBe(90);
     expect(loaded.titles).toHaveLength(seedTitles.length);
   });
@@ -262,9 +279,9 @@ describe('save game', () => {
     const loaded = parseSaveGame(JSON.stringify({ version: 7, savedAt: '2026-12-10T00:00:00.000Z', data: old }));
     expect(loaded.titles.map((t) => t.id).toSorted()).toEqual(seedTitles.map((t) => t.id).toSorted());
     const apex = loaded.titles.find((t) => t.id === 't-ase-universal');
-    expect(apex?.holderId).toBeUndefined();
+    expect(apex?.holderIds).toEqual([]);
     expect(apex?.history).toEqual([]);
-    expect(loaded.titles.find((t) => t.id === 't-up-championship')?.holderId).toBe('w-ansel-krieger');
+    expect(loaded.titles.find((t) => t.id === 't-up-championship')?.holderIds).toEqual(['w-ansel-krieger']);
   });
 
   it('gives a v6 save (no AI news) an empty news list, and rejects a bad news entry', () => {
@@ -322,10 +339,10 @@ describe('save game', () => {
       t.id === 't-chw-world'
         ? {
             ...t,
-            holderId: 'w-dante-moreau',
+            holderIds: ['w-dante-moreau'],
             history: [
-              { wrestlerId: 'w-silas-crowe', wonWeek: 0, lostWeek: 6, defenses: 3 },
-              { wrestlerId: 'w-dante-moreau', wonWeek: 6, defenses: 0 },
+              { holderIds: ['w-silas-crowe'], wonWeek: 0, lostWeek: 6, defenses: 3 },
+              { holderIds: ['w-dante-moreau'], wonWeek: 6, defenses: 0 },
             ],
           }
         : t,

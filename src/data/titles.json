@@ -3,55 +3,90 @@
     "id": "t-chw-world",
     "name": "CHW World Championship",
     "promotionId": "p-crimson-harbor",
+    "tier": "World",
     "prestige": 62,
-    "holderId": "w-silas-crowe",
-    "history": [{ "wrestlerId": "w-silas-crowe", "wonWeek": 0, "defenses": 3 }]
+    "holderIds": ["w-silas-crowe"],
+    "history": [{ "holderIds": ["w-silas-crowe"], "wonWeek": 0, "defenses": 3 }]
   },
   {
     "id": "t-chw-harbor",
     "name": "CHW Harbor Championship",
     "promotionId": "p-crimson-harbor",
+    "tier": "Secondary",
     "prestige": 41,
-    "holderId": "w-kenji-arakawa",
-    "history": [{ "wrestlerId": "w-kenji-arakawa", "wonWeek": 0, "defenses": 1 }]
+    "holderIds": ["w-kenji-arakawa"],
+    "history": [{ "holderIds": ["w-kenji-arakawa"], "wonWeek": 0, "defenses": 1 }]
   },
   {
     "id": "t-chw-breakout",
     "name": "CHW Breakout Championship",
     "promotionId": "p-crimson-harbor",
+    "tier": "Midcard",
     "prestige": 25,
+    "holderIds": [],
     "history": []
+  },
+  {
+    "id": "t-chw-tag",
+    "name": "CHW Tag Team Championship",
+    "promotionId": "p-crimson-harbor",
+    "tier": "Tag",
+    "prestige": 38,
+    "holderIds": ["w-lazlo-grimm", "w-hank-dorsey"],
+    "history": [{ "holderIds": ["w-lazlo-grimm", "w-hank-dorsey"], "wonWeek": 0, "defenses": 2 }]
   },
   {
     "id": "t-ase-universal",
     "name": "Apex Universal Championship",
     "promotionId": "p-apex-spectacle",
+    "tier": "World",
     "prestige": 78,
-    "holderId": "w-titan-cross",
-    "history": [{ "wrestlerId": "w-titan-cross", "wonWeek": 0, "defenses": 6 }]
+    "holderIds": ["w-titan-cross"],
+    "history": [{ "holderIds": ["w-titan-cross"], "wonWeek": 0, "defenses": 6 }]
   },
   {
     "id": "t-up-championship",
     "name": "Undertow Pro Championship",
     "promotionId": "p-undertow-pro",
+    "tier": "World",
     "prestige": 52,
-    "holderId": "w-ansel-krieger",
-    "history": [{ "wrestlerId": "w-ansel-krieger", "wonWeek": 0, "defenses": 2 }]
+    "holderIds": ["w-ansel-krieger"],
+    "history": [{ "holderIds": ["w-ansel-krieger"], "wonWeek": 0, "defenses": 2 }]
   },
   {
     "id": "t-ase-crown",
     "name": "Apex Crown Championship",
     "promotionId": "p-apex-spectacle",
+    "tier": "Secondary",
     "prestige": 58,
-    "holderId": "w-dex-monroe",
-    "history": [{ "wrestlerId": "w-dex-monroe", "wonWeek": 0, "defenses": 3 }]
+    "holderIds": ["w-dex-monroe"],
+    "history": [{ "holderIds": ["w-dex-monroe"], "wonWeek": 0, "defenses": 3 }]
   },
   {
     "id": "t-up-tide",
     "name": "Undertow Tide Championship",
     "promotionId": "p-undertow-pro",
+    "tier": "Secondary",
     "prestige": 40,
-    "holderId": "w-ren-takeda",
-    "history": [{ "wrestlerId": "w-ren-takeda", "wonWeek": 0, "defenses": 1 }]
+    "holderIds": ["w-ren-takeda"],
+    "history": [{ "holderIds": ["w-ren-takeda"], "wonWeek": 0, "defenses": 1 }]
+  },
+  {
+    "id": "t-ase-tag",
+    "name": "Apex Tag Team Championship",
+    "promotionId": "p-apex-spectacle",
+    "tier": "Tag",
+    "prestige": 50,
+    "holderIds": ["w-big-otto", "w-rex-harlan"],
+    "history": [{ "holderIds": ["w-big-otto", "w-rex-harlan"], "wonWeek": 0, "defenses": 2 }]
+  },
+  {
+    "id": "t-up-tag",
+    "name": "Undertow Tag Team Championship",
+    "promotionId": "p-undertow-pro",
+    "tier": "Tag",
+    "prestige": 36,
+    "holderIds": ["w-jonah-pike", "w-colt-maddox"],
+    "history": [{ "holderIds": ["w-jonah-pike", "w-colt-maddox"], "wonWeek": 0, "defenses": 1 }]
   }
 ]

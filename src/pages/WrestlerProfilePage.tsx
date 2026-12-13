@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCalendar } from '@/engine/calendar';
 import { activeFeudOf } from '@/engine/feudEngine';
 import { weeklyWage } from '@/engine/progressionEngine';
-import { titlesHeldBy } from '@/engine/titleEngine';
+import { titlesHeldBy, titleStats } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import { chemistryFor, primaryStyle } from '@/lib/roster';
 import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
@@ -28,6 +28,7 @@ export function WrestlerProfilePage() {
   const chemistry = useGameStore((s) => s.chemistry);
   const titles = useGameStore((s) => s.titles);
   const feuds = useGameStore((s) => s.feuds);
+  const currentWeek = useGameStore(selectCurrentWeek);
   const wrestler = wrestlers.find((w) => w.id === wrestlerId);
   const change = useGameStore((s) => (wrestlerId ? s.lastShowChanges[wrestlerId] : undefined));
   const contract = useGameStore((s) => s.contracts.find((c) => c.wrestlerId === wrestlerId));
@@ -55,6 +56,7 @@ export function WrestlerProfilePage() {
   const relations = chemistryFor(wrestler.id, chemistry);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
   const held = titlesHeldBy(wrestler.id, titles);
+  const stats = titleStats(wrestler.id, titles, currentWeek);
   const feud = activeFeudOf(wrestler.id, feuds);
   const rivalId = feud?.wrestlerIds.find((id) => id !== wrestler.id);
 
@@ -91,6 +93,14 @@ export function WrestlerProfilePage() {
             </Link>
           ))}
         </div>
+      )}
+
+      {stats.reigns > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Title history: {stats.reigns} reign{stats.reigns === 1 ? '' : 's'} · {stats.weeks} week
+          {stats.weeks === 1 ? '' : 's'} as champion · {stats.defenses} defense{stats.defenses === 1 ? '' : 's'} · longest
+          reign {stats.longestWeeks} week{stats.longestWeeks === 1 ? '' : 's'}
+        </p>
       )}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

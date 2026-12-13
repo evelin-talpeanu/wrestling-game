@@ -80,9 +80,8 @@ describe('validateSides', () => {
       'Sides and participants are out of sync.',
     );
     expect(validateSides(match([['a', 'b']], 'a'))).toContain('A match needs at least 2 sides.');
-    expect(validateSides(match([['a', 'b'], ['c', 'd']], 'a', { titleId: 't' }))).toContain(
-      'Titles can only be defended when every side is one wrestler.',
-    );
+    // Titlurile cu echipe le validează titleEngine (Faza 13), după nivelul titlului.
+    expect(validateSides(match([['a', 'b'], ['c', 'd']], 'a', { titleId: 't' }))).toEqual([]);
   });
 
   it('DQ and count-out need exactly 2 sides; angles have no sides or finish', () => {
@@ -138,8 +137,9 @@ describe('titles and finishes', () => {
     name: 'Belt',
     promotionId: 'p',
     prestige: 50,
-    ...(holderId ? { holderId } : {}),
-    history: holderId ? [{ wrestlerId: holderId, wonWeek: 0, defenses: 0 }] : [],
+    tier: 'World',
+    holderIds: holderId ? [holderId] : [],
+    history: holderId ? [{ holderIds: [holderId], wonWeek: 0, defenses: 0 }] : [],
   });
   const show = (segment: Segment): Show => ({ id: 's', name: 'S', week: 4, promotionId: 'p', segments: [segment] });
   const wrestlers = ['a', 'b', 'c'].map((id) => makeWrestler(id));
@@ -147,22 +147,22 @@ describe('titles and finishes', () => {
   it('the champion keeps the title when losing by DQ or count-out (counts as a defense)', () => {
     for (const finish of ['DQ', 'CountOut'] as const) {
       const out = processTitleMatches(show(match([['a'], ['b']], 'b', { titleId: 't', finish, rating: 55 })), [title('a')], wrestlers);
-      expect(out.titles[0]?.holderId).toBe('a');
-      expect(out.titles[0]?.history).toEqual([{ wrestlerId: 'a', wonWeek: 0, defenses: 1 }]);
+      expect(out.titles[0]?.holderIds).toEqual(['a']);
+      expect(out.titles[0]?.history).toEqual([{ holderIds: ['a'], wonWeek: 0, defenses: 1 }]);
       expect(out.show.segments[0]?.notes?.[0]).toMatch(/A lost by .* but retained the Belt\./);
     }
   });
 
   it('a submission win changes the champion; a vacant title is not won by DQ', () => {
     const sub = processTitleMatches(show(match([['a'], ['b']], 'b', { titleId: 't', finish: 'Submission', rating: 55 })), [title('a')], wrestlers);
-    expect(sub.titles[0]?.holderId).toBe('b');
+    expect(sub.titles[0]?.holderIds).toEqual(['b']);
     const vacant = processTitleMatches(show(match([['a'], ['b']], 'b', { titleId: 't', finish: 'DQ', rating: 55 })), [title()], wrestlers);
-    expect(vacant.titles[0]?.holderId).toBeUndefined();
+    expect(vacant.titles[0]?.holderIds).toEqual([]);
     expect(vacant.show.segments[0]?.notes).toEqual(['The Belt remains vacant.']);
   });
 
   it('a triple threat title match changes hands normally', () => {
     const out = processTitleMatches(show(match([['a'], ['b'], ['c']], 'c', { titleId: 't', rating: 60 })), [title('a')], wrestlers);
-    expect(out.titles[0]?.holderId).toBe('c');
+    expect(out.titles[0]?.holderIds).toEqual(['c']);
   });
 });

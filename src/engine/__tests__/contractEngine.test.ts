@@ -149,11 +149,11 @@ describe('signing and expiry', () => {
 describe('when a wrestler leaves', () => {
   it('their titles become vacant and their reign ends', () => {
     const titles: Title[] = [
-      { id: 't', name: 'T', promotionId: 'p', prestige: 50, holderId: 'a', history: [{ wrestlerId: 'a', wonWeek: 1, defenses: 2 }] },
-      { id: 'u', name: 'U', promotionId: 'p', prestige: 50, holderId: 'b', history: [{ wrestlerId: 'b', wonWeek: 1, defenses: 0 }] },
+      { id: 't', name: 'T', promotionId: 'p', prestige: 50, tier: 'World', holderIds: ['a'], history: [{ holderIds: ['a'], wonWeek: 1, defenses: 2 }] },
+      { id: 'u', name: 'U', promotionId: 'p', prestige: 50, tier: 'World', holderIds: ['b'], history: [{ holderIds: ['b'], wonWeek: 1, defenses: 0 }] },
     ];
     const out = vacateTitles(titles, new Set(['a']), 6);
-    expect(out[0]).toEqual({ id: 't', name: 'T', promotionId: 'p', prestige: 50, history: [{ wrestlerId: 'a', wonWeek: 1, defenses: 2, lostWeek: 6 }] });
+    expect(out[0]).toEqual({ id: 't', name: 'T', promotionId: 'p', prestige: 50, tier: 'World', holderIds: [], history: [{ holderIds: ['a'], wonWeek: 1, defenses: 2, lostWeek: 6 }] });
     expect(out[1]).toBe(titles[1]);
   });
 

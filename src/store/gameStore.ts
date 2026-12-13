@@ -36,7 +36,7 @@ import { injuryNews, returnNews } from '@/engine/injuryEngine';
 import { advanceDay as advanceDayEngine } from '@/engine/progressionEngine';
 import { randomSeed, seededRng } from '@/engine/rng';
 import { playShow } from '@/engine/showPipeline';
-import { vacateTitles } from '@/engine/titleEngine';
+import { titleInactivity, vacateTitles } from '@/engine/titleEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
 import type { Feud, Segment, Show, Title } from '@/types/game';
 import type { GameData } from '@/types/save';
@@ -308,10 +308,13 @@ export const useGameStore = create<GameState>()(
               if (next.turnId !== undefined && (next.angleType !== 'Turn' || !next.participantIds.includes(next.turnId))) {
                 next.turnId = undefined;
               }
-              // Participanții sunt mereu laturile concatenate; cu echipe, titlurile nu se pun în joc (încă).
+              // Participanții sunt mereu laturile concatenate; titlul rămâne doar dacă se potrivește formatului
+              // (titlu tag ↔ meci cu echipe, titlu individual ↔ fiecare latură un wrestler).
               if (next.sides) {
                 next.participantIds = next.sides.flat();
-                if (next.sides.some((side) => side.length > 1)) next.titleId = undefined;
+                const teams = next.sides.some((side) => side.length > 1);
+                const title = get().titles.find((t) => t.id === next.titleId);
+                if (title && (title.tier === 'Tag') !== teams) next.titleId = undefined;
               }
               // Câștigătorul trebuie să rămână printre participanți.
               if (next.winnerId !== undefined && !next.participantIds.includes(next.winnerId)) {
@@ -449,7 +452,9 @@ export const useGameStore = create<GameState>()(
           );
           // Oricine pleacă (de la jucător sau de la AI) își lasă titlurile vacante și își încheie feud-urile.
           const anyLeftIds = new Set(expired.map((c) => c.wrestlerId));
-          const titles = vacateTitles(ai?.titles ?? s.titles, anyLeftIds, finishedWeek);
+          // Titlurile care n-au mai fost puse în joc de 4 săptămâni pierd prestigiu (doar la promoțiile cu show).
+          const showed = new Set([...(weekShow ? [weekShow] : []), ...(ai?.shows ?? [])].map((x) => x.promotionId));
+          const titles = titleInactivity(vacateTitles(ai?.titles ?? s.titles, anyLeftIds, finishedWeek), showed, finishedWeek);
           const feuds = endFeudsOf(
             weeklyFeudDecay(ai?.feuds ?? s.feuds, selectWeekShow(s), finishedWeek, promotion.id),
             anyLeftIds,

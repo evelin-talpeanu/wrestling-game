@@ -37,7 +37,7 @@ function summary(s: GameData) {
     contracts: s.contracts
       .map((c) => `${c.wrestlerId}|${c.promotionId}|${c.type}|${c.wagePerMonth}|${c.expiresWeek}`)
       .toSorted(),
-    titles: s.titles.map((t) => ({ id: t.id, holderId: t.holderId ?? null, prestige: t.prestige, history: t.history })),
+    titles: s.titles.map((t) => ({ id: t.id, holderIds: t.holderIds, prestige: t.prestige, history: t.history })),
     feuds: s.feuds.map((f) => ({ ...f, id: f.promotionId === s.playerPromotionId ? 'player' : f.id })),
     showHistory: s.showHistory.map((sh) => ({
       week: sh.week,

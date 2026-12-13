@@ -321,3 +321,11 @@ export const MORALE = {
   backstagePerLeader: 5,
   backstagePerTroublemaker: -5,
 } as const;
+/** Titluri II (Faza 13): prestigiul se mișcă după campion, domnii și activitate. */
+export const TITLES_II = {
+  championPull: 0.05,     // După un meci, prestigiul se apropie cu 5% de popularitatea medie a campionilor
+  quickChangeWeeks: 2,    // O domnie mai scurtă de 2 săptămâni...
+  quickChangePenalty: 1,  // ...costă 1 punct de prestigiu (titlul pare o „cartof fierbinte”)
+  inactivityWeeks: 4,     // Fără apărare 4 săptămâni (la o promoție care a avut show)...
+  inactivityPenalty: 1,   // ...pierde 1 punct pe săptămână
+} as const;

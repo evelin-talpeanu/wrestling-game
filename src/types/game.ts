@@ -112,8 +112,12 @@ export interface Chemistry {
   modifier: number; // între -10 și +10
 }
 
+/** Nivelul unui titlu (Faza 13). */
+export type TitleTier = 'World' | 'Secondary' | 'Midcard' | 'Tag';
+export const TITLE_TIERS: readonly TitleTier[] = ['World', 'Secondary', 'Midcard', 'Tag'];
+
 export interface TitleReign {
-  wrestlerId: string;
+  holderIds: string[]; // Campionul (sau echipa campioană la un titlu Tag)
   wonWeek: number;     // Săptămâna absolută; 0 = campion de dinainte de începutul jocului
   lostWeek?: number;   // Lipsește cât timp domnia e în curs
   defenses: number;    // Apărări reușite
@@ -124,7 +128,9 @@ export interface Title {
   name: string;
   promotionId: string;
   prestige: number;    // 0 - 100
-  holderId?: string;   // Lipsește = titlu vacant
+  tier: TitleTier;     // Faza 13
+  holderIds: string[]; // Gol = titlu vacant; doi wrestleri la un titlu Tag
+  lastDefendedWeek?: number; // Ultima săptămână în care a fost pus în joc (activitate)
   history: TitleReign[]; // Cronologic; ultima domnie fără lostWeek = campionul curent
 }
 

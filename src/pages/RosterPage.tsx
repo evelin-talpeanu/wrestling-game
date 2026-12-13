@@ -185,7 +185,7 @@ export function RosterPage() {
                     <span className="inline-flex items-center gap-1.5">
                       {w.name}
                       {titles
-                        .filter((t) => t.holderId === w.id)
+                        .filter((t) => t.holderIds.includes(w.id))
                         .map((t) => (
                           <Trophy key={t.id} className="size-3.5 text-amber-400" aria-label={t.name}>
                             <title>{t.name}</title>

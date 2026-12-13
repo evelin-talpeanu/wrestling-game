@@ -164,7 +164,7 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
         </dl>
         <div className="flex flex-wrap gap-2 pt-2">
           {promoTitles.map((title) => {
-            const reign = title.holderId !== undefined ? title.history.at(-1) : undefined;
+            const reign = title.holderIds.length > 0 ? title.history.at(-1) : undefined;
             return (
               <span
                 key={title.id}
@@ -173,8 +173,8 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
                 <Trophy className="size-3.5" />
                 <span className="font-medium">{title.name}</span>
                 <span className="text-amber-300/80">
-                  {title.holderId !== undefined
-                    ? `· ${nameOf(title.holderId)}${reign ? `, ${reignLength(reign, currentWeek)} wk, ${reign.defenses} def.` : ''}`
+                  {title.holderIds.length > 0
+                    ? `· ${title.holderIds.map(nameOf).join(' & ')}${reign ? `, ${reignLength(reign, currentWeek)} wk, ${reign.defenses} def.` : ''}`
                     : '· Vacant'}{' '}
                   · prestige {title.prestige}
                 </span>
@@ -220,7 +220,7 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
                       <Link to={`/roster/${w.id}`} className="font-medium underline-offset-4 hover:underline">
                         {w.name}
                       </Link>
-                      {promoTitles.some((t) => t.holderId === w.id) && (
+                      {promoTitles.some((t) => t.holderIds.includes(w.id)) && (
                         <Trophy className="size-3.5 text-amber-300" aria-label="Champion" />
                       )}
                       {feud?.wrestlerIds.includes(w.id) && <Flame className="size-3.5 text-orange-300" aria-label="In a feud" />}

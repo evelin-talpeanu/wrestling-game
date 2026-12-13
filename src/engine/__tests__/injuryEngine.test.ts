@@ -51,15 +51,15 @@ describe('applyShowInjuries', () => {
   });
 
   it('a champion out for 4+ weeks vacates the title; a short injury keeps it', () => {
-    const title: Title = { id: 't', name: 'T', promotionId: 'p', prestige: 50, holderId: 'a', history: [{ wrestlerId: 'a', wonWeek: 0, defenses: 0 }] };
+    const title: Title = { id: 't', name: 'T', promotionId: 'p', prestige: 50, tier: 'World', holderIds: ['a'], history: [{ holderIds: ['a'], wonWeek: 0, defenses: 0 }] };
     const long = [0, 0.5, 0.99];
     const out = applyShowInjuries(show([seg()]), wrestlers, wrestlers, [title], () => long.shift() ?? 0.99);
-    expect(out.titles[0]?.holderId).toBeUndefined();
+    expect(out.titles[0]?.holderIds).toEqual([]);
     expect(out.titles[0]?.history[0]?.lostWeek).toBe(5);
     const short = [0, 0, 0.99];
     const kept = applyShowInjuries(show([seg()]), wrestlers, wrestlers, [title], () => short.shift() ?? 0.99);
     expect(kept.injuries[0]?.weeks).toBe(1);
-    expect(kept.titles[0]?.holderId).toBe('a');
+    expect(kept.titles[0]?.holderIds).toEqual(['a']);
   });
 
   it('does not mutate its input', () => {

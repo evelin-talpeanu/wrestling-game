@@ -20,8 +20,9 @@ function makeTitle(id: string, prestige: number, holderId?: string): Title {
     name: `${id.toUpperCase()} Title`,
     promotionId: 'p',
     prestige,
-    ...(holderId ? { holderId } : {}),
-    history: holderId ? [{ wrestlerId: holderId, wonWeek: 0, defenses: 2 }] : [],
+    tier: 'World',
+    holderIds: holderId ? [holderId] : [],
+    history: holderId ? [{ holderIds: [holderId], wonWeek: 0, defenses: 2 }] : [],
   };
 }
 
@@ -73,31 +74,32 @@ describe('processTitleMatches', () => {
     const titles = [makeTitle('t', 60, 'a')];
     const out = processTitleMatches(showOf([titleMatch(['a', 'b'], 'b', 't', 60)]), titles, roster);
     const t = out.titles[0];
-    expect(t?.holderId).toBe('b');
+    expect(t?.holderIds).toEqual(['b']);
     expect(t?.history).toEqual([
-      { wrestlerId: 'a', wonWeek: 0, defenses: 2, lostWeek: 5 },
-      { wrestlerId: 'b', wonWeek: 5, defenses: 0 },
+      { holderIds: ['a'], wonWeek: 0, defenses: 2, lostWeek: 5 },
+      { holderIds: ['b'], wonWeek: 5, defenses: 0 },
     ]);
     expect(out.show.segments[0]?.notes).toContain('NEW CHAMPION: Challenger won the T Title!');
   });
 
   it('successful defense: same champion, +1 defense', () => {
     const out = processTitleMatches(showOf([titleMatch(['a', 'b'], 'a', 't', 60)]), [makeTitle('t', 60, 'a')], roster);
-    expect(out.titles[0]?.holderId).toBe('a');
-    expect(out.titles[0]?.history).toEqual([{ wrestlerId: 'a', wonWeek: 0, defenses: 3 }]);
+    expect(out.titles[0]?.holderIds).toEqual(['a']);
+    expect(out.titles[0]?.history).toEqual([{ holderIds: ['a'], wonWeek: 0, defenses: 3 }]);
     expect(out.show.segments[0]?.notes).toContain('Champ retained the T Title.');
   });
 
   it('vacant title: the winner becomes the first champion', () => {
     const out = processTitleMatches(showOf([titleMatch(['b', 'c'], 'b', 't', 60)]), [makeTitle('t', 30)], roster);
-    expect(out.titles[0]?.holderId).toBe('b');
-    expect(out.titles[0]?.history).toEqual([{ wrestlerId: 'b', wonWeek: 5, defenses: 0 }]);
+    expect(out.titles[0]?.holderIds).toEqual(['b']);
+    expect(out.titles[0]?.history).toEqual([{ holderIds: ['b'], wonWeek: 5, defenses: 0 }]);
     expect(out.show.segments[0]?.notes).toContain('Challenger won the vacant T Title!');
   });
 
   it('adjusts title prestige from the match rating', () => {
     const run = (rating: number) =>
-      processTitleMatches(showOf([titleMatch(['a', 'b'], 'a', 't', rating)]), [makeTitle('t', 60, 'a')], roster)
+      // Campionul are popularitatea egală cu prestigiul, ca atracția campionului să nu mute prestigiul.
+      processTitleMatches(showOf([titleMatch(['a', 'b'], 'a', 't', rating)]), [makeTitle('t', 60, 'a')], roster.map((w) => ({ ...w, popularity: 60 })))
         .titles[0]?.prestige;
     expect(run(70)).toBe(61);
     expect(run(69)).toBe(60);
@@ -162,15 +164,15 @@ describe('title booking validation', () => {
 
 describe('reignLength', () => {
   it('counts weeks until the loss, or until now for the current reign', () => {
-    expect(reignLength({ wrestlerId: 'a', wonWeek: 3, lostWeek: 10, defenses: 1 }, 20)).toBe(7);
-    expect(reignLength({ wrestlerId: 'a', wonWeek: 3, defenses: 1 }, 20)).toBe(17);
-    expect(reignLength({ wrestlerId: 'a', wonWeek: 5, defenses: 0 }, 5)).toBe(0);
+    expect(reignLength({ holderIds: ['a'], wonWeek: 3, lostWeek: 10, defenses: 1 }, 20)).toBe(7);
+    expect(reignLength({ holderIds: ['a'], wonWeek: 3, defenses: 1 }, 20)).toBe(17);
+    expect(reignLength({ holderIds: ['a'], wonWeek: 5, defenses: 0 }, 5)).toBe(0);
   });
 });
 
 describe('parseTitle', () => {
   it('rejects a holder that does not match the open reign', () => {
-    const bad = { ...makeTitle('t', 60, 'a'), holderId: 'b' };
+    const bad = { ...makeTitle('t', 60, 'a'), holderIds: ['b'] };
     expect(() => parseTitle(bad)).toThrow(/open reign/);
   });
 });

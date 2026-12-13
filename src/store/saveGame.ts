@@ -15,12 +15,12 @@ import {
 import { seedChemistry, seedContracts, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
 import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
 import { isRngState, randomSeed } from '@/engine/rng';
-import type { Chemistry, Contract, Title, Wrestler } from '@/types/game';
+import type { Chemistry, Contract, Title, TitleTier, Wrestler } from '@/types/game';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 import { INCIDENT_TYPES, WORLD_EVENT_KINDS, type IncidentType, type WorldEvent, type WorldEventKind } from '@/types/world';
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 function parseRngState(raw: unknown): number {
   if (!isRngState(raw)) throw new Error('Invalid save: rngState');
@@ -44,13 +44,40 @@ export function addMissingSeedTitles(titles: Title[], contracts: readonly Contra
   const added = seedTitles
     .filter((t) => !known.has(t.id) && promotionIds.has(t.promotionId))
     .map((t): Title => {
-      const holderSigned =
-        t.holderId !== undefined && contracts.some((c) => c.wrestlerId === t.holderId && c.promotionId === t.promotionId);
-      if (holderSigned) return structuredClone(t);
-      const { holderId: _gone, ...rest } = structuredClone(t);
-      return { ...rest, history: [] };
+      const holdersSigned =
+        t.holderIds.length > 0 &&
+        t.holderIds.every((id) => contracts.some((c) => c.wrestlerId === id && c.promotionId === t.promotionId));
+      if (holdersSigned) return structuredClone(t);
+      return { ...structuredClone(t), holderIds: [], history: [] };
     });
   return [...titles, ...added];
+}
+
+/**
+ * Migrare la v15 (titluri II): holderId → holderIds, TitleReign.wrestlerId → holderIds, plus tier
+ * dedus după prestigiu în cadrul promoției (World, Secondary, apoi Midcard). Titlurile deja în formatul nou rămân
+ * neschimbate, deci funcția se poate rula pe orice versiune.
+ */
+export function upgradeTitles(raw: unknown): unknown {
+  if (!Array.isArray(raw)) return raw;
+  const prestigeOf = (t: unknown) => (isObject(t) && typeof t.prestige === 'number' ? t.prestige : 0);
+  const promotionOf = (t: unknown) => (isObject(t) ? t.promotionId : undefined);
+  const ranked: TitleTier[] = ['World', 'Secondary'];
+  return raw.map((t: unknown) => {
+    if (!isObject(t)) return t;
+    const { holderId, ...rest } = t;
+    const holderIds = Array.isArray(t.holderIds) ? t.holderIds : typeof holderId === 'string' ? [holderId] : [];
+    const history = Array.isArray(t.history)
+      ? t.history.map((r: unknown) => {
+          if (!isObject(r) || Array.isArray(r.holderIds)) return r;
+          const { wrestlerId, ...reign } = r;
+          return { ...reign, holderIds: typeof wrestlerId === 'string' ? [wrestlerId] : [] };
+        })
+      : t.history;
+    const rank = raw.filter((o) => promotionOf(o) === t.promotionId && prestigeOf(o) > prestigeOf(t)).length;
+    const tier = typeof t.tier === 'string' ? t.tier : (ranked[rank] ?? 'Midcard');
+    return { ...rest, tier, holderIds, history };
+  });
 }
 
 
@@ -220,7 +247,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   7: (d) => d,
   8: (d) => {
     const { contracts, promotionIds } = worldContext(d);
-    return { ...d, titles: addMissingSeedTitles(parseList(d.titles, parseTitle, 'titles'), contracts, promotionIds) };
+    return { ...d, titles: addMissingSeedTitles(parseList(upgradeTitles(d.titles), parseTitle, 'titles'), contracts, promotionIds) };
   },
   // v10: tag team-uri din seed și chimiile lor.
   9: (d) => {
@@ -269,6 +296,11 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       ? d.wrestlers.map((w: unknown) => (isObject(w) ? { ...w, gimmick: defaultGimmick() } : w))
       : d.wrestlers,
   }),
+  // v15: titluri cu holderIds și tier, plus titlurile tag din seed.
+  14: (d) => {
+    const { contracts, promotionIds } = worldContext(d);
+    return { ...d, titles: addMissingSeedTitles(parseList(upgradeTitles(d.titles), parseTitle, 'titles'), contracts, promotionIds) };
+  },
 };
 
 /** Validează datele unei salvări aduse la versiunea curentă. */

@@ -19,8 +19,9 @@ describe('playShow', () => {
     name: 'T',
     promotionId: promotion.id,
     prestige: 50,
-    holderId: 'a',
-    history: [{ wrestlerId: 'a', wonWeek: 0, defenses: 0 }],
+    tier: 'World',
+    holderIds: ['a'],
+    history: [{ holderIds: ['a'], wonWeek: 0, defenses: 0 }],
   };
   const feud: Feud = { id: 'f', promotionId: promotion.id, wrestlerIds: ['a', 'b'], heat: 20, startedWeek: 1 };
   const draft: Show = {
@@ -43,7 +44,7 @@ describe('playShow', () => {
     expect(out.show.overallRating).toBeGreaterThan(0);
     expect(out.show.segments.every((s) => s.rating !== undefined)).toBe(true);
     // Titlu: b îl câștigă de la a.
-    expect(out.titles[0]?.holderId).toBe('b');
+    expect(out.titles[0]?.holderIds).toEqual(['b']);
     // Feud: meciul între rivali schimbă heat-ul doar dacă nota e >= 60 sau < 40; feud-ul e în rezultat.
     expect(out.feuds).toHaveLength(1);
     // Progresie: câștigătorul primește momentum.
@@ -56,7 +57,7 @@ describe('playShow', () => {
   });
 
   it('does not mutate its input', () => {
-    expect(title.holderId).toBe('a');
+    expect(title.holderIds).toEqual(['a']);
     expect(wrestlers.find((w) => w.id === 'b')?.momentum).toBe(50);
     expect(draft.segments[1]?.rating).toBeUndefined();
   });
