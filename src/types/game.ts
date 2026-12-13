@@ -1,3 +1,4 @@
+import type { Weekday } from './progression';
 export type Alignment = 'Face' | 'Heel' | 'Tweener';
 export type PushLevel = 'Main Event' | 'Upper Midcard' | 'Midcard' | 'Opener' | 'Jobber';
 export type RoadAgentNote =
@@ -94,6 +95,23 @@ export interface Promotion {
     inRingWeight: number;     // ex: 0.7 (stil workrate)
     popularityWeight: number; // ex: 0.3 (stil sports entertainment)
   };
+  schedule?: ShowSchedule; // Faza 14; lipsește = programul implicit (DEFAULT_SCHEDULE)
+}
+
+/** Tipul unui show (Faza 14). */
+export type ShowType = 'TV' | 'PPV' | 'House';
+export const SHOW_TYPES: readonly ShowType[] = ['TV', 'PPV', 'House'];
+
+/**
+ * Programul unei promoții (Faza 14): 1-3 show-uri TV pe săptămână (`tvDays`); la fiecare `ppvEveryWeeks`
+ * săptămâni se adaugă un PPV în `ppvDay` (dacă pică într-o zi TV, PPV-ul ține locul show-ului TV din ziua
+ * aceea). `houseShows` = un house show rulat automat la final de săptămână.
+ */
+export interface ShowSchedule {
+  tvDays: Weekday[];
+  ppvDay: Weekday;
+  ppvEveryWeeks: number;
+  houseShows: boolean;
 }
 
 export interface Contract {
@@ -219,6 +237,8 @@ export interface Show {
   week: number;
   promotionId: string;
   segments: Segment[]; // Ultimul segment este Main Event, penultimul Co-Main Event
+  type?: ShowType;      // Faza 14; lipsește = TV
+  day?: number;         // Faza 14: ziua absolută în care a rulat (lipsă = salvare veche: orice zi din săptămână)
   overallRating?: number;
   revenue?: number;
   expenses?: number;

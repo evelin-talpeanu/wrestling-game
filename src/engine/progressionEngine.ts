@@ -12,7 +12,7 @@ import type {
 import { isLastDayOfWeek, weekOfDay, WEEKS_PER_YEAR } from './calendar';
 import { isNonFinish, winnerIdsOf } from './sidesEngine';
 import { average } from './utils';
-import { AIMS, ANGLE_OUTCOMES, PROGRESSION, RUN_IN, STIPULATION_RULES, STORY } from './balance';
+import { AIMS, ANGLE_OUTCOMES, PROGRESSION, RUN_IN, SHOW_TYPE_RULES, STIPULATION_RULES, STORY } from './balance';
 import { weeklyRecovery } from './injuryEngine';
 
 export { PROGRESSION } from './balance';
@@ -230,17 +230,28 @@ export function calculateWeeklyPayroll(
  */
 export function processShow({ show, wrestlers, promotion, contracts }: ShowProcessingInput): ShowOutcome {
   const rating = show.overallRating ?? 0;
-  const revenue = calculateShowRevenue(promotion.prestige, rating);
-  const expenses = calculateWeeklyPayroll(contracts, promotion.id, appearedIds(show));
+  const type = show.type ?? 'TV';
+  // Faza 14: PPV-ul aduce mai mulți bani, house show-ul mai puțini; salariile se plătesc o dată, cu show-ul principal.
+  const revenue = Math.round(calculateShowRevenue(promotion.prestige, rating) * SHOW_TYPE_RULES[type].revenue);
+  const house = type === 'House';
+  const expenses = house ? 0 : calculateWeeklyPayroll(contracts, promotion.id, appearedIds(show));
   const progression = applyShowProgression(wrestlers, show);
+  // Un house show nu e televizat: nu schimbă popularitatea, momentum-ul sau prestigiul (doar oboseala și uzura).
+  const before = new Map(wrestlers.map((w) => [w.id, w]));
+  const progressed = house
+    ? progression.wrestlers.map((w) => {
+        const old = before.get(w.id);
+        return old ? { ...w, popularity: old.popularity, momentum: old.momentum } : w;
+      })
+    : progression.wrestlers;
   return {
     show: { ...show, revenue, expenses },
-    wrestlers: progression.wrestlers,
+    wrestlers: progressed,
     changes: progression.changes,
     promotion: {
       ...promotion,
       money: promotion.money + revenue,
-      prestige: updatePrestige(promotion.prestige, rating),
+      prestige: house ? promotion.prestige : updatePrestige(promotion.prestige, rating),
     },
   };
 }
@@ -256,6 +267,7 @@ export function advanceDay({
   contracts,
   weekShow,
   otherShows,
+  moreShows,
 }: DayAdvanceInput): DayAdvanceOutcome {
   if (!isLastDayOfWeek(currentDay)) {
     return { currentDay: currentDay + 1, wrestlers: [...wrestlers], promotion, weekEnded: false, payroll: 0, healedIds: [] };
@@ -267,6 +279,7 @@ export function advanceDay({
     contracts,
     weekShow,
     ...(otherShows ? { otherShows } : {}),
+    ...(moreShows ? { moreShows } : {}),
   });
   return {
     currentDay: currentDay + 1,
@@ -286,10 +299,13 @@ export function advanceWeek({
   contracts,
   weekShow,
   otherShows = [],
+  moreShows = [],
 }: WeekAdvanceInput): WeekAdvanceOutcome {
-  const payroll = calculateWeeklyPayroll(contracts, promotion.id, appearedIds(weekShow));
-  // Odihnă: nu se odihnesc cei care au luptat în show-ul jucătorului sau în show-urile AI din săptămână.
-  const worked = new Set([...wrestledIds(weekShow), ...otherShows.flatMap((s) => [...wrestledIds(s)])]);
+  // Faza 14: per apariție se plătește o dată pe săptămână, dacă wrestlerul a apărut în oricare show principal.
+  const appeared = new Set([...appearedIds(weekShow), ...moreShows.flatMap((s) => [...appearedIds(s)])]);
+  const payroll = calculateWeeklyPayroll(contracts, promotion.id, appeared);
+  // Odihnă: nu se odihnesc cei care au luptat în show-urile jucătorului sau în show-urile AI din săptămână.
+  const worked = new Set([...wrestledIds(weekShow), ...[...moreShows, ...otherShows].flatMap((s) => [...wrestledIds(s)])]);
   // Accidentările scad cu o săptămână, uzura scade pentru cei care n-au luptat.
   const recovered = weeklyRecovery(applyRest(wrestlers, worked), worked);
   return {

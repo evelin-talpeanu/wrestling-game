@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  daysUntilShowDay,
+  nextShow,
   firstDayOfWeek,
   formatCalendar,
   formatDate,
@@ -47,10 +47,12 @@ describe('days', () => {
     expect(isShowDay(4)).toBe(false);
   });
 
-  it('counts days until the next show day', () => {
-    expect(daysUntilShowDay(1)).toBe(4); // Monday → Friday
-    expect(daysUntilShowDay(5)).toBe(0); // Friday
-    expect(daysUntilShowDay(6)).toBe(6); // Saturday → next Friday
+  it('finds the next scheduled show from today', () => {
+    expect(nextShow(1)).toEqual({ day: 'Friday', type: 'TV', daysLeft: 4 }); // Monday → Friday
+    expect(nextShow(5)?.daysLeft).toBe(0); // Friday
+    expect(nextShow(6)).toEqual({ day: 'Friday', type: 'TV', daysLeft: 6 }); // Saturday → next Friday
+    expect(nextShow(26)).toEqual({ day: 'Friday', type: 'TV', daysLeft: 0 }); // Friday of week 4
+    expect(nextShow(27)).toEqual({ day: 'Sunday', type: 'PPV', daysLeft: 1 }); // week 4 adds a Sunday PPV
   });
 
   it('formats a full date, rolling into year 2 after 364 days', () => {

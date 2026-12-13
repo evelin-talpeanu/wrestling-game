@@ -1,3 +1,6 @@
+import { MAX_TV_DAYS, WEEKDAYS } from '@/engine/calendar';
+import type { Weekday } from '@/types/progression';
+import { SCHEDULE } from '@/engine/balance';
 import {
   ALIGNMENTS,
   PUSH_LEVELS,
@@ -14,6 +17,7 @@ import {
   type Personality,
   PERSONALITIES,
   TITLE_TIERS,
+  SHOW_TYPES,
   type Promotion,
   type Stable,
   type PushLevel,
@@ -130,13 +134,25 @@ export function parsePromotion(raw: unknown, path = 'promotion'): Promotion {
   if (Math.abs(inRingWeight + popularityWeight - 1) > 1e-9) {
     fail(`${path}.product`, 'weights must sum to 1.0');
   }
-  return {
+  const promotion: Promotion = {
     id: str(o, 'id', path),
     name: str(o, 'name', path),
     money: num(o, 'money', path, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
     prestige: stat(o, 'prestige', path),
     product: { inRingWeight, popularityWeight },
   };
+  if (o.schedule !== undefined) {
+    const s = obj(o.schedule, `${path}.schedule`);
+    const sp = `${path}.schedule`;
+    if (typeof s.houseShows !== 'boolean') fail(`${sp}.houseShows`, 'expected true or false');
+    promotion.schedule = {
+      tvDays: parseTvDays(s.tvDays, sp),
+      ppvDay: oneOf(s, 'ppvDay', WEEKDAYS, sp),
+      ppvEveryWeeks: num(s, 'ppvEveryWeeks', sp, SCHEDULE.minPpvEveryWeeks, SCHEDULE.maxPpvEveryWeeks),
+      houseShows: s.houseShows,
+    };
+  }
+  return promotion;
 }
 
 export function parseChemistry(raw: unknown, path = 'chemistry'): Chemistry {
@@ -226,6 +242,7 @@ export function parseShow(raw: unknown, path = 'show'): Show {
   if (revenue !== undefined) show.revenue = revenue;
   const expenses = optionalNum(o, 'expenses', path, -MAX_MONEY, MAX_MONEY);
   if (expenses !== undefined) show.expenses = expenses;
+  if (o.type !== undefined) show.type = oneOf(o, 'type', SHOW_TYPES, path);
   return show;
 }
 
@@ -339,4 +356,15 @@ export function parseTagTeam(raw: unknown, path = 'tagTeam'): TagTeam {
 
 export function parseList<T>(raw: unknown, parseItem: (v: unknown, path: string) => T, name: string): T[] {
   return arr(raw, name).map((item, i) => parseItem(item, `${name}[${i}]`));
+}
+
+/** 1-3 zile TV distincte (Faza 14). */
+function parseTvDays(raw: unknown, path: string): Weekday[] {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_TV_DAYS) fail(`${path}.tvDays`, `expected 1-${MAX_TV_DAYS} weekdays`);
+  const days = raw.map((d, i) => {
+    if (typeof d !== 'string' || !(WEEKDAYS as readonly string[]).includes(d)) fail(`${path}.tvDays[${i}]`, 'expected a weekday');
+    return d as Weekday;
+  });
+  if (new Set(days).size !== days.length) fail(`${path}.tvDays`, 'days must be different');
+  return days;
 }

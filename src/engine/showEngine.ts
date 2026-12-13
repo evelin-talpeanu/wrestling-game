@@ -8,7 +8,7 @@ import { titleMatchModifier } from './titleEngine';
 import { moraleModifier } from './backstageEngine';
 import { blowOffModifier, gimmickModifier, stableModifier, teamExperienceModifier } from './storylineEngine';
 import { average, clampRating, resolveParticipants } from './utils';
-import { SHOW } from './balance';
+import { PPV, SHOW, SHOW_TYPE_RULES } from './balance';
 
 export { SHOW } from './balance';
 
@@ -46,6 +46,10 @@ export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: R
     const modifier = titleMatchModifier(title);
     rating += modifier;
     notes.push(`The ${title.name} was on the line (${signed(modifier)}).`);
+    if (ctx.showType === 'PPV') {
+      rating += PPV.titleBonus;
+      notes.push(`A title on pay-per-view means more (${signed(PPV.titleBonus)}).`);
+    }
   }
 
   // Rivalii dintr-un feud activ: bonus după heat (meciuri și angle-uri, vezi feudEngine).
@@ -82,6 +86,10 @@ export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: R
   if (blowOff.modifier !== 0) {
     rating += blowOff.modifier;
     if (blowOff.note) notes.push(`${blowOff.note} (${signed(blowOff.modifier)})`);
+    if (blowOff.modifier > 0 && ctx.showType === 'PPV') {
+      rating += PPV.blowOffBonus;
+      notes.push(`The pay-per-view stage made the blow-off bigger (${signed(PPV.blowOffBonus)}).`);
+    }
   }
 
   // Face vs Heel (Faza 9, vezi crowdEngine).
@@ -100,8 +108,11 @@ export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: R
  * dă un bonus/penalizare fiecărui segment și se apropie apoi de nota lui. Meciurile repetate (burnout) se penalizează.
  * Nu aplică progresie și nu calculează finanțe.
  */
-export function runShow(show: Show, ctx: SimulationContext, rng: Rng = Math.random): Show {
-  let heat = ctx.promotion.prestige;
+export function runShow(show: Show, baseCtx: SimulationContext, rng: Rng = Math.random): Show {
+  const showType = show.type ?? 'TV';
+  const ctx: SimulationContext = { ...baseCtx, showType };
+  // Faza 14: publicul de PPV pornește mai încins, cel de house show mai rece.
+  let heat = ctx.promotion.prestige + SHOW_TYPE_RULES[showType].crowdBonus;
   const segments = show.segments.map((segment) => {
     const result = simulateSegment(segment, ctx, rng);
     let rating = result.rating;

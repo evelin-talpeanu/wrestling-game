@@ -138,12 +138,13 @@ export function applyShowHeat(
  */
 export function weeklyFeudDecay(
   feuds: readonly Feud[],
-  weekShow: Show | undefined,
+  weekShows: Show | readonly Show[] | undefined,
   week: number,
   promotionId?: string,
 ): Feud[] {
+  const shows: readonly Show[] = weekShows === undefined ? [] : Array.isArray(weekShows) ? weekShows : [weekShows];
   const featured = new Set(
-    (weekShow?.segments ?? []).flatMap((s) => {
+    shows.flatMap((sh) => sh.segments).flatMap((s) => {
       const f = feudForSegment(s, feuds);
       return f ? [f.id] : [];
     }),

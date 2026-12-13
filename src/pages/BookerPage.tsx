@@ -6,15 +6,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { validateCard } from '@/engine/bookingValidation';
 import { signedIds } from '@/engine/contractEngine';
-import { daysUntilShowDay, formatDate, isShowDay, SHOW_DAY } from '@/engine/calendar';
-import { playerTitlesOf, selectWeekShow, useGameStore } from '@/store/gameStore';
+import { formatDate, nextShow } from '@/engine/calendar';
+import { ScheduleCard } from '@/components/ScheduleCard';
+import { playerTitlesOf, selectSchedule, selectTodayShow, useGameStore } from '@/store/gameStore';
 
 export function BookerPage() {
   const navigate = useNavigate();
   const wrestlers = useGameStore((s) => s.wrestlers);
   const booking = useGameStore((s) => s.booking);
   const day = useGameStore((s) => s.currentDay);
-  const weekShow = useGameStore(selectWeekShow);
+  const todayShow = useGameStore(selectTodayShow);
+  const schedule = useGameStore(selectSchedule);
+  const next = useMemo(() => nextShow(day, schedule), [day, schedule]);
   const setShowName = useGameStore((s) => s.setShowName);
   const addSegment = useGameStore((s) => s.addSegment);
   const clearCard = useGameStore((s) => s.clearCard);
@@ -32,8 +35,8 @@ export function BookerPage() {
   );
   const invalidCount = Object.keys(segmentErrors).length;
   const cardValid = cardErrors.length === 0 && invalidCount === 0;
-  const showToday = isShowDay(day);
-  const daysLeft = daysUntilShowDay(day);
+  const showToday = next?.daysLeft === 0;
+  const nextIsPpv = next?.type === 'PPV';
   const canRun = cardValid && showToday;
 
   /** Pentru fiecare segment: wrestlerii care apar și în alt segment. */
@@ -50,15 +53,15 @@ export function BookerPage() {
     if (runShow()) navigate('/results');
   }
 
-  if (weekShow) {
+  if (todayShow) {
     return (
       <div className="space-y-4">
         <h1 className="text-2xl font-semibold tracking-tight">Show Booker</h1>
         <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-6">
-          <p className="font-medium">This week's show is done: {weekShow.name} scored {weekShow.overallRating ?? 0}.</p>
+          <p className="font-medium">Today's show is done: {todayShow.name} scored {todayShow.overallRating ?? 0}.</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Use <span className="font-medium text-foreground">Advance Day</span> in the header. On Monday the roster
-            rests, wages are paid and you can book the next show.
+            Use <span className="font-medium text-foreground">Advance Day</span> in the header to book the next show on the
+            schedule. Wrestlers only rest when a week ends, so rotate the roster between shows.
           </p>
           <Button variant="outline" className="mt-4" onClick={() => navigate('/results')}>
             View results
@@ -80,7 +83,9 @@ export function BookerPage() {
         <div className="flex items-center gap-2">
           {!showToday && (
             <span className="text-sm text-muted-foreground">
-              The show runs on {SHOW_DAY} (in {daysLeft} day{daysLeft === 1 ? '' : 's'})
+              {next
+                ? `Next: ${nextIsPpv ? 'PPV' : 'TV show'} on ${next.day} (in ${next.daysLeft} day${next.daysLeft === 1 ? '' : 's'})`
+                : 'No show on the schedule'}
             </span>
           )}
           {segments.length > 0 && (
@@ -93,6 +98,14 @@ export function BookerPage() {
           </Button>
         </div>
       </div>
+
+      {nextIsPpv && (
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+          The next show is a pay-per-view: bigger crowd, bigger gate, and the place to blow off your storylines.
+        </p>
+      )}
+
+      <ScheduleCard />
 
       <label className="block max-w-md space-y-1.5">
         <span className="text-sm font-medium">Show name</span>

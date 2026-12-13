@@ -3,7 +3,7 @@ import { bookAiCard, mainTitleOf } from '@/engine/aiEngine';
 import { isShowDay } from '@/engine/calendar';
 import { activeTagTeams } from '@/engine/tagTeamEngine';
 import type { GameData } from '@/types/save';
-import { createInitialGameData, selectCurrentWeek, selectWeekShow, signedIdsOf, useGameStore } from '../gameStore';
+import { createInitialGameData, selectCurrentWeek, selectTodayShow, signedIdsOf, useGameStore } from '../gameStore';
 
 /**
  * Test de referință (golden): 20 de săptămâni de joc cu seed fix, cu un card al jucătorului în fiecare vineri.
@@ -68,7 +68,7 @@ describe('golden simulation', () => {
       for (const show of s.worldShows.filter((sh) => sh.week === selectCurrentWeek(s))) {
         expect(show.segments.flatMap((x) => x.participantIds).filter((id) => injured.has(id))).toEqual([]);
       }
-      if (isShowDay(s.currentDay) && !selectWeekShow(s)) {
+      if (isShowDay(s.currentDay) && !selectTodayShow(s)) {
         bookPlayerCard(s);
         if (useGameStore.getState().runShow()) playerShows++;
       }
@@ -79,6 +79,9 @@ describe('golden simulation', () => {
     expect(playerShows).toBeGreaterThanOrEqual(WEEKS - 2);
     expect(end.worldShows.length).toBeGreaterThanOrEqual(WEEKS * 2 - 4);
     // Accidentările apar și se vindecă (cu seed-ul fix: măcar câte una din fiecare).
+    // Faza 14: la fiecare 4 săptămâni show-ul e un PPV, la jucător și la AI.
+    expect(end.showHistory.filter((sh) => sh.type === 'PPV').length).toBeGreaterThanOrEqual(4);
+    expect(end.worldShows.some((sh) => sh.type === 'PPV')).toBe(true);
     expect(end.worldNews.some((n) => n.kind === 'injured')).toBe(true);
     expect(end.worldNews.some((n) => n.kind === 'returned')).toBe(true);
     expect(end.wrestlers.some((w) => w.wear > 0)).toBe(true);
@@ -90,7 +93,7 @@ describe('golden simulation', () => {
       useGameStore.setState(createInitialGameData(SEED));
       for (let day = 0; day < 4 * 7; day++) {
         const s = useGameStore.getState();
-        if (isShowDay(s.currentDay) && !selectWeekShow(s)) {
+        if (isShowDay(s.currentDay) && !selectTodayShow(s)) {
           bookPlayerCard(s);
           useGameStore.getState().runShow();
         }

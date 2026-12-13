@@ -14,6 +14,7 @@ import {
   updateAiFeuds,
 } from '../aiEngine';
 import { advanceWeek, calculateShowRevenue, calculateWeeklyPayroll } from '../progressionEngine';
+import { SHOW_TYPE_RULES } from '../balance';
 import { makeWrestler, noVariance } from './fixtures';
 
 function w(id: string, push: PushLevel, popularity: number, extra: Partial<Wrestler> = {}): Wrestler {
@@ -248,14 +249,15 @@ describe('runAiWeek', () => {
 
   it('runs one show per AI promotion that can book a card', () => {
     expect(out.shows).toHaveLength(1);
-    expect(out.shows[0]).toMatchObject({ id: 'ai-w4', week: 4, promotionId: 'ai', name: 'UP Week 4' });
+    // Săptămâna 4 e săptămână de PPV în programul implicit (Faza 14).
+    expect(out.shows[0]).toMatchObject({ id: 'ai-w4', week: 4, promotionId: 'ai', name: 'UP Showdown · Week 4', type: 'PPV' });
     expect(out.shows[0]?.overallRating).toBeGreaterThan(0);
   });
 
   it('applies revenue and pays wages for AI promotions; leaves the player alone', () => {
     const show = out.shows[0];
     const aiAfter = out.promotions.find((p) => p.id === 'ai');
-    const revenue = calculateShowRevenue(ai.prestige, show?.overallRating ?? 0);
+    const revenue = Math.round(calculateShowRevenue(ai.prestige, show?.overallRating ?? 0) * SHOW_TYPE_RULES.PPV.revenue);
     expect(show?.revenue).toBe(revenue);
     expect(show?.expenses).toBe(calculateWeeklyPayroll(contracts, 'ai', new Set(roster.map((x) => x.id))));
     expect(aiAfter?.money).toBe(ai.money + revenue - (show?.expenses ?? 0));

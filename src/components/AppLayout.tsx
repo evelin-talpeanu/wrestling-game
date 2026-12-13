@@ -1,19 +1,11 @@
 import { CalendarArrowUp, CheckCircle2, CircleDashed, CircleSlash, Clapperboard } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { Button } from '@/components/ui/button';
-import {
-  daysUntilShowDay,
-  isShowDay,
-  SHOW_DAY,
-  toCalendar,
-  WEEKDAYS,
-  weekdayOf,
-  weekOfDay,
-} from '@/engine/calendar';
+import { nextShow, toCalendar, weekdayOf, weekOfDay } from '@/engine/calendar';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { selectPlayerPromotion, selectWeekShow, useGameStore } from '@/store/gameStore';
+import { selectSchedule, selectPlayerPromotion, selectTodayShow, useGameStore } from '@/store/gameStore';
 
 const NAV = [
   { to: '/roster', label: 'Roster' },
@@ -30,7 +22,9 @@ const NAV = [
 export function AppLayout() {
   const day = useGameStore((s) => s.currentDay);
   const promotion = useGameStore(selectPlayerPromotion);
-  const weekShow = useGameStore(selectWeekShow);
+  const todayShow = useGameStore(selectTodayShow);
+  const schedule = useGameStore(selectSchedule);
+  const next = useMemo(() => nextShow(day, schedule), [day, schedule]);
   const advanceDay = useGameStore((s) => s.advanceDay);
   const [flash, setFlash] = useState<string | null>(null);
 
@@ -41,29 +35,27 @@ export function AppLayout() {
   }, [flash]);
 
   const { year, week: weekOfYear } = toCalendar(weekOfDay(day));
-  const showToday = isShowDay(day);
-  const daysLeft = daysUntilShowDay(day);
-  // Ziua de show din săptămâna curentă a trecut fără show.
-  const showMissed = !weekShow && !showToday && WEEKDAYS.indexOf(weekdayOf(day)) > WEEKDAYS.indexOf(SHOW_DAY);
-
-  const status = weekShow
-    ? { text: 'Show done', icon: CheckCircle2, className: 'text-emerald-400' }
-    : showToday
-      ? { text: 'Show day today', icon: Clapperboard, className: 'text-amber-300' }
-      : showMissed
-        ? { text: 'Show skipped this week', icon: CircleSlash, className: 'text-red-400' }
-        : {
-            text: `Show on ${SHOW_DAY} (in ${daysLeft} day${daysLeft === 1 ? '' : 's'})`,
+  const showToday = next?.daysLeft === 0;
+  const label = (type: string) => (type === 'PPV' ? 'PPV' : 'Show');
+  // Programul are 1-3 show-uri TV pe săptămână plus PPV-urile; statusul arată show-ul de azi sau următorul.
+  const status = todayShow
+    ? { text: 'Show done today', icon: CheckCircle2, className: 'text-emerald-400' }
+    : showToday && next
+      ? { text: next.type === 'PPV' ? 'PPV tonight' : 'Show day today', icon: Clapperboard, className: 'text-amber-300' }
+      : next
+        ? {
+            text: `${label(next.type)} on ${next.day} (in ${next.daysLeft} day${next.daysLeft === 1 ? '' : 's'})`,
             icon: CircleDashed,
             className: 'text-muted-foreground',
-          };
+          }
+        : { text: 'No show scheduled', icon: CircleSlash, className: 'text-muted-foreground' };
   const StatusIcon = status.icon;
 
   function handleAdvance() {
     if (
       showToday &&
-      !weekShow &&
-      !window.confirm("Today is show day and the show hasn't been run. Skip this week's show?")
+      !todayShow &&
+      !window.confirm("Today is show day and the show hasn't been run. Skip today's show?")
     ) {
       return;
     }

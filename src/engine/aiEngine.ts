@@ -6,14 +6,16 @@ import type {
   PushLevel,
   Segment,
   Show,
+  ShowType,
   Stable,
   TagTeam,
   Title,
   Wrestler,
 } from '@/types/game';
+import type { ShowPipelineOutcome } from '@/types/progression';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
-import { toCalendar } from './calendar';
+import { scheduleOf, showTypeOfWeek, toCalendar } from './calendar';
 import { askingWage, contractedIds, signContract, weeksRemaining } from './contractEngine';
 import { activeFeudOf, createFeud, endFeud, isActive, weeklyFeudDecay } from './feudEngine';
 import { injuryNews } from './injuryEngine';
@@ -298,13 +300,13 @@ export function updateAiFeuds(
 }
 
 /** Numele scurt al show-ului AI: inițialele promoției + săptămâna. */
-export function aiShowName(promotion: Promotion, week: number): string {
+export function aiShowName(promotion: Promotion, week: number, type: ShowType = 'TV'): string {
   const initials = promotion.name
     .split(/\s+/)
     .map((word) => word[0] ?? '')
     .join('')
     .toUpperCase();
-  return `${initials} Week ${toCalendar(week).week}`;
+  return type === 'PPV' ? `${initials} Showdown · Week ${toCalendar(week).week}` : `${initials} Week ${toCalendar(week).week}`;
 }
 
 export interface AiWeekInput {
@@ -404,7 +406,8 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       // Fără show: salariile exclusive se plătesc oricum.
       paid = { ...promotion, money: promotion.money - calculateWeeklyPayroll(contracts, promotion.id, new Set()) };
     } else {
-      const draft: Show = { id: `${promotion.id}-w${week}`, name: aiShowName(promotion, week), week, promotionId: promotion.id, segments };
+      const type = showTypeOfWeek(scheduleOf(promotion), week);
+      const draft: Show = { id: `${promotion.id}-w${week}`, name: aiShowName(promotion, week, type), week, promotionId: promotion.id, segments, type };
       const outcome = playShow(
         { draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows: input.recentShows, tagTeams, stables: input.stables },
         rng,
@@ -499,4 +502,44 @@ export function aiDepartures(expired: readonly Contract[], playerPromotionId: st
   return expired
     .filter((c) => c.promotionId !== playerPromotionId)
     .map((c) => ({ week, promotionId: c.promotionId, wrestlerId: c.wrestlerId, kind: 'left' as const }));
+}
+
+export interface HouseShowInput {
+  week: number;
+  promotion: Promotion;
+  wrestlers: readonly Wrestler[];
+  contracts: readonly Contract[];
+  chemistry: readonly Chemistry[];
+  tagTeams?: readonly TagTeam[];
+  stables?: readonly Stable[];
+  recentShows?: readonly Show[];
+}
+
+/**
+ * House show (Faza 14): un card automat (același booking ca la AI, fără titluri și feud-uri) cu wrestlerii
+ * odihniți ai promoției, rulat prin pipeline-ul obișnuit cu `type: 'House'`. `undefined` dacă nu se poate
+ * face niciun segment.
+ */
+export function playHouseShow(input: HouseShowInput, rng: Rng = Math.random): ShowPipelineOutcome | undefined {
+  const { week, promotion, contracts } = input;
+  const signed = new Set(contracts.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId));
+  const roster = input.wrestlers.filter((w) => signed.has(w.id) && !w.injury);
+  const segments = bookAiCard(roster, `${promotion.id}-house-w${week}`, rng);
+  if (segments.length === 0) return undefined;
+  const draft: Show = { id: `${promotion.id}-house-w${week}`, name: `House Show · Week ${toCalendar(week).week}`, week, promotionId: promotion.id, segments, type: 'House' };
+  return playShow(
+    {
+      draft,
+      wrestlers: input.wrestlers,
+      promotion,
+      contracts,
+      chemistry: input.chemistry,
+      titles: [],
+      feuds: [],
+      recentShows: input.recentShows,
+      tagTeams: input.tagTeams,
+      stables: input.stables,
+    },
+    rng,
+  );
 }

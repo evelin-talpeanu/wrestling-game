@@ -9,12 +9,13 @@ import {
   seedTitles,
   seedWrestlers,
 } from '@/data';
-import { aiDepartures, runAiSigning, runAiWeek } from '@/engine/aiEngine';
+import { aiDepartures, playHouseShow, runAiSigning, runAiWeek } from '@/engine/aiEngine';
 import { angleHasWinner } from '@/engine/angleEngine';
 import { applyWeeklyMorale } from '@/engine/backstageEngine';
 import { newGimmick, pruneStables, validateNewStable } from '@/engine/storylineEngine';
 import { isCardValid } from '@/engine/bookingValidation';
-import { isLastDayOfWeek, isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
+import { isLastDayOfWeek, MAX_TV_DAYS, scheduleOf, showSlotOn, toCalendar, WEEKDAYS, weekOfDay } from '@/engine/calendar';
+import type { ShowSlot } from '@/engine/calendar';
 import {
   CONTRACTS,
   evaluateOffer,
@@ -33,12 +34,13 @@ import {
   weeklyFeudDecay,
 } from '@/engine/feudEngine';
 import { injuryNews, returnNews } from '@/engine/injuryEngine';
-import { advanceDay as advanceDayEngine } from '@/engine/progressionEngine';
+import { advanceDay as advanceDayEngine, appearedIds, calculateWeeklyPayroll } from '@/engine/progressionEngine';
 import { randomSeed, seededRng } from '@/engine/rng';
 import { playShow } from '@/engine/showPipeline';
 import { titleInactivity, vacateTitles } from '@/engine/titleEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
-import type { Feud, Segment, Show, Title } from '@/types/game';
+import type { Feud, Segment, Show, ShowSchedule, Title } from '@/types/game';
+import { SCHEDULE } from '@/engine/balance';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_STORAGE_KEY, SAVE_VERSION, serializeGame } from './saveGame';
 
@@ -52,6 +54,8 @@ interface GameActions {
   updateSegment: (id: string, patch: SegmentPatch) => void;
   /** Atașează un manager (alt wrestler din roster) sau îl scoate (`undefined`). */
   setManager: (wrestlerId: string, managerId: string | undefined) => void;
+  /** Schimbă programul de show-uri al jucătorului (Faza 14). */
+  setSchedule: (schedule: ShowSchedule) => void;
   /** Schimbă gimmick-ul unui wrestler: unul nou pornește de la 40. */
   changeGimmick: (wrestlerId: string, name: string) => void;
   /** Creează o facțiune a jucătorului; returnează erorile (listă goală = creată). */
@@ -166,10 +170,29 @@ export function selectCurrentWeek(s: GameData): number {
   return weekOfDay(s.currentDay);
 }
 
-/** Show-ul rulat în săptămâna curentă, dacă există. */
-export function selectWeekShow(s: GameData): Show | undefined {
+/** Programul de show-uri al jucătorului. */
+export function selectSchedule(s: GameData): ShowSchedule {
+  return scheduleOf(selectPlayerPromotion(s));
+}
+
+/** Show-ul programat azi (TV sau PPV), dacă există. */
+export function selectTodaySlot(s: GameData): ShowSlot | undefined {
+  return showSlotOn(selectSchedule(s), s.currentDay);
+}
+
+/** Show-urile principale (TV / PPV) rulate de jucător în săptămâna curentă; house show-urile nu contează. */
+function weekShowsOf(s: GameData): Show[] {
   const week = selectCurrentWeek(s);
-  return s.showHistory.find((show) => show.week === week);
+  return s.showHistory.filter((show) => show.week === week && show.type !== 'House');
+}
+
+function appearedInShows(shows: readonly Show[]): Set<string> {
+  return new Set(shows.flatMap((show) => [...appearedIds(show)]));
+}
+
+/** Show-ul principal rulat azi. O salvare veche (fără `day`) are un singur show, care ține toată săptămâna. */
+export function selectTodayShow(s: GameData): Show | undefined {
+  return weekShowsOf(s).find((show) => show.day === undefined || show.day === s.currentDay);
 }
 
 export function selectPlayerPromotion(s: GameData) {
@@ -224,6 +247,18 @@ export const useGameStore = create<GameState>()(
         setShowName: (showName) => set((s) => ({ booking: { ...s.booking, showName } })),
 
         addSegment: (type) => updateSegments((segs) => [...segs, newSegment(type)]),
+
+        setSchedule: (schedule) => {
+          const every = Math.round(schedule.ppvEveryWeeks);
+          if (!Number.isFinite(every) || every < SCHEDULE.minPpvEveryWeeks || every > SCHEDULE.maxPpvEveryWeeks) return;
+          const tvDays = WEEKDAYS.filter((d) => schedule.tvDays.includes(d));
+          if (tvDays.length < 1 || tvDays.length > MAX_TV_DAYS) return;
+          set((s) => ({
+            promotions: s.promotions.map((p) =>
+              p.id === s.playerPromotionId ? { ...p, schedule: { ...schedule, tvDays, ppvEveryWeeks: every } } : p,
+            ),
+          }));
+        },
 
         changeGimmick: (wrestlerId, name) => {
           if (name.trim() === '') return;
@@ -344,8 +379,8 @@ export const useGameStore = create<GameState>()(
           const promotion = selectPlayerPromotion(s);
           if (
             !promotion ||
-            !isShowDay(s.currentDay) ||
-            selectWeekShow(s) ||
+            !showSlotOn(scheduleOf(promotion), s.currentDay) ||
+            selectTodayShow(s) ||
             !isCardValid(s.booking.segments, s.wrestlers, playerTitlesOf(s), signedIdsOf(s))
           ) {
             return null;
@@ -357,6 +392,8 @@ export const useGameStore = create<GameState>()(
             week: selectCurrentWeek(s),
             promotionId: promotion.id,
             segments: s.booking.segments,
+            type: showSlotOn(scheduleOf(promotion), s.currentDay)?.type ?? 'TV',
+            day: s.currentDay,
           };
           const rng = seededRng(s.rngState);
           const outcome = playShow(
@@ -375,6 +412,18 @@ export const useGameStore = create<GameState>()(
             rng.next,
           );
 
+          // Salariile săptămânii apar o singură dată: un show de după altul din aceeași săptămână arată doar
+          // salariile per apariție noi (wrestlerii care n-au mai apărut săptămâna asta).
+          const earlier = weekShowsOf(s);
+          const show =
+            earlier.length === 0
+              ? outcome.show
+              : {
+                  ...outcome.show,
+                  expenses:
+                    calculateWeeklyPayroll(s.contracts, promotion.id, appearedInShows([...earlier, outcome.show])) -
+                    calculateWeeklyPayroll(s.contracts, promotion.id, appearedInShows(earlier)),
+                };
           set({
             titles: outcome.titles,
             feuds: outcome.feuds,
@@ -382,32 +431,56 @@ export const useGameStore = create<GameState>()(
             chemistry: outcome.chemistry,
             tagTeams: outcome.tagTeams,
             promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
-            showHistory: [...s.showHistory, outcome.show],
+            showHistory: [...s.showHistory, show],
             lastShowChanges: outcome.changes,
             worldNews: [...s.worldNews, ...injuryNews(outcome.injuries, promotion.id, draft.week)].slice(-WORLD_NEWS_KEPT),
             rngState: rng.state(),
+            // Cardul se golește după fiecare show, pentru următorul show din program.
+            booking: { showName: defaultShowName(s.currentDay + 1), segments: [] },
           });
-          return outcome.show;
+          return show;
         },
 
         advanceDay: () => {
           const s = get();
           const promotion = selectPlayerPromotion(s);
           if (!promotion) return { weekEnded: false, payroll: 0, expired: [], aiSigned: [] };
-          // Promoțiile AI își rulează show-urile la final de săptămână, înainte de odihnă și expirări.
           const rng = seededRng(s.rngState);
-          const ai = isLastDayOfWeek(s.currentDay)
+          const lastDay = isLastDayOfWeek(s.currentDay);
+          // House show-ul jucătorului (Faza 14), dacă e în program: rulat automat la final de săptămână, primul.
+          const house =
+            lastDay && scheduleOf(promotion).houseShows
+              ? playHouseShow(
+                  {
+                    week: selectCurrentWeek(s),
+                    promotion,
+                    wrestlers: s.wrestlers,
+                    contracts: s.contracts,
+                    chemistry: s.chemistry,
+                    tagTeams: s.tagTeams,
+                    stables: s.stables,
+                    recentShows: s.showHistory,
+                  },
+                  rng.next,
+                )
+              : undefined;
+          const base = house
+            ? { wrestlers: house.wrestlers, chemistry: house.chemistry, tagTeams: house.tagTeams }
+            : { wrestlers: s.wrestlers, chemistry: s.chemistry, tagTeams: s.tagTeams };
+          const playerPromotion = house?.promotion ?? promotion;
+          // Promoțiile AI își rulează show-urile la final de săptămână, înainte de odihnă și expirări.
+          const ai = lastDay
             ? runAiWeek(
                 {
                   week: selectCurrentWeek(s),
                   playerPromotionId: s.playerPromotionId,
-                  promotions: s.promotions,
-                  wrestlers: s.wrestlers,
+                  promotions: s.promotions.map((p) => (p.id === promotion.id ? playerPromotion : p)),
+                  wrestlers: base.wrestlers,
                   contracts: s.contracts,
-                  chemistry: s.chemistry,
+                  chemistry: base.chemistry,
                   titles: s.titles,
                   feuds: s.feuds,
-                  tagTeams: s.tagTeams,
+                  tagTeams: base.tagTeams,
                   stables: s.stables,
                   recentShows: s.worldShows,
                 },
@@ -415,7 +488,7 @@ export const useGameStore = create<GameState>()(
               )
             : undefined;
           // Moralul și incidentele backstage, după toate show-urile săptămânii (Faza 12).
-          const weekShow = selectWeekShow(s);
+          const weekShows = weekShowsOf(s);
           const backstage = ai
             ? applyWeeklyMorale(
                 {
@@ -423,28 +496,28 @@ export const useGameStore = create<GameState>()(
                   wrestlers: ai.wrestlers,
                   contracts: s.contracts,
                   promotions: ai.promotions,
-                  shows: [...(weekShow ? [weekShow] : []), ...ai.shows],
+                  shows: [...weekShows, ...(house ? [house.show] : []), ...ai.shows],
                 },
                 rng.next,
               )
             : undefined;
           const outcome = advanceDayEngine({
             currentDay: s.currentDay,
-            wrestlers: backstage?.wrestlers ?? ai?.wrestlers ?? s.wrestlers,
-            promotion,
+            wrestlers: backstage?.wrestlers ?? ai?.wrestlers ?? base.wrestlers,
+            promotion: playerPromotion,
             contracts: s.contracts,
-            weekShow: selectWeekShow(s),
-            ...(ai ? { otherShows: ai.shows } : {}),
+            weekShow: weekShows[0],
+            moreShows: weekShows.slice(1),
+            ...(ai ? { otherShows: [...ai.shows, ...(house ? [house.show] : [])] } : {}),
           });
           if (!outcome.weekEnded) {
             set({ currentDay: outcome.currentDay });
             return { weekEnded: false, payroll: 0, expired: [], aiSigned: [] };
           }
 
-          // Cardul se golește doar dacă a fost folosit; un card nerulat rămâne pentru săptămâna nouă.
+          // Cardul nerulat rămâne pentru săptămâna nouă (după fiecare show rulat, cardul e deja gol).
           const finishedWeek = selectCurrentWeek(s);
-          const ranShow = selectWeekShow(s) !== undefined;
-          const keepName = !ranShow && s.booking.showName !== defaultShowName(s.currentDay);
+          const keepName = s.booking.showName !== defaultShowName(s.currentDay);
           // Salariile pe săptămâna încheiată s-au plătit; apoi expiră contractele ajunse la final.
           const { contracts, expired } = expireContracts(s.contracts, finishedWeek);
           const leftIds = new Set(
@@ -453,10 +526,10 @@ export const useGameStore = create<GameState>()(
           // Oricine pleacă (de la jucător sau de la AI) își lasă titlurile vacante și își încheie feud-urile.
           const anyLeftIds = new Set(expired.map((c) => c.wrestlerId));
           // Titlurile care n-au mai fost puse în joc de 4 săptămâni pierd prestigiu (doar la promoțiile cu show).
-          const showed = new Set([...(weekShow ? [weekShow] : []), ...(ai?.shows ?? [])].map((x) => x.promotionId));
+          const showed = new Set([...weekShows, ...(ai?.shows ?? [])].map((x) => x.promotionId));
           const titles = titleInactivity(vacateTitles(ai?.titles ?? s.titles, anyLeftIds, finishedWeek), showed, finishedWeek);
           const feuds = endFeudsOf(
-            weeklyFeudDecay(ai?.feuds ?? s.feuds, selectWeekShow(s), finishedWeek, promotion.id),
+            weeklyFeudDecay(ai?.feuds ?? s.feuds, weekShows, finishedWeek, promotion.id),
             anyLeftIds,
             finishedWeek,
           );
@@ -472,6 +545,7 @@ export const useGameStore = create<GameState>()(
           const news = [
             ...(ai?.news ?? []),
             ...(backstage?.news ?? []),
+            ...(house ? injuryNews(house.injuries, promotion.id, finishedWeek) : []),
             ...aiDepartures(expired, s.playerPromotionId, finishedWeek),
             ...returnNews(outcome.healedIds, signing.contracts, finishedWeek + 1),
             ...signing.events,
@@ -484,8 +558,9 @@ export const useGameStore = create<GameState>()(
             worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
             worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),
             contracts: signing.contracts,
-            chemistry: ai?.chemistry ?? s.chemistry,
-            tagTeams: ai?.tagTeams ?? s.tagTeams,
+            chemistry: ai?.chemistry ?? base.chemistry,
+            tagTeams: ai?.tagTeams ?? base.tagTeams,
+            showHistory: house ? [...s.showHistory, house.show] : s.showHistory,
             // Membrii plecați ies din facțiuni; facțiunile rămase cu un singur membru se desființează.
             stables: pruneStables(s.stables, signing.contracts),
             titles,
@@ -493,7 +568,7 @@ export const useGameStore = create<GameState>()(
             rngState: rng.state(),
             booking: {
               showName: keepName ? s.booking.showName : defaultShowName(outcome.currentDay),
-              segments: ranShow ? [] : s.booking.segments,
+              segments: s.booking.segments,
             },
           });
           const nameOf = (id: string) => s.wrestlers.find((w) => w.id === id)?.name ?? id;

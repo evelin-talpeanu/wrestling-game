@@ -57,7 +57,12 @@ export function ShowHistoryPage() {
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
                 <RatingBadge rating={show.overallRating ?? 0} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{show.name}</div>
+                  <div className="truncate font-medium">
+                    {show.name}
+                    {show.type && show.type !== 'TV' && (
+                      <span className="ml-2 rounded border px-1.5 py-0.5 text-xs text-muted-foreground">{show.type}</span>
+                    )}
+                  </div>
                   <div className="text-xs text-muted-foreground">
                     {formatCalendar(show.week)} · {show.segments.length} segment{show.segments.length === 1 ? '' : 's'}
                   </div>

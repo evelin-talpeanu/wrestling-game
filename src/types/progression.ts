@@ -19,6 +19,7 @@ export interface DayAdvanceInput {
   contracts: readonly Contract[];
   weekShow: Show | undefined; // Show-ul rulat în săptămâna curentă, dacă există
   otherShows?: readonly Show[]; // Show-urile AI din aceeași săptămână (pentru odihnă)
+  moreShows?: readonly Show[]; // Celelalte show-uri principale ale jucătorului din săptămână (Faza 14)
 }
 
 export interface DayAdvanceOutcome {
@@ -88,6 +89,7 @@ export interface WeekAdvanceInput {
   contracts: readonly Contract[];
   weekShow: Show | undefined; // Show-ul rulat în săptămâna care se încheie, dacă există
   otherShows?: readonly Show[]; // Show-urile AI din aceeași săptămână (pentru odihnă)
+  moreShows?: readonly Show[]; // Celelalte show-uri principale ale jucătorului din săptămână (Faza 14)
 }
 
 export interface WeekAdvanceOutcome {

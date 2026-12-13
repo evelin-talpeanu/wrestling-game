@@ -329,3 +329,17 @@ export const TITLES_II = {
   inactivityWeeks: 4,     // Fără apărare 4 săptămâni (la o promoție care a avut show)...
   inactivityPenalty: 1,   // ...pierde 1 punct pe săptămână
 } as const;
+/** Tipuri de show (Faza 14). */
+export const SHOW_TYPE_RULES = {
+  TV: { revenue: 1, crowdBonus: 0 },
+  PPV: { revenue: 2.5, crowdBonus: 10 },   // Publicul de PPV pornește mai încins
+  House: { revenue: 0.4, crowdBonus: -5 }, // Fără televiziune: bani puțini, fără popularitate / momentum
+} as const;
+export const PPV = {
+  blowOffBonus: 2,  // Un blow-off în Climax la PPV: încă +2
+  titleBonus: 1,    // Un meci pentru titlu la PPV: +1
+} as const;
+export const SCHEDULE = {
+  minPpvEveryWeeks: 2,
+  maxPpvEveryWeeks: 8,
+} as const;
