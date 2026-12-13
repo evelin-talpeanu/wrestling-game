@@ -10,6 +10,8 @@ import {
   type RoadAgentNote,
   type Segment,
   type Show,
+  type Title,
+  type TitleReign,
   type Wrestler,
 } from '@/types/game';
 
@@ -159,6 +161,7 @@ export function parseSegment(raw: unknown, path = 'segment'): Segment {
     roadAgentNotes,
   };
   if (winnerId !== undefined) segment.winnerId = winnerId;
+  if (o.titleId !== undefined) segment.titleId = str(o, 'titleId', path);
   const rating = optionalNum(o, 'rating', path, 0, 100);
   if (rating !== undefined) segment.rating = rating;
   if (o.notes !== undefined) segment.notes = arr(o.notes, `${path}.notes`).map(String);
@@ -181,6 +184,34 @@ export function parseShow(raw: unknown, path = 'show'): Show {
   const expenses = optionalNum(o, 'expenses', path, -MAX_MONEY, MAX_MONEY);
   if (expenses !== undefined) show.expenses = expenses;
   return show;
+}
+
+function parseReign(raw: unknown, path: string): TitleReign {
+  const o = obj(raw, path);
+  const reign: TitleReign = {
+    wrestlerId: str(o, 'wrestlerId', path),
+    wonWeek: num(o, 'wonWeek', path, 0, 100_000),
+    defenses: num(o, 'defenses', path, 0, 100_000),
+  };
+  const lostWeek = optionalNum(o, 'lostWeek', path, 0, 100_000);
+  if (lostWeek !== undefined) reign.lostWeek = lostWeek;
+  return reign;
+}
+
+export function parseTitle(raw: unknown, path = 'title'): Title {
+  const o = obj(raw, path);
+  const title: Title = {
+    id: str(o, 'id', path),
+    name: str(o, 'name', path),
+    promotionId: str(o, 'promotionId', path),
+    prestige: stat(o, 'prestige', path),
+    history: parseList(o.history, parseReign, `${path}.history`),
+  };
+  if (o.holderId !== undefined) title.holderId = str(o, 'holderId', path);
+  const current = title.history.at(-1);
+  const currentHolder = current && current.lostWeek === undefined ? current.wrestlerId : undefined;
+  if (currentHolder !== title.holderId) fail(path, 'holderId must match the open reign in history');
+  return title;
 }
 
 export function parseList<T>(raw: unknown, parseItem: (v: unknown, path: string) => T, name: string): T[] {

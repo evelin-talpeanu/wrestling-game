@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_PROMOTION_ID, seedChemistry, seedPromotions, seedWrestlers } from '../index';
+import { PLAYER_PROMOTION_ID, seedChemistry, seedPromotions, seedTitles, seedWrestlers } from '../index';
 import { parseChemistry, parsePromotion, parseWrestler } from '../parse';
 
 describe('seed data', () => {
@@ -11,6 +11,15 @@ describe('seed data', () => {
 
   it('contains the player promotion', () => {
     expect(seedPromotions.some((p) => p.id === PLAYER_PROMOTION_ID)).toBe(true);
+  });
+
+  it('titles belong to the player promotion and champions exist', () => {
+    const ids = new Set(seedWrestlers.map((w) => w.id));
+    expect(seedTitles.length).toBeGreaterThan(0);
+    for (const t of seedTitles) {
+      expect(t.promotionId).toBe(PLAYER_PROMOTION_ID);
+      if (t.holderId) expect(ids.has(t.holderId)).toBe(true);
+    }
   });
 
   it('chemistry references existing, distinct wrestlers', () => {

@@ -5,13 +5,15 @@ import {
   parsePromotion,
   parseSegment,
   parseShow,
+  parseTitle,
   parseWrestler,
 } from '@/data/parse';
+import { seedTitles } from '@/data';
 import { firstDayOfWeek } from '@/engine/calendar';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_STORAGE_KEY = 'wrestling-game-save';
 
 export function serializeGame(data: GameData, now: Date = new Date()): string {
@@ -53,7 +55,8 @@ export function parseSaveGame(json: string): GameData {
     throw new Error('Invalid save: not a JSON file');
   }
   if (!isObject(raw)) throw new Error('Invalid save: expected an object');
-  if (raw.version !== SAVE_VERSION && raw.version !== 1) {
+  const version = raw.version;
+  if (version !== 1 && version !== 2 && version !== SAVE_VERSION) {
     throw new Error(`Unsupported save version: ${String(raw.version)} (expected ${SAVE_VERSION})`);
   }
   const d = raw.data;
@@ -62,7 +65,7 @@ export function parseSaveGame(json: string): GameData {
   // v1 număra săptămâni (currentWeek); v2 numără zile. Migrare: lunea săptămânii salvate.
   const isPositiveInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
   let currentDay: number;
-  if (raw.version === 1) {
+  if (version === 1) {
     if (!isPositiveInt(d.currentWeek)) throw new Error('Invalid save: currentWeek');
     currentDay = firstDayOfWeek(d.currentWeek);
   } else {
@@ -82,6 +85,8 @@ export function parseSaveGame(json: string): GameData {
     promotions: parseList(d.promotions, parsePromotion, 'promotions'),
     chemistry: parseList(d.chemistry, parseChemistry, 'chemistry'),
     contracts: parseList(d.contracts, parseContract, 'contracts'),
+    // v1/v2 nu aveau titluri: pornesc cu titlurile inițiale.
+    titles: version < 3 ? structuredClone(seedTitles) : parseList(d.titles, parseTitle, 'titles'),
     booking: { showName: booking.showName, segments: parseList(booking.segments, parseSegment, 'booking.segments') },
     showHistory: parseList(d.showHistory, parseShow, 'showHistory'),
     lastShowChanges: parseChanges(d.lastShowChanges),

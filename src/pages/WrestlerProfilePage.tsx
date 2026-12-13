@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Trophy } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
 import { StatBar } from '@/components/StatBar';
@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCalendar } from '@/engine/calendar';
 import { weeklyWage } from '@/engine/progressionEngine';
+import { titlesHeldBy } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import { chemistryFor, primaryStyle } from '@/lib/roster';
 import { useGameStore } from '@/store/gameStore';
@@ -14,6 +15,7 @@ export function WrestlerProfilePage() {
   const { wrestlerId } = useParams();
   const wrestlers = useGameStore((s) => s.wrestlers);
   const chemistry = useGameStore((s) => s.chemistry);
+  const titles = useGameStore((s) => s.titles);
   const wrestler = wrestlers.find((w) => w.id === wrestlerId);
   const change = useGameStore((s) => (wrestlerId ? s.lastShowChanges[wrestlerId] : undefined));
   const contract = useGameStore((s) =>
@@ -32,6 +34,7 @@ export function WrestlerProfilePage() {
   const style = primaryStyle(wrestler);
   const relations = chemistryFor(wrestler.id, chemistry);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+  const held = titlesHeldBy(wrestler.id, titles);
 
   return (
     <div className="space-y-6">
@@ -45,6 +48,20 @@ export function WrestlerProfilePage() {
           Age {wrestler.age} · {style.style}
         </span>
       </div>
+
+      {held.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {held.map((t) => (
+            <Link
+              key={t.id}
+              to="/titles"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-sm font-medium text-amber-300 hover:bg-amber-500/20"
+            >
+              <Trophy className="size-3.5" /> {t.name}
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>

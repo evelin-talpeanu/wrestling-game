@@ -5,6 +5,7 @@ import { RosterPage } from '@/pages/RosterPage';
 import { SavePage } from '@/pages/SavePage';
 import { ShowHistoryPage } from '@/pages/ShowHistoryPage';
 import { ShowResultsPage } from '@/pages/ShowResultsPage';
+import { TitlesPage } from '@/pages/TitlesPage';
 import { WrestlerProfilePage } from '@/pages/WrestlerProfilePage';
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="booker" element={<BookerPage />} />
           <Route path="results" element={<ShowResultsPage />} />
           <Route path="history" element={<ShowHistoryPage />} />
+          <Route path="titles" element={<TitlesPage />} />
           <Route path="save" element={<SavePage />} />
           <Route path="*" element={<Navigate to="/roster" replace />} />
         </Route>

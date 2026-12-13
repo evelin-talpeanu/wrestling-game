@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
@@ -46,6 +46,7 @@ function defaultDirection(col: Column): SortDirection {
 export function RosterPage() {
   const wrestlers = useGameStore((s) => s.wrestlers);
   const changes = useGameStore((s) => s.lastShowChanges);
+  const titles = useGameStore((s) => s.titles);
   const navigate = useNavigate();
   const [filter, setFilter] = useState<RosterFilter>(DEFAULT_FILTER);
   const [sortKey, setSortKey] = useState<SortKey>('push');
@@ -168,7 +169,18 @@ export function RosterPage() {
                   className="cursor-pointer"
                   onClick={() => navigate(`/roster/${w.id}`)}
                 >
-                  <TableCell className="font-medium">{w.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <span className="inline-flex items-center gap-1.5">
+                      {w.name}
+                      {titles
+                        .filter((t) => t.holderId === w.id)
+                        .map((t) => (
+                          <Trophy key={t.id} className="size-3.5 text-amber-400" aria-label={t.name}>
+                            <title>{t.name}</title>
+                          </Trophy>
+                        ))}
+                    </span>
+                  </TableCell>
                   <TableCell className="tabular-nums">{w.age}</TableCell>
                   <TableCell>
                     <AlignmentBadge alignment={w.alignment} />

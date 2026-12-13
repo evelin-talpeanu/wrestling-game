@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_PROMOTION_ID, seedChemistry, seedContracts, seedPromotions, seedWrestlers } from '@/data';
+import {
+  PLAYER_PROMOTION_ID,
+  seedChemistry,
+  seedContracts,
+  seedPromotions,
+  seedTitles,
+  seedWrestlers,
+} from '@/data';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_VERSION, serializeGame } from '../saveGame';
 
@@ -11,6 +18,7 @@ function sampleData(): GameData {
     promotions: structuredClone(seedPromotions),
     chemistry: structuredClone(seedChemistry),
     contracts: structuredClone(seedContracts),
+    titles: structuredClone(seedTitles),
     booking: {
       showName: 'Week 7 Show',
       segments: [
@@ -74,6 +82,33 @@ describe('save game', () => {
     delete data.currentDay;
     const v1 = JSON.stringify({ version: 1, savedAt: '2026-12-10T00:00:00.000Z', data });
     expect(parseSaveGame(v1).currentDay).toBe(43);
+  });
+
+  it('gives a v2 save (no titles) the starting titles', () => {
+    const data: Record<string, unknown> = { ...sampleData() };
+    delete data.titles;
+    const v2 = JSON.stringify({ version: 2, savedAt: '2026-12-10T00:00:00.000Z', data });
+    expect(parseSaveGame(v2).titles).toEqual(seedTitles);
+  });
+
+  it('keeps a title change and the segment titleId through save/load', () => {
+    const data = sampleData();
+    const seg = data.booking.segments[0];
+    if (!seg) throw new Error('missing segment');
+    seg.titleId = 't-chw-world';
+    data.titles = data.titles.map((t) =>
+      t.id === 't-chw-world'
+        ? {
+            ...t,
+            holderId: 'w-dante-moreau',
+            history: [
+              { wrestlerId: 'w-silas-crowe', wonWeek: 0, lostWeek: 6, defenses: 3 },
+              { wrestlerId: 'w-dante-moreau', wonWeek: 6, defenses: 0 },
+            ],
+          }
+        : t,
+    );
+    expect(parseSaveGame(serializeGame(data))).toEqual(data);
   });
 
   it('rejects a v2 save without currentDay', () => {

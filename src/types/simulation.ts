@@ -1,4 +1,4 @@
-import type { Chemistry, Promotion, Wrestler } from './game';
+import type { Chemistry, Promotion, Title, Wrestler } from './game';
 
 /** Funcție RNG injectabilă: returnează un număr în [0, 1). */
 export type Rng = () => number;
@@ -8,6 +8,7 @@ export interface SimulationContext {
   wrestlers: readonly Wrestler[];
   promotion: Promotion;
   chemistry: readonly Chemistry[];
+  titles?: readonly Title[]; // Pentru bonusul meciurilor cu titlu în joc
 }
 
 /** Rezultatul simulării unui singur segment (meci sau angle). */

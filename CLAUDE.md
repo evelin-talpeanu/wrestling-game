@@ -233,4 +233,10 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Odihnă:** la sfârșitul săptămânii, `-10` oboseală pentru toți cei care n-au fost într-un meci în acea săptămână (inclusiv cei care au avut doar angle-uri).
 - **Prestigiu:** după show, `+1` dacă `showRating >= prestige + 10`, `-1` dacă `showRating <= prestige - 10`.
 - **Salarii:** `weeklyWage = round(wagePerMonth * 12 / 52)`. `Exclusive` se plătește în fiecare săptămână; `PayPerAppearance` doar în săptămânile în care wrestlerul apare în show. Venitul intră la Run Show; salariile se scad la sfârșitul săptămânii și sunt trecute ca `show.expenses`.
-- **Salvare:** localStorage (cheia `wrestling-game-save`) și Export/Import folosesc același format `{ version, savedAt, data }`, validat la încărcare (`src/store/saveGame.ts`).
+- **Salvare:** localStorage (cheia `wrestling-game-save`) și Export/Import folosesc același format `{ version, savedAt, data }`, validat la încărcare (`src/store/saveGame.ts`). Versiunea curentă e 3; salvările v1/v2 se migrează automat (v1/v2 primesc titlurile inițiale).
+
+**Titluri (Faza 4, `titleEngine.ts`)**
+- **Schemă:** `Title { id, name, promotionId, prestige, holderId?, history: TitleReign[] }`, `TitleReign { wrestlerId, wonWeek, lostWeek?, defenses }`. `wonWeek = 0` = campion de dinainte de Week 1. Ultima domnie fără `lostWeek` e domnia curentă și trebuie să corespundă cu `holderId` (fără `holderId` = vacant). `Segment.titleId?` = titlul pus în joc.
+- **Booking:** doar meciurile pot fi pentru titlu; campionul trebuie să fie în meci (un titlu vacant îl poate disputa oricine); același titlu nu poate apărea de două ori pe un card.
+- **Rating:** meciul pentru titlu primește `(title.prestige - 50) / 10` (între `-5` și `+5`), aplicat după varianță, înainte de clamp.
+- **După show:** câștigătorul devine campion. Dacă era deja campion: `defenses + 1`. Altfel domnia veche primește `lostWeek = show.week` și începe una nouă. Prestigiul titlului: `+1` dacă `matchRating >= prestige + 10`, `-1` dacă `matchRating <= prestige - 10`. Titlurile nu modifică progresia wrestlerilor.

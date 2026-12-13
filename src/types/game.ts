@@ -81,11 +81,28 @@ export interface Chemistry {
   modifier: number; // între -10 și +10
 }
 
+export interface TitleReign {
+  wrestlerId: string;
+  wonWeek: number;     // Săptămâna absolută; 0 = campion de dinainte de începutul jocului
+  lostWeek?: number;   // Lipsește cât timp domnia e în curs
+  defenses: number;    // Apărări reușite
+}
+
+export interface Title {
+  id: string;
+  name: string;
+  promotionId: string;
+  prestige: number;    // 0 - 100
+  holderId?: string;   // Lipsește = titlu vacant
+  history: TitleReign[]; // Cronologic; ultima domnie fără lostWeek = campionul curent
+}
+
 export interface Segment {
   id: string;
   type: 'Match' | 'Angle';
   participantIds: string[];
   winnerId?: string;
+  titleId?: string;  // Doar pentru meciuri: titlul pus în joc
   durationMinutes: number;
   roadAgentNotes: RoadAgentNote[];
   rating?: number;   // 0 - 100 (calculat la Run Show)

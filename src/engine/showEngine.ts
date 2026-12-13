@@ -2,6 +2,7 @@ import type { Segment, Show } from '@/types/game';
 import type { Rng, SegmentResult, SimulationContext } from '@/types/simulation';
 import { simulateAngle } from './angleEngine';
 import { simulateMatch } from './matchEngine';
+import { titleMatchModifier } from './titleEngine';
 import { average, clampRating } from './utils';
 
 /** Ponderile din CLAUDE.md §6.3. */
@@ -32,7 +33,19 @@ export function calculateShowRating(segmentRatings: readonly number[]): number {
 }
 
 export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: Rng = Math.random): SegmentResult {
-  return segment.type === 'Match' ? simulateMatch(segment, ctx, rng) : simulateAngle(segment, ctx, rng);
+  if (segment.type !== 'Match') return simulateAngle(segment, ctx, rng);
+
+  const result = simulateMatch(segment, ctx, rng);
+  const title = ctx.titles?.find((t) => t.id === segment.titleId);
+  if (!title) return result;
+
+  // Meci cu titlu în joc: bonus/penalizare după prestigiul titlului (vezi titleEngine).
+  const modifier = titleMatchModifier(title);
+  const shown = Math.round(modifier);
+  return {
+    rating: clampRating(result.rating + modifier),
+    notes: [...result.notes, `The ${title.name} was on the line (${shown >= 0 ? '+' : ''}${shown}).`],
+  };
 }
 
 /**

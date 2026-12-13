@@ -1,0 +1,25 @@
+[
+  {
+    "id": "t-chw-world",
+    "name": "CHW World Championship",
+    "promotionId": "p-crimson-harbor",
+    "prestige": 62,
+    "holderId": "w-silas-crowe",
+    "history": [{ "wrestlerId": "w-silas-crowe", "wonWeek": 0, "defenses": 3 }]
+  },
+  {
+    "id": "t-chw-harbor",
+    "name": "CHW Harbor Championship",
+    "promotionId": "p-crimson-harbor",
+    "prestige": 41,
+    "holderId": "w-kenji-arakawa",
+    "history": [{ "wrestlerId": "w-kenji-arakawa", "wonWeek": 0, "defenses": 1 }]
+  },
+  {
+    "id": "t-chw-breakout",
+    "name": "CHW Breakout Championship",
+    "promotionId": "p-crimson-harbor",
+    "prestige": 25,
+    "history": []
+  }
+]

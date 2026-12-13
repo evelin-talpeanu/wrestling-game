@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Trash2, Trophy, X } from 'lucide-react';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,6 +9,8 @@ import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
 import { ROAD_AGENT_NOTES, type Segment } from '@/types/game';
+
+const NO_TITLE = 'none';
 
 interface SegmentEditorProps {
   segment: Segment;
@@ -21,6 +23,7 @@ interface SegmentEditorProps {
 
 export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }: SegmentEditorProps) {
   const wrestlers = useGameStore((s) => s.wrestlers);
+  const titles = useGameStore((s) => s.titles);
   const updateSegment = useGameStore((s) => s.updateSegment);
   const removeSegment = useGameStore((s) => s.removeSegment);
   const moveSegment = useGameStore((s) => s.moveSegment);
@@ -99,6 +102,9 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
                   className="inline-flex items-center gap-2 rounded-full border bg-muted/40 py-1 pr-1 pl-3 text-sm"
                 >
                   {nameOf(id)}
+                  {titles.some((t) => t.holderId === id) && (
+                    <Trophy className="size-3.5 text-amber-400" aria-label="Champion" />
+                  )}
                   {w && <AlignmentBadge alignment={w.alignment} />}
                   {bookedElsewhere.has(id) && (
                     <span className="text-xs text-amber-400" title="Also booked in another segment">
@@ -154,6 +160,34 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
                   {segment.participantIds.map((id) => (
                     <SelectItem key={id} value={id}>
                       {nameOf(id)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {isMatch && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">Title</div>
+              <Select
+                value={segment.titleId ?? NO_TITLE}
+                onValueChange={(v) =>
+                  update({ titleId: typeof v === 'string' && v !== NO_TITLE ? v : undefined })
+                }
+              >
+                <SelectTrigger className="w-60" aria-label="Title on the line">
+                  <SelectValue>
+                    {(v: string | null) => titles.find((t) => t.id === v)?.name ?? 'Non-title match'}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false} className="min-w-80">
+                  <SelectItem value={NO_TITLE}>Non-title match</SelectItem>
+                  {titles.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}
+                      <span className="text-xs text-muted-foreground">
+                        {t.holderId ? nameOf(t.holderId) : 'Vacant'}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>

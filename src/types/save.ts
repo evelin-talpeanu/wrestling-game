@@ -1,4 +1,4 @@
-import type { Chemistry, Contract, Promotion, Segment, Show, Wrestler } from './game';
+import type { Chemistry, Contract, Promotion, Segment, Show, Title, Wrestler } from './game';
 import type { StatChanges } from './progression';
 
 /** Cardul în lucru din Booker. */
@@ -15,6 +15,7 @@ export interface GameData {
   promotions: Promotion[];
   chemistry: Chemistry[];
   contracts: Contract[];
+  titles: Title[];
   booking: BookingCard;
   showHistory: Show[]; // În ordine cronologică
   lastShowChanges: StatChanges; // Schimbările aplicate de ultimul show rulat

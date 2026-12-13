@@ -1,4 +1,5 @@
-import type { RoadAgentNote, Segment, Wrestler } from '@/types/game';
+import type { RoadAgentNote, Segment, Title, Wrestler } from '@/types/game';
+import { validateTitleCard, validateTitleSegment } from './titleEngine';
 
 export const DURATION_LIMITS = { min: 1, max: 60 } as const;
 
@@ -16,7 +17,11 @@ export function toggleRoadAgentNote(notes: readonly RoadAgentNote[], note: RoadA
 }
 
 /** Erorile care împiedică simularea unui segment (listă goală = valid). */
-export function validateSegment(segment: Segment, wrestlers: readonly Wrestler[]): string[] {
+export function validateSegment(
+  segment: Segment,
+  wrestlers: readonly Wrestler[],
+  titles: readonly Title[] = [],
+): string[] {
   const errors: string[] = [];
   const ids = segment.participantIds;
 
@@ -39,24 +44,32 @@ export function validateSegment(segment: Segment, wrestlers: readonly Wrestler[]
   if (!Number.isInteger(d) || d < DURATION_LIMITS.min || d > DURATION_LIMITS.max) {
     errors.push(`Duration must be ${DURATION_LIMITS.min}-${DURATION_LIMITS.max} minutes.`);
   }
-  return errors;
+  return [...errors, ...validateTitleSegment(segment, titles, wrestlers)];
 }
 
 /** Erorile pentru tot cardul, indexate după id-ul segmentului. */
 export function validateCard(
   segments: readonly Segment[],
   wrestlers: readonly Wrestler[],
+  titles: readonly Title[] = [],
 ): { cardErrors: string[]; segmentErrors: Record<string, string[]> } {
-  const cardErrors = segments.length === 0 ? ['Add at least one segment.'] : [];
+  const cardErrors = [
+    ...(segments.length === 0 ? ['Add at least one segment.'] : []),
+    ...validateTitleCard(segments, titles),
+  ];
   const segmentErrors: Record<string, string[]> = {};
   for (const s of segments) {
-    const errs = validateSegment(s, wrestlers);
+    const errs = validateSegment(s, wrestlers, titles);
     if (errs.length > 0) segmentErrors[s.id] = errs;
   }
   return { cardErrors, segmentErrors };
 }
 
-export function isCardValid(segments: readonly Segment[], wrestlers: readonly Wrestler[]): boolean {
-  const { cardErrors, segmentErrors } = validateCard(segments, wrestlers);
+export function isCardValid(
+  segments: readonly Segment[],
+  wrestlers: readonly Wrestler[],
+  titles: readonly Title[] = [],
+): boolean {
+  const { cardErrors, segmentErrors } = validateCard(segments, wrestlers, titles);
   return cardErrors.length === 0 && Object.keys(segmentErrors).length === 0;
 }

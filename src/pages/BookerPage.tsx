@@ -20,7 +20,11 @@ export function BookerPage() {
   const runShow = useGameStore((s) => s.runShow);
 
   const { segments } = booking;
-  const { cardErrors, segmentErrors } = useMemo(() => validateCard(segments, wrestlers), [segments, wrestlers]);
+  const titles = useGameStore((s) => s.titles);
+  const { cardErrors, segmentErrors } = useMemo(
+    () => validateCard(segments, wrestlers, titles),
+    [segments, wrestlers, titles],
+  );
   const invalidCount = Object.keys(segmentErrors).length;
   const cardValid = cardErrors.length === 0 && invalidCount === 0;
   const showToday = isShowDay(day);
@@ -119,9 +123,18 @@ export function BookerPage() {
       </div>
 
       {!cardValid && segments.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          Fix {invalidCount} segment{invalidCount === 1 ? '' : 's'} above to run the show.
-        </p>
+        <div className="space-y-1 text-sm">
+          {cardErrors.map((e) => (
+            <p key={e} className="text-red-400">
+              • {e}
+            </p>
+          ))}
+          {invalidCount > 0 && (
+            <p className="text-muted-foreground">
+              Fix {invalidCount} segment{invalidCount === 1 ? '' : 's'} above to run the show.
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

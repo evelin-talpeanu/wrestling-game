@@ -1,10 +1,18 @@
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
-import { PLAYER_PROMOTION_ID, seedChemistry, seedContracts, seedPromotions, seedWrestlers } from '@/data';
+import {
+  PLAYER_PROMOTION_ID,
+  seedChemistry,
+  seedContracts,
+  seedPromotions,
+  seedTitles,
+  seedWrestlers,
+} from '@/data';
 import { isCardValid } from '@/engine/bookingValidation';
 import { isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
 import { advanceDay as advanceDayEngine, processShow } from '@/engine/progressionEngine';
 import { runShow as simulateShow } from '@/engine/showEngine';
+import { processTitleMatches } from '@/engine/titleEngine';
 import type { Segment, Show } from '@/types/game';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_STORAGE_KEY, SAVE_VERSION, serializeGame } from './saveGame';
@@ -55,6 +63,7 @@ export function createInitialGameData(): GameData {
     promotions: structuredClone(seedPromotions),
     chemistry: structuredClone(seedChemistry),
     contracts: structuredClone(seedContracts),
+    titles: structuredClone(seedTitles),
     booking: { showName: defaultShowName(1), segments: [] },
     showHistory: [],
     lastShowChanges: {},
@@ -70,6 +79,7 @@ export function pickGameData(s: GameData): GameData {
     promotions: s.promotions,
     chemistry: s.chemistry,
     contracts: s.contracts,
+    titles: s.titles,
     booking: s.booking,
     showHistory: s.showHistory,
     lastShowChanges: s.lastShowChanges,
@@ -130,10 +140,11 @@ export const useGameStore = create<GameState>()(
             segs.map((seg) => {
               if (seg.id !== id) return seg;
               const next: Segment = { ...seg, ...patch };
-              // Un angle nu are câștigător și nici Road Agent Notes de meci.
+              // Un angle nu are câștigător, Road Agent Notes de meci sau titlu în joc.
               if (next.type === 'Angle') {
                 next.winnerId = undefined;
                 next.roadAgentNotes = [];
+                next.titleId = undefined;
               }
               // Câștigătorul trebuie să rămână printre participanți.
               if (next.winnerId !== undefined && !next.participantIds.includes(next.winnerId)) {
@@ -165,7 +176,7 @@ export const useGameStore = create<GameState>()(
             !promotion ||
             !isShowDay(s.currentDay) ||
             selectWeekShow(s) ||
-            !isCardValid(s.booking.segments, s.wrestlers)
+            !isCardValid(s.booking.segments, s.wrestlers, s.titles)
           ) {
             return null;
           }
@@ -177,10 +188,22 @@ export const useGameStore = create<GameState>()(
             promotionId: promotion.id,
             segments: s.booking.segments,
           };
-          const rated = simulateShow(draft, { wrestlers: s.wrestlers, promotion, chemistry: s.chemistry });
-          const outcome = processShow({ show: rated, wrestlers: s.wrestlers, promotion, contracts: s.contracts });
+          const rated = simulateShow(draft, {
+            wrestlers: s.wrestlers,
+            promotion,
+            chemistry: s.chemistry,
+            titles: s.titles,
+          });
+          const withTitles = processTitleMatches(rated, s.titles, s.wrestlers);
+          const outcome = processShow({
+            show: withTitles.show,
+            wrestlers: s.wrestlers,
+            promotion,
+            contracts: s.contracts,
+          });
 
           set({
+            titles: withTitles.titles,
             wrestlers: outcome.wrestlers,
             promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
             showHistory: [...s.showHistory, outcome.show],

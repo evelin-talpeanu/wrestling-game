@@ -1,0 +1,106 @@
+import type { Segment, Show, Title, TitleReign, Wrestler } from '@/types/game';
+
+/** Constantele pentru titluri (CLAUDE.md §8, Faza 4). */
+export const TITLES = {
+  /** Bonus de rating = (prestige - 50) / 10 → între -5 și +5. */
+  prestigeBaseline: 50,
+  prestigeDivisor: 10,
+  /** Prestigiul titlului se mișcă cu ±1 dacă meciul e cu 10+ puncte peste/sub prestigiu. */
+  prestigeMargin: 10,
+  prestigeStep: 1,
+} as const;
+
+function clampStat(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+/** Modificatorul de rating pentru un meci cu titlul pus în joc. */
+export function titleMatchModifier(title: Title): number {
+  return (title.prestige - TITLES.prestigeBaseline) / TITLES.prestigeDivisor;
+}
+
+export function updateTitlePrestige(prestige: number, matchRating: number): number {
+  if (matchRating >= prestige + TITLES.prestigeMargin) return clampStat(prestige + TITLES.prestigeStep);
+  if (matchRating <= prestige - TITLES.prestigeMargin) return clampStat(prestige - TITLES.prestigeStep);
+  return prestige;
+}
+
+/** Erorile de booking legate de titluri pentru un segment (listă goală = ok). */
+export function validateTitleSegment(segment: Segment, titles: readonly Title[], wrestlers: readonly Wrestler[]): string[] {
+  if (segment.titleId === undefined) return [];
+  const title = titles.find((t) => t.id === segment.titleId);
+  if (!title) return ['Unknown title.'];
+  if (segment.type !== 'Match') return ['Only matches can be for a title.'];
+  if (title.holderId !== undefined && !segment.participantIds.includes(title.holderId)) {
+    const holder = wrestlers.find((w) => w.id === title.holderId)?.name ?? 'The champion';
+    return [`${holder} must defend the ${title.name}.`];
+  }
+  return [];
+}
+
+/** Erorile la nivel de card: același titlu nu poate fi pus în joc de două ori. */
+export function validateTitleCard(segments: readonly Segment[], titles: readonly Title[]): string[] {
+  const used = segments.flatMap((s) => (s.titleId ? [s.titleId] : []));
+  const dupes = new Set(used.filter((id, i) => used.indexOf(id) !== i));
+  return [...dupes].map((id) => `The ${titles.find((t) => t.id === id)?.name ?? 'same title'} is on the card twice.`);
+}
+
+/**
+ * Aplică rezultatele meciurilor pentru titluri dintr-un show simulat:
+ * - câștigătorul devine (sau rămâne) campion; domnia veche se închide cu `lostWeek`;
+ * - o apărare reușită crește `defenses`;
+ * - prestigiul titlului se ajustează după nota meciului;
+ * - fiecare meci pentru titlu primește o notă text.
+ * Funcție pură: returnează titluri și show noi.
+ */
+export function processTitleMatches(
+  show: Show,
+  titles: readonly Title[],
+  wrestlers: readonly Wrestler[],
+): { show: Show; titles: Title[] } {
+  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+  let nextTitles: Title[] = titles.map((t) => t);
+
+  const segments = show.segments.map((segment) => {
+    const title = nextTitles.find((t) => t.id === segment.titleId);
+    const { winnerId, rating } = segment;
+    if (segment.type !== 'Match' || !title || winnerId === undefined || rating === undefined) return segment;
+
+    let history = title.history;
+    let note: string;
+    if (title.holderId === winnerId) {
+      history = history.map((r, i) => (i === history.length - 1 ? { ...r, defenses: r.defenses + 1 } : r));
+      note = `${nameOf(winnerId)} retained the ${title.name}.`;
+    } else {
+      history = [
+        ...history.map((r) => (r.lostWeek === undefined ? { ...r, lostWeek: show.week } : r)),
+        { wrestlerId: winnerId, wonWeek: show.week, defenses: 0 },
+      ];
+      note =
+        title.holderId === undefined
+          ? `${nameOf(winnerId)} won the vacant ${title.name}!`
+          : `NEW CHAMPION: ${nameOf(winnerId)} won the ${title.name}!`;
+    }
+
+    const updated: Title = {
+      ...title,
+      holderId: winnerId,
+      history,
+      prestige: updateTitlePrestige(title.prestige, rating),
+    };
+    nextTitles = nextTitles.map((t) => (t.id === updated.id ? updated : t));
+    return { ...segment, notes: [...(segment.notes ?? []), note] };
+  });
+
+  return { show: { ...show, segments }, titles: nextTitles };
+}
+
+/** Durata unei domnii în săptămâni (până la `currentWeek` dacă e în curs). */
+export function reignLength(reign: TitleReign, currentWeek: number): number {
+  return Math.max(0, (reign.lostWeek ?? currentWeek) - reign.wonWeek);
+}
+
+/** Titlurile deținute acum de un wrestler. */
+export function titlesHeldBy(wrestlerId: string, titles: readonly Title[]): Title[] {
+  return titles.filter((t) => t.holderId === wrestlerId);
+}
