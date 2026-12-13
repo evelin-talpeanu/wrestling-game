@@ -37,5 +37,21 @@
     "prestige": 52,
     "holderId": "w-ansel-krieger",
     "history": [{ "wrestlerId": "w-ansel-krieger", "wonWeek": 0, "defenses": 2 }]
+  },
+  {
+    "id": "t-ase-crown",
+    "name": "Apex Crown Championship",
+    "promotionId": "p-apex-spectacle",
+    "prestige": 58,
+    "holderId": "w-dex-monroe",
+    "history": [{ "wrestlerId": "w-dex-monroe", "wonWeek": 0, "defenses": 3 }]
+  },
+  {
+    "id": "t-up-tide",
+    "name": "Undertow Tide Championship",
+    "promotionId": "p-undertow-pro",
+    "prestige": 40,
+    "holderId": "w-ren-takeda",
+    "history": [{ "wrestlerId": "w-ren-takeda", "wonWeek": 0, "defenses": 1 }]
   }
 ]

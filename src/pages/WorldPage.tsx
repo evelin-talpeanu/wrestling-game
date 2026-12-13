@@ -6,7 +6,7 @@ import { SegmentResultList, ShowFinances } from '@/components/ShowCard';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { aiRosterOrder, mainTitleOf } from '@/engine/aiEngine';
+import { aiRosterOrder, titlesOfPromotion } from '@/engine/aiEngine';
 import { formatCalendar } from '@/engine/calendar';
 import { isActive } from '@/engine/feudEngine';
 import { reignLength } from '@/engine/titleEngine';
@@ -104,9 +104,8 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
   const titles = useGameStore((s) => s.titles);
   const feuds = useGameStore((s) => s.feuds);
   const currentWeek = useGameStore(selectCurrentWeek);
-  const title = mainTitleOf(titles, promotion.id);
+  const promoTitles = titlesOfPromotion(titles, promotion.id);
   const feud = feuds.find((f) => f.promotionId === promotion.id && isActive(f));
-  const reign = title?.holderId !== undefined ? title.history.at(-1) : undefined;
   const latest = shows.at(-1);
   const [openShowId, setOpenShowId] = useState<string | null>(null);
   const openShow = shows.find((s) => s.id === openShowId) ?? latest;
@@ -130,18 +129,24 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
           <Stat label="Last show" value={latest ? String(latest.overallRating ?? 0) : '—'} />
         </dl>
         <div className="flex flex-wrap gap-2 pt-2">
-          {title && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-sm text-amber-300">
-              <Trophy className="size-3.5" />
-              <span className="font-medium">{title.name}</span>
-              <span className="text-amber-300/80">
-                {title.holderId !== undefined
-                  ? `· ${nameOf(title.holderId)}${reign ? `, ${reignLength(reign, currentWeek)} wk, ${reign.defenses} def.` : ''}`
-                  : '· Vacant'}{' '}
-                · prestige {title.prestige}
+          {promoTitles.map((title) => {
+            const reign = title.holderId !== undefined ? title.history.at(-1) : undefined;
+            return (
+              <span
+                key={title.id}
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-sm text-amber-300"
+              >
+                <Trophy className="size-3.5" />
+                <span className="font-medium">{title.name}</span>
+                <span className="text-amber-300/80">
+                  {title.holderId !== undefined
+                    ? `· ${nameOf(title.holderId)}${reign ? `, ${reignLength(reign, currentWeek)} wk, ${reign.defenses} def.` : ''}`
+                    : '· Vacant'}{' '}
+                  · prestige {title.prestige}
+                </span>
               </span>
-            </span>
-          )}
+            );
+          })}
           {feud && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/40 bg-orange-500/10 px-3 py-1 text-sm text-orange-300">
               <Flame className="size-3.5" />
@@ -171,7 +176,9 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
                       <Link to={`/roster/${w.id}`} className="font-medium underline-offset-4 hover:underline">
                         {w.name}
                       </Link>
-                      {title?.holderId === w.id && <Trophy className="size-3.5 text-amber-300" aria-label="Champion" />}
+                      {promoTitles.some((t) => t.holderId === w.id) && (
+                        <Trophy className="size-3.5 text-amber-300" aria-label="Champion" />
+                      )}
                       {feud?.wrestlerIds.includes(w.id) && <Flame className="size-3.5 text-orange-300" aria-label="In a feud" />}
                     </span>
                   </TableCell>

@@ -16,10 +16,11 @@ import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 import type { WorldEvent, WorldEventKind } from '@/types/world';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 /**
- * Migrare la v8 (titluri AI): adaugă titlurile din seed care lipsesc, pentru promoțiile existente.
+ * Migrare la v8 (titluri AI) și v9 (titluri secundare AI): adaugă titlurile din seed care lipsesc,
+ * pentru promoțiile existente.
  * Campionul din seed se păstrează doar dacă are contract cu promoția titlului; altfel titlul e vacant.
  */
 export function addMissingSeedTitles(titles: Title[], contracts: readonly Contract[], promotionIds: ReadonlySet<string>): Title[] {
@@ -197,7 +198,7 @@ export function parseSaveGame(json: string): GameData {
     );
     migrated = { ...migrated, ...world };
   }
-  if (version < 8) {
+  if (version < 9) {
     migrated = { ...migrated, titles: addMissingSeedTitles(migrated.titles, migrated.contracts, promotionIds) };
   }
   return migrated;

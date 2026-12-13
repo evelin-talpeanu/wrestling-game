@@ -7,6 +7,7 @@ import {
   aiShowName,
   bookAiCard,
   pickAiWinner,
+  relinquishSecondary,
   runAiSigning,
   runAiWeek,
   updateAiFeuds,
@@ -334,6 +335,64 @@ describe('bookAiCard with titles and feuds', () => {
   });
 });
 
+describe('bookAiCard with a secondary title', () => {
+  // Ordine: me2, me1, um, mc2, mc1, mc3, o, j.
+  const crown = (holderId?: string) => title('s', 'ai', holderId, 40);
+
+  it('the secondary champion defends in the co-main against the next non-main-eventer', () => {
+    const card = bookAiCard(roster, 'x', noVariance, { title: title('t', 'ai', 'me1'), secondaryTitle: crown('mc1') });
+    expect(main(card)).toMatchObject({ participantIds: ['me1', 'me2'], titleId: 't' });
+    expect(byKey(card, 'comain')).toMatchObject({ participantIds: ['mc1', 'um'], titleId: 's' });
+    expect(byKey(card, 'undercard')?.participantIds).toEqual(['mc2', 'mc3']);
+    expect(byKey(card, 'undercard')?.titleId).toBeUndefined();
+  });
+
+  it('the champion edge applies to the secondary champion', () => {
+    // mc1: (50 + 50) × 2 = 200 vs um: 70 + 50 = 120 → cu 0.5, mc1 câștigă.
+    const card = bookAiCard(roster, 'x', noVariance, { secondaryTitle: crown('mc1') });
+    expect(byKey(card, 'comain')?.winnerId).toBe('mc1');
+  });
+
+  it('a wrestling feud takes the co-main; the secondary title moves to the undercard', () => {
+    const card = bookAiCard(roster, 'x', noVariance, {
+      secondaryTitle: crown('mc1'),
+      feud: feud('f', 'ai', ['o', 'j']),
+    });
+    expect(byKey(card, 'comain')?.participantIds).toEqual(['o', 'j']);
+    expect(byKey(card, 'undercard')).toMatchObject({ participantIds: ['mc1', 'um'], titleId: 's' });
+  });
+
+  it('a vacant secondary title goes to the top two non-main-eventers', () => {
+    const card = bookAiCard(roster, 'x', noVariance, { secondaryTitle: crown() });
+    expect(byKey(card, 'comain')).toMatchObject({ participantIds: ['um', 'mc2'], titleId: 's' });
+  });
+
+  it('no secondary title match when its champion is tired', () => {
+    const tired = roster.map((x) => (x.id === 'mc1' ? { ...x, fatigue: 90 } : x));
+    const card = bookAiCard(tired, 'x', noVariance, { secondaryTitle: crown('mc1') });
+    expect(card.some((s) => s.titleId === 's')).toBe(false);
+    expect(card.filter((s) => s.type === 'Match')).toHaveLength(3);
+  });
+});
+
+describe('relinquishSecondary', () => {
+  it('a wrestler who holds both titles gives up the secondary one', () => {
+    const main = { ...title('t', 'ai', 'me1', 70), history: [{ wrestlerId: 'me1', wonWeek: 6, defenses: 0 }] };
+    const crown = { ...title('s', 'ai', 'me1', 40), history: [{ wrestlerId: 'me1', wonWeek: 2, defenses: 3 }] };
+    const other = title('o', 'other', 'x');
+    const out = relinquishSecondary([main, crown, other], 'ai', 6);
+    expect(out[0]).toBe(main);
+    expect(out[1]?.holderId).toBeUndefined();
+    expect(out[1]?.history).toEqual([{ wrestlerId: 'me1', wonWeek: 2, defenses: 3, lostWeek: 6 }]);
+    expect(out[2]).toBe(other);
+  });
+
+  it('leaves different champions alone', () => {
+    const titles = [title('t', 'ai', 'me1', 70), title('s', 'ai', 'mc1', 40)];
+    expect(relinquishSecondary(titles, 'ai', 6)).toEqual(titles);
+  });
+});
+
 describe('updateAiFeuds', () => {
   it('starts a feud between the champion and the best wrestler they have not feuded with', () => {
     const fresh = updateAiFeuds([], 'ai', roster, title('t', 'ai', 'me1'), 5);
@@ -373,7 +432,7 @@ describe('runAiWeek with titles and feuds', () => {
       wrestlers: roster,
       contracts,
       chemistry: [],
-      titles: [title('t', 'ai', 'me1'), title('pt', 'player', 'p1')],
+      titles: [title('t', 'ai', 'me1'), title('s', 'ai', 'mc1', 40), title('pt', 'player', 'p1')],
       feuds: [feud('f', 'ai', ['um', 'mc2'], 2, 30), playerFeud],
     },
     noVariance,
@@ -388,6 +447,12 @@ describe('runAiWeek with titles and feuds', () => {
     const t = out.titles.find((x) => x.id === 't');
     expect(t?.holderId).toBe('me1');
     expect(t?.history.at(-1)?.defenses).toBe(1);
+  });
+
+  it('also defends the secondary title (feud in the co-main, so in the undercard)', () => {
+    const undercard = show?.segments.find((s) => s.id.endsWith('-undercard'));
+    expect(undercard).toMatchObject({ titleId: 's', participantIds: ['mc1', 'mc3'], winnerId: 'mc1' });
+    expect(out.titles.find((x) => x.id === 's')?.history.at(-1)?.defenses).toBe(1);
     expect(out.titles.find((t) => t.id === 'pt')?.holderId).toBe('p1');
   });
 

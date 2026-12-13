@@ -6,7 +6,7 @@ import { askingWage, contractedIds, signContract, weeksRemaining } from './contr
 import { activeFeudOf, applyShowHeat, createFeud, endFeud, isActive, weeklyFeudDecay } from './feudEngine';
 import { calculateWeeklyPayroll, processShow } from './progressionEngine';
 import { runShow } from './showEngine';
-import { processTitleMatches } from './titleEngine';
+import { processTitleMatches, vacateTitles } from './titleEngine';
 
 /** Constantele pentru promoțiile AI (CLAUDE.md §8, Faza 5). */
 export const AI = {
@@ -59,6 +59,8 @@ export function pickAiWinner(a: Wrestler, b: Wrestler, rng: Rng = Math.random, c
 export interface AiStorylines {
   /** Titlul principal al promoției (cel mai prestigios), dacă are unul. */
   title?: Title;
+  /** Titlul secundar (al doilea ca prestigiu), dacă are unul. */
+  secondaryTitle?: Title;
   /** Feud-ul activ al promoției, dacă are unul. */
   feud?: Feud;
 }
@@ -70,8 +72,11 @@ export interface AiStorylines {
  *   să apară în fiecare săptămână;
  * - Main Event: dacă există titlu și campionul e disponibil, campionul vs rivalul lui din feud (dacă e
  *   disponibil) sau primul din ordine; titlu vacant → primii 2, pentru titlu; altfel primii 2, fără titlu;
- * - Co-Main: rivalii feud-ului, dacă pot lupta și nu sunt deja în Main Event; altfel următorii 2;
- * - Undercard: următorii 2;
+ * - cele două meciuri din mijloc (Co-Main, apoi Undercard) se ocupă în ordinea:
+ *   1. rivalii feud-ului, dacă pot lupta și nu sunt deja în Main Event;
+ *   2. titlul secundar: campionul secundar (dacă e disponibil) vs primul wrestler liber care nu e Main Event
+ *      (sau oricine, dacă nu există); titlu secundar vacant → primii 2 liberi care nu sunt Main Event;
+ *   3. următoarea pereche din ordine;
  * - angle: rivalii rezervați; altfel cel mai bun vorbitor care nu e într-un meci (oboseala nu contează).
  * Segmentele pentru care nu sunt destui wrestleri se omit.
  */
@@ -81,18 +86,23 @@ export function bookAiCard(
   rng: Rng = Math.random,
   storylines: AiStorylines = {},
 ): Segment[] {
-  const { title, feud } = storylines;
+  const { title, secondaryTitle, feud } = storylines;
   const available = aiRosterOrder(roster.filter((w) => w.fatigue <= AI.maxFatigue));
   const byId = new Map(roster.map((w) => [w.id, w]));
   const used = new Set<string>();
   const isFree = (w: Wrestler | undefined): w is Wrestler => w !== undefined && !used.has(w.id) && available.includes(w);
   /** Primul wrestler odihnit și nefolosit, altul decât `except`. */
   const next = (except?: Wrestler) => available.find((w) => !used.has(w.id) && w !== except);
+  /** Ca `next`, dar preferă wrestlerii care nu sunt Main Event (pentru titlul secundar). */
+  const nextMidcard = (except?: Wrestler) =>
+    available.find((w) => !used.has(w.id) && w !== except && w.push !== 'Main Event') ?? next(except);
   /** Următoarea pereche din ordine. */
-  const pair = (): [Wrestler | undefined, Wrestler | undefined] => {
-    const a = next();
-    return [a, a ? next(a) : undefined];
+  const pair = (pick = next): [Wrestler | undefined, Wrestler | undefined] => {
+    const a = pick();
+    return [a, a ? pick(a) : undefined];
   };
+  const holderOf = (titleId: string | undefined) =>
+    titleId === undefined ? undefined : [title, secondaryTitle].find((t) => t?.id === titleId)?.holderId;
 
   const match = (a: Wrestler | undefined, b: Wrestler | undefined, minutes: number, key: string, titleId?: string): Segment[] => {
     if (!a || !b) return [];
@@ -102,7 +112,7 @@ export function bookAiCard(
       id: `${idPrefix}-${key}`,
       type: 'Match',
       participantIds: [a.id, b.id],
-      winnerId: pickAiWinner(a, b, rng, titleId !== undefined ? title?.holderId : undefined),
+      winnerId: pickAiWinner(a, b, rng, holderOf(titleId)),
       durationMinutes: minutes,
       roadAgentNotes: ['CleanFinish'],
     };
@@ -132,13 +142,34 @@ export function bookAiCard(
     main = match(...pair(), AI.durations.mainEvent, 'main', vacant ? title.id : undefined);
   }
 
-  // Co-Main: rivalii feud-ului, dacă pot lupta și nu sunt deja în Main Event.
-  const coMain =
-    isFree(fa) && isFree(fb)
-      ? match(fa, fb, AI.durations.coMainEvent, 'comain')
-      : match(...pair(), AI.durations.coMainEvent, 'comain');
+  // Meciurile din mijloc: Co-Main, apoi Undercard.
+  const slots = [
+    { key: 'comain', minutes: AI.durations.coMainEvent },
+    { key: 'undercard', minutes: AI.durations.undercard },
+  ] as const;
+  const middle: Segment[] = [];
+  const book = (a: Wrestler | undefined, b: Wrestler | undefined, titleId?: string) => {
+    const slot = slots[middle.length];
+    if (slot) middle.push(...match(a, b, slot.minutes, slot.key, titleId));
+  };
 
-  const undercard = match(...pair(), AI.durations.undercard, 'undercard');
+  // 1. Rivalii feud-ului, dacă pot lupta și nu sunt deja în Main Event.
+  if (isFree(fa) && isFree(fb)) book(fa, fb);
+
+  // 2. Titlul secundar.
+  if (secondaryTitle) {
+    const holder = secondaryTitle.holderId !== undefined ? byId.get(secondaryTitle.holderId) : undefined;
+    if (holder && isFree(holder)) book(holder, nextMidcard(holder), secondaryTitle.id);
+    else if (secondaryTitle.holderId === undefined) book(...pair(nextMidcard), secondaryTitle.id);
+  }
+
+  // 3. Restul, în ordine.
+  while (middle.length < slots.length) {
+    const before = middle.length;
+    book(...pair());
+    if (middle.length === before) break;
+  }
+  const [coMain, undercard] = middle;
 
   // Angle: rivalii rezervați; altfel cel mai bun vorbitor care nu e într-un meci.
   const speaker = aiRosterOrder(roster)
@@ -157,7 +188,7 @@ export function bookAiCard(
       ]
     : [];
 
-  return [...undercard, ...angle, ...coMain, ...main];
+  return [...(undercard ? [undercard] : []), ...angle, ...(coMain ? [coMain] : []), ...main];
 }
 
 /**
@@ -224,9 +255,25 @@ export interface AiWeekOutcome {
   feuds: Feud[];
 }
 
+/** Titlurile unei promoții, de la cel mai prestigios la cel mai puțin prestigios. */
+export function titlesOfPromotion(titles: readonly Title[], promotionId: string): Title[] {
+  return titles.filter((t) => t.promotionId === promotionId).toSorted((a, b) => b.prestige - a.prestige);
+}
+
+/**
+ * Un campion AI nu ține ambele titluri: dacă cel care deține titlul principal deține și titlul secundar,
+ * renunță la cel secundar (devine vacant, domnia se încheie în `week`).
+ */
+export function relinquishSecondary(titles: readonly Title[], promotionId: string, week: number): Title[] {
+  const [main, secondary] = titlesOfPromotion(titles, promotionId);
+  if (!main || !secondary || main.holderId === undefined || secondary.holderId !== main.holderId) return [...titles];
+  const [vacated] = vacateTitles([secondary], new Set([main.holderId]), week);
+  return titles.map((t) => (t.id === secondary.id && vacated ? vacated : t));
+}
+
 /** Titlul principal (cel mai prestigios) al unei promoții. */
 export function mainTitleOf(titles: readonly Title[], promotionId: string): Title | undefined {
-  return titles.filter((t) => t.promotionId === promotionId).toSorted((a, b) => b.prestige - a.prestige)[0];
+  return titlesOfPromotion(titles, promotionId)[0];
 }
 
 /**
@@ -249,9 +296,10 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
     const signed = new Set(contracts.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId));
     const roster = wrestlers.filter((w) => signed.has(w.id));
     const storylines: AiStorylines = {};
-    const title = mainTitleOf(titles, promotion.id);
+    const [title, secondaryTitle] = titlesOfPromotion(titles, promotion.id);
     const feud = feuds.find((f) => f.promotionId === promotion.id && isActive(f));
     if (title) storylines.title = title;
+    if (secondaryTitle) storylines.secondaryTitle = secondaryTitle;
     if (feud) storylines.feud = feud;
     const segments = bookAiCard(roster, `${promotion.id}-w${week}`, rng, storylines);
 
@@ -265,7 +313,7 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds }, rng);
       const withTitles = processTitleMatches(rated, titles, wrestlers);
       const withHeat = applyShowHeat(withTitles.show, feuds, wrestlers);
-      titles = withTitles.titles;
+      titles = relinquishSecondary(withTitles.titles, promotion.id, week);
       feuds = withHeat.feuds;
       const outcome = processShow({ show: withHeat.show, wrestlers, promotion, contracts });
       wrestlers = outcome.wrestlers;

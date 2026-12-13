@@ -146,6 +146,19 @@ describe('save game', () => {
     expect(parseSaveGame(v2).titles).toEqual(seedTitles);
   });
 
+  it('gives a v8 save the secondary AI titles and keeps the titles it already has', () => {
+    const data = sampleData();
+    const apex = data.titles.find((t) => t.id === 't-ase-universal');
+    if (!apex) throw new Error('missing title');
+    apex.prestige = 90; // schimbat în joc: nu trebuie suprascris
+    const old = { ...data, titles: data.titles.filter((t) => t.id !== 't-ase-crown' && t.id !== 't-up-tide') };
+    const loaded = parseSaveGame(JSON.stringify({ version: 8, savedAt: '2026-12-10T00:00:00.000Z', data: old }));
+    expect(loaded.titles.find((t) => t.id === 't-ase-crown')?.holderId).toBe('w-dex-monroe');
+    expect(loaded.titles.find((t) => t.id === 't-up-tide')?.holderId).toBe('w-ren-takeda');
+    expect(loaded.titles.find((t) => t.id === 't-ase-universal')?.prestige).toBe(90);
+    expect(loaded.titles).toHaveLength(seedTitles.length);
+  });
+
   it('gives a v7 save the AI titles; a champion who is no longer there leaves it vacant', () => {
     const data = sampleData();
     const old = {
