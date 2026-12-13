@@ -18,6 +18,7 @@ import {
   evaluateOffer,
   expireContracts,
   isLocked,
+  releaseManagers,
   signContract,
   signedIds,
 } from '@/engine/contractEngine';
@@ -396,7 +397,8 @@ export const useGameStore = create<GameState>()(
           ];
           set({
             currentDay: outcome.currentDay,
-            wrestlers: outcome.wrestlers,
+            // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
+            wrestlers: releaseManagers(outcome.wrestlers, signing.contracts),
             promotions,
             worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
             worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),

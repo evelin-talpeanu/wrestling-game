@@ -107,3 +107,21 @@ export function signedIds(contracts: readonly Contract[], promotionId: string): 
 export function contractedIds(contracts: readonly Contract[]): Set<string> {
   return new Set(contracts.map((c) => c.wrestlerId));
 }
+
+/**
+ * Rupe legăturile manager–client care nu mai sunt valide (Faza 10): managerul nu mai există sau cei doi
+ * nu mai au contract la aceeași promoție (unul a plecat, a devenit agent liber sau a semnat în altă parte).
+ * Funcție pură: wrestlerii neschimbați sunt păstrați ca referință.
+ */
+export function releaseManagers(wrestlers: readonly Wrestler[], contracts: readonly Contract[]): Wrestler[] {
+  const promotionOf = new Map(contracts.map((c) => [c.wrestlerId, c.promotionId]));
+  const exists = new Set(wrestlers.map((w) => w.id));
+  return wrestlers.map((w) => {
+    if (w.managerId === undefined) return w;
+    const own = promotionOf.get(w.id);
+    const managers = promotionOf.get(w.managerId);
+    if (exists.has(w.managerId) && own !== undefined && own === managers) return w;
+    const { managerId: _released, ...rest } = w;
+    return rest;
+  });
+}
