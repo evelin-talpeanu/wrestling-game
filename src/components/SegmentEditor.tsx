@@ -10,7 +10,7 @@ import { signedIds } from '@/engine/contractEngine';
 import { feudForSegment, feudModifier } from '@/engine/feudEngine';
 import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { cn } from '@/lib/utils';
-import { useGameStore } from '@/store/gameStore';
+import { playerTitlesOf, useGameStore } from '@/store/gameStore';
 import { ROAD_AGENT_NOTES, type Segment } from '@/types/game';
 
 const NO_TITLE = 'none';
@@ -26,10 +26,11 @@ interface SegmentEditorProps {
 
 export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }: SegmentEditorProps) {
   const wrestlers = useGameStore((s) => s.wrestlers);
-  const titles = useGameStore((s) => s.titles);
+  const allTitles = useGameStore((s) => s.titles);
   const feuds = useGameStore((s) => s.feuds);
   const contracts = useGameStore((s) => s.contracts);
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const titles = useMemo(() => playerTitlesOf({ titles: allTitles, playerPromotionId }), [allTitles, playerPromotionId]);
   const signed = useMemo(() => signedIds(contracts, playerPromotionId), [contracts, playerPromotionId]);
   const feud = feudForSegment(segment, feuds);
   const updateSegment = useGameStore((s) => s.updateSegment);

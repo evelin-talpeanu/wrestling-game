@@ -21,5 +21,21 @@
     "promotionId": "p-crimson-harbor",
     "prestige": 25,
     "history": []
+  },
+  {
+    "id": "t-ase-universal",
+    "name": "Apex Universal Championship",
+    "promotionId": "p-apex-spectacle",
+    "prestige": 78,
+    "holderId": "w-titan-cross",
+    "history": [{ "wrestlerId": "w-titan-cross", "wonWeek": 0, "defenses": 6 }]
+  },
+  {
+    "id": "t-up-championship",
+    "name": "Undertow Pro Championship",
+    "promotionId": "p-undertow-pro",
+    "prestige": 52,
+    "holderId": "w-ansel-krieger",
+    "history": [{ "wrestlerId": "w-ansel-krieger", "wonWeek": 0, "defenses": 2 }]
   }
 ]

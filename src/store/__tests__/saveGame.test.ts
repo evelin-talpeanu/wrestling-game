@@ -146,6 +146,22 @@ describe('save game', () => {
     expect(parseSaveGame(v2).titles).toEqual(seedTitles);
   });
 
+  it('gives a v7 save the AI titles; a champion who is no longer there leaves it vacant', () => {
+    const data = sampleData();
+    const old = {
+      ...data,
+      titles: data.titles.filter((t) => t.promotionId === PLAYER_PROMOTION_ID),
+      // Titan Cross nu mai are contract la Apex.
+      contracts: data.contracts.filter((c) => c.wrestlerId !== 'w-titan-cross'),
+    };
+    const loaded = parseSaveGame(JSON.stringify({ version: 7, savedAt: '2026-12-10T00:00:00.000Z', data: old }));
+    expect(loaded.titles.map((t) => t.id).toSorted()).toEqual(seedTitles.map((t) => t.id).toSorted());
+    const apex = loaded.titles.find((t) => t.id === 't-ase-universal');
+    expect(apex?.holderId).toBeUndefined();
+    expect(apex?.history).toEqual([]);
+    expect(loaded.titles.find((t) => t.id === 't-up-championship')?.holderId).toBe('w-ansel-krieger');
+  });
+
   it('gives a v6 save (no AI news) an empty news list, and rejects a bad news entry', () => {
     const file = JSON.parse(serializeGame(sampleData())) as { version: number; data: Record<string, unknown> };
     delete file.data.worldNews;

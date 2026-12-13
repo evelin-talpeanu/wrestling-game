@@ -11,12 +11,30 @@ import {
 } from '@/data/parse';
 import { seedContracts, seedTitles, seedWrestlers } from '@/data';
 import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
-import type { Contract, Wrestler } from '@/types/game';
+import type { Contract, Title, Wrestler } from '@/types/game';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 import type { WorldEvent, WorldEventKind } from '@/types/world';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
+
+/**
+ * Migrare la v8 (titluri AI): adaugă titlurile din seed care lipsesc, pentru promoțiile existente.
+ * Campionul din seed se păstrează doar dacă are contract cu promoția titlului; altfel titlul e vacant.
+ */
+export function addMissingSeedTitles(titles: Title[], contracts: readonly Contract[], promotionIds: ReadonlySet<string>): Title[] {
+  const known = new Set(titles.map((t) => t.id));
+  const added = seedTitles
+    .filter((t) => !known.has(t.id) && promotionIds.has(t.promotionId))
+    .map((t): Title => {
+      const holderSigned =
+        t.holderId !== undefined && contracts.some((c) => c.wrestlerId === t.holderId && c.promotionId === t.promotionId);
+      if (holderSigned) return structuredClone(t);
+      const { holderId: _gone, ...rest } = structuredClone(t);
+      return { ...rest, history: [] };
+    });
+  return [...titles, ...added];
+}
 
 const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left'];
 
@@ -167,15 +185,20 @@ export function parseSaveGame(json: string): GameData {
   if (!data.promotions.some((p) => p.id === data.playerPromotionId)) {
     throw new Error('Invalid save: player promotion not found');
   }
+  let migrated = data;
+  const promotionIds = new Set(data.promotions.map((p) => p.id));
   if (version < 6) {
     const world = addMissingSeedWorld(
       data.wrestlers,
       data.contracts,
-      new Set(data.promotions.map((p) => p.id)),
+      promotionIds,
       data.playerPromotionId,
       weekOfDay(data.currentDay),
     );
-    return { ...data, ...world };
+    migrated = { ...migrated, ...world };
   }
-  return data;
+  if (version < 8) {
+    migrated = { ...migrated, titles: addMissingSeedTitles(migrated.titles, migrated.contracts, promotionIds) };
+  }
+  return migrated;
 }

@@ -37,12 +37,14 @@ describe('seed data', () => {
     expect(seedPromotions.some((p) => p.id === PLAYER_PROMOTION_ID)).toBe(true);
   });
 
-  it('titles belong to the player promotion and champions exist', () => {
-    const ids = new Set(seedWrestlers.map((w) => w.id));
-    expect(seedTitles.length).toBeGreaterThan(0);
+  it('every promotion has a title; champions are under contract with that promotion', () => {
+    for (const p of seedPromotions) {
+      expect(seedTitles.some((t) => t.promotionId === p.id)).toBe(true);
+    }
     for (const t of seedTitles) {
-      expect(t.promotionId).toBe(PLAYER_PROMOTION_ID);
-      if (t.holderId) expect(ids.has(t.holderId)).toBe(true);
+      if (t.holderId) {
+        expect(seedContracts.some((c) => c.wrestlerId === t.holderId && c.promotionId === t.promotionId)).toBe(true);
+      }
     }
   });
 

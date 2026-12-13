@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { validateCard } from '@/engine/bookingValidation';
 import { signedIds } from '@/engine/contractEngine';
 import { daysUntilShowDay, formatDate, isShowDay, SHOW_DAY } from '@/engine/calendar';
-import { selectWeekShow, useGameStore } from '@/store/gameStore';
+import { playerTitlesOf, selectWeekShow, useGameStore } from '@/store/gameStore';
 
 export function BookerPage() {
   const navigate = useNavigate();
@@ -21,9 +21,10 @@ export function BookerPage() {
   const runShow = useGameStore((s) => s.runShow);
 
   const { segments } = booking;
-  const titles = useGameStore((s) => s.titles);
+  const allTitles = useGameStore((s) => s.titles);
   const contracts = useGameStore((s) => s.contracts);
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const titles = useMemo(() => playerTitlesOf({ titles: allTitles, playerPromotionId }), [allTitles, playerPromotionId]);
   const signed = useMemo(() => signedIds(contracts, playerPromotionId), [contracts, playerPromotionId]);
   const { cardErrors, segmentErrors } = useMemo(
     () => validateCard(segments, wrestlers, titles, signed),

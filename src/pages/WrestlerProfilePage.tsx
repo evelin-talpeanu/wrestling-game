@@ -58,7 +58,7 @@ export function WrestlerProfilePage() {
         <div className="flex flex-wrap gap-2">
           {rivalId && feud && (
             <Link
-              to="/feuds"
+              to={feud.promotionId === playerPromotionId ? '/feuds' : '/world'}
               className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/40 bg-orange-500/10 px-3 py-1 text-sm font-medium text-orange-300 hover:bg-orange-500/20"
             >
               <Flame className="size-3.5" /> Feuding with {nameOf(rivalId)} · heat {feud.heat}
@@ -67,7 +67,7 @@ export function WrestlerProfilePage() {
           {held.map((t) => (
             <Link
               key={t.id}
-              to="/titles"
+              to={t.promotionId === playerPromotionId ? '/titles' : '/world'}
               className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-sm font-medium text-amber-300 hover:bg-amber-500/20"
             >
               <Trophy className="size-3.5" /> {t.name}

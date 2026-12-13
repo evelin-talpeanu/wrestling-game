@@ -116,8 +116,14 @@ export function applyShowHeat(
 /**
  * Final de săptămână: feud-urile active care n-au apărut în show-ul săptămânii pierd heat;
  * cele ajunse la 0 se încheie în săptămâna respectivă.
+ * Cu `promotionId`, sunt atinse doar feud-urile acelei promoții (fiecare promoție are show-ul ei).
  */
-export function weeklyFeudDecay(feuds: readonly Feud[], weekShow: Show | undefined, week: number): Feud[] {
+export function weeklyFeudDecay(
+  feuds: readonly Feud[],
+  weekShow: Show | undefined,
+  week: number,
+  promotionId?: string,
+): Feud[] {
   const featured = new Set(
     (weekShow?.segments ?? []).flatMap((s) => {
       const f = feudForSegment(s, feuds);
@@ -125,6 +131,7 @@ export function weeklyFeudDecay(feuds: readonly Feud[], weekShow: Show | undefin
     }),
   );
   return feuds.map((f) => {
+    if (promotionId !== undefined && f.promotionId !== promotionId) return f;
     if (!isActive(f) || featured.has(f.id)) return f;
     const heat = clampHeat(f.heat - FEUDS.weeklyDecay);
     return heat === 0 ? { ...f, heat, endedWeek: week } : { ...f, heat };

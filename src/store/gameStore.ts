@@ -31,7 +31,7 @@ import { advanceDay as advanceDayEngine, processShow } from '@/engine/progressio
 import { runShow as simulateShow } from '@/engine/showEngine';
 import { processTitleMatches, vacateTitles } from '@/engine/titleEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
-import type { Segment, Show } from '@/types/game';
+import type { Feud, Segment, Show, Title } from '@/types/game';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_STORAGE_KEY, SAVE_VERSION, serializeGame } from './saveGame';
 
@@ -157,6 +157,16 @@ export function signedIdsOf(s: GameData): Set<string> {
   return signedIds(s.contracts, s.playerPromotionId);
 }
 
+/** Titlurile promoției jucătorului. Listă nouă la fiecare apel: în componente, folosește cu useMemo. */
+export function playerTitlesOf(s: Pick<GameData, 'titles' | 'playerPromotionId'>): Title[] {
+  return s.titles.filter((t) => t.promotionId === s.playerPromotionId);
+}
+
+/** Feud-urile promoției jucătorului. Listă nouă la fiecare apel: în componente, folosește cu useMemo. */
+export function playerFeudsOf(s: Pick<GameData, 'feuds' | 'playerPromotionId'>): Feud[] {
+  return s.feuds.filter((f) => f.promotionId === s.playerPromotionId);
+}
+
 /** localStorage cu același format și aceeași validare ca la Export/Import. */
 const saveStorage: PersistStorage<GameData> = {
   getItem: (name) => {
@@ -232,7 +242,7 @@ export const useGameStore = create<GameState>()(
             !promotion ||
             !isShowDay(s.currentDay) ||
             selectWeekShow(s) ||
-            !isCardValid(s.booking.segments, s.wrestlers, s.titles, signedIdsOf(s))
+            !isCardValid(s.booking.segments, s.wrestlers, playerTitlesOf(s), signedIdsOf(s))
           ) {
             return null;
           }
@@ -284,6 +294,8 @@ export const useGameStore = create<GameState>()(
                 wrestlers: s.wrestlers,
                 contracts: s.contracts,
                 chemistry: s.chemistry,
+                titles: s.titles,
+                feuds: s.feuds,
               })
             : undefined;
           const outcome = advanceDayEngine({
@@ -308,6 +320,14 @@ export const useGameStore = create<GameState>()(
           const leftIds = new Set(
             expired.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId),
           );
+          // Oricine pleacă (de la jucător sau de la AI) își lasă titlurile vacante și își încheie feud-urile.
+          const anyLeftIds = new Set(expired.map((c) => c.wrestlerId));
+          const titles = vacateTitles(ai?.titles ?? s.titles, anyLeftIds, finishedWeek);
+          const feuds = endFeudsOf(
+            weeklyFeudDecay(ai?.feuds ?? s.feuds, selectWeekShow(s), finishedWeek, promotion.id),
+            anyLeftIds,
+            finishedWeek,
+          );
           const promotions = (ai?.promotions ?? s.promotions).map((p) => (p.id === promotion.id ? outcome.promotion : p));
           // Promoțiile AI reînnoiesc și semnează la începutul săptămânii noi, după expirări.
           const signing = runAiSigning({
@@ -325,8 +345,8 @@ export const useGameStore = create<GameState>()(
             worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
             worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),
             contracts: signing.contracts,
-            titles: vacateTitles(s.titles, leftIds, finishedWeek),
-            feuds: endFeudsOf(weeklyFeudDecay(s.feuds, selectWeekShow(s), finishedWeek), leftIds, finishedWeek),
+            titles,
+            feuds,
             booking: {
               showName: keepName ? s.booking.showName : defaultShowName(outcome.currentDay),
               segments: ranShow ? [] : s.booking.segments,
@@ -383,7 +403,11 @@ export const useGameStore = create<GameState>()(
         },
 
         endFeud: (id) =>
-          set((s) => ({ feuds: s.feuds.map((f) => (f.id === id ? endFeudEngine(f, selectCurrentWeek(s)) : f)) })),
+          set((s) => ({
+            feuds: s.feuds.map((f) =>
+              f.id === id && f.promotionId === s.playerPromotionId ? endFeudEngine(f, selectCurrentWeek(s)) : f,
+            ),
+          })),
 
         resetSave: () => {
           useGameStore.persist.clearStorage();

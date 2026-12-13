@@ -107,6 +107,15 @@ describe('applyShowHeat', () => {
   });
 });
 
+describe('weeklyFeudDecay per promotion', () => {
+  it('only touches the feuds of the given promotion', () => {
+    const ours = feud('f1', ['a', 'b'], 30);
+    const theirs = feud('f2', ['c', 'd'], 30, { promotionId: 'other' });
+    const out = weeklyFeudDecay([ours, theirs], undefined, 3, 'p');
+    expect(out.map((f) => f.heat)).toEqual([30 - FEUDS.weeklyDecay, 30]);
+  });
+});
+
 describe('weeklyFeudDecay', () => {
   it('feuds missing from the show lose heat; featured ones do not', () => {
     const feuds = [feud('f1', ['a', 'b'], 30), feud('f2', ['c', 'd'], 30)];

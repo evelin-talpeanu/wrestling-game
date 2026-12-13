@@ -1,5 +1,5 @@
 import { Flame, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
 import { StatBar } from '@/components/StatBar';
@@ -9,11 +9,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { formatCalendar } from '@/engine/calendar';
 import { signedIds } from '@/engine/contractEngine';
 import { activeFeudOf, FEUDS, feudModifier, isActive } from '@/engine/feudEngine';
-import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
+import { playerFeudsOf, selectCurrentWeek, useGameStore } from '@/store/gameStore';
 import type { Feud } from '@/types/game';
 
 export function FeudsPage() {
-  const feuds = useGameStore((s) => s.feuds);
+  const allFeuds = useGameStore((s) => s.feuds);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  // Feud-urile promoțiilor AI apar pe pagina World.
+  const feuds = useMemo(
+    () => playerFeudsOf({ feuds: allFeuds, playerPromotionId }),
+    [allFeuds, playerPromotionId],
+  );
   const active = feuds.filter(isActive).toSorted((a, b) => b.heat - a.heat);
   const ended = feuds.filter((f) => !isActive(f)).toReversed();
 

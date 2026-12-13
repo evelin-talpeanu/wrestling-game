@@ -1,4 +1,4 @@
-import { Globe, Newspaper } from 'lucide-react';
+import { Flame, Globe, Newspaper, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { RatingBadge } from '@/components/RatingBadge';
@@ -6,11 +6,13 @@ import { SegmentResultList, ShowFinances } from '@/components/ShowCard';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { aiRosterOrder } from '@/engine/aiEngine';
+import { aiRosterOrder, mainTitleOf } from '@/engine/aiEngine';
 import { formatCalendar } from '@/engine/calendar';
+import { isActive } from '@/engine/feudEngine';
+import { reignLength } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { useGameStore } from '@/store/gameStore';
+import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
 import type { Promotion, Show } from '@/types/game';
 import type { WorldEvent } from '@/types/world';
 
@@ -99,6 +101,12 @@ function NewsFeed() {
 function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }) {
   const wrestlers = useGameStore((s) => s.wrestlers);
   const contracts = useGameStore((s) => s.contracts);
+  const titles = useGameStore((s) => s.titles);
+  const feuds = useGameStore((s) => s.feuds);
+  const currentWeek = useGameStore(selectCurrentWeek);
+  const title = mainTitleOf(titles, promotion.id);
+  const feud = feuds.find((f) => f.promotionId === promotion.id && isActive(f));
+  const reign = title?.holderId !== undefined ? title.history.at(-1) : undefined;
   const latest = shows.at(-1);
   const [openShowId, setOpenShowId] = useState<string | null>(null);
   const openShow = shows.find((s) => s.id === openShowId) ?? latest;
@@ -121,6 +129,27 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
           <Stat label="Roster" value={String(roster.length)} />
           <Stat label="Last show" value={latest ? String(latest.overallRating ?? 0) : '—'} />
         </dl>
+        <div className="flex flex-wrap gap-2 pt-2">
+          {title && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-sm text-amber-300">
+              <Trophy className="size-3.5" />
+              <span className="font-medium">{title.name}</span>
+              <span className="text-amber-300/80">
+                {title.holderId !== undefined
+                  ? `· ${nameOf(title.holderId)}${reign ? `, ${reignLength(reign, currentWeek)} wk, ${reign.defenses} def.` : ''}`
+                  : '· Vacant'}{' '}
+                · prestige {title.prestige}
+              </span>
+            </span>
+          )}
+          {feud && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/40 bg-orange-500/10 px-3 py-1 text-sm text-orange-300">
+              <Flame className="size-3.5" />
+              <span className="font-medium">{feud.wrestlerIds.map(nameOf).join(' vs ')}</span>
+              <span className="text-orange-300/80">· heat {feud.heat}</span>
+            </span>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-2">
@@ -138,9 +167,13 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
               {roster.map((w) => (
                 <TableRow key={w.id}>
                   <TableCell>
-                    <Link to={`/roster/${w.id}`} className="font-medium underline-offset-4 hover:underline">
-                      {w.name}
-                    </Link>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Link to={`/roster/${w.id}`} className="font-medium underline-offset-4 hover:underline">
+                        {w.name}
+                      </Link>
+                      {title?.holderId === w.id && <Trophy className="size-3.5 text-amber-300" aria-label="Champion" />}
+                      {feud?.wrestlerIds.includes(w.id) && <Flame className="size-3.5 text-orange-300" aria-label="In a feud" />}
+                    </span>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{w.push}</TableCell>
                   <TableCell className="text-right tabular-nums">{w.popularity}</TableCell>

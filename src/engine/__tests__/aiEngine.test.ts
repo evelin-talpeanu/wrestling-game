@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Contract, Promotion, PushLevel, Wrestler } from '@/types/game';
+import type { Contract, Feud, Promotion, PushLevel, Segment, Title, Wrestler } from '@/types/game';
 import {
   AI,
   aiDepartures,
@@ -9,6 +9,7 @@ import {
   pickAiWinner,
   runAiSigning,
   runAiWeek,
+  updateAiFeuds,
 } from '../aiEngine';
 import { advanceWeek, calculateShowRevenue, calculateWeeklyPayroll } from '../progressionEngine';
 import { makeWrestler, noVariance } from './fixtures';
@@ -48,6 +49,9 @@ describe('pickAiWinner', () => {
     const a = w('a', 'Midcard', 75, { momentum: 75 }); // 150
     const b = w('b', 'Midcard', 25, { momentum: 25 }); // 50 → a câștigă cu 75%
     expect(pickAiWinner(a, b, () => 0.74)).toBe('a');
+    // Campionul b: 50 × 2 = 100 din 250 → b câștigă de la 0.6 în sus.
+    expect(pickAiWinner(a, b, () => 0.59, 'b')).toBe('a');
+    expect(pickAiWinner(a, b, () => 0.61, 'b')).toBe('b');
     expect(pickAiWinner(a, b, () => 0.76)).toBe('b');
   });
 });
@@ -216,7 +220,16 @@ describe('runAiWeek', () => {
   const all = [...roster, w('p1', 'Main Event', 60)];
 
   const out = runAiWeek(
-    { week: 4, playerPromotionId: 'player', promotions: [player, ai, empty], wrestlers: all, contracts, chemistry: [] },
+    {
+      week: 4,
+      playerPromotionId: 'player',
+      promotions: [player, ai, empty],
+      wrestlers: all,
+      contracts,
+      chemistry: [],
+      titles: [],
+      feuds: [],
+    },
     noVariance,
   );
 
@@ -258,5 +271,131 @@ describe('runAiWeek', () => {
     });
     expect(week.wrestlers.find((x) => x.id === 'me2')?.fatigue).toBe(40);
     expect(week.wrestlers.find((x) => x.id === 'p1')?.fatigue).toBe(30);
+  });
+});
+
+function title(id: string, promotionId: string, holderId?: string, prestige = 60): Title {
+  const t: Title = { id, name: id.toUpperCase(), promotionId, prestige, history: [] };
+  if (holderId !== undefined) {
+    t.holderId = holderId;
+    t.history = [{ wrestlerId: holderId, wonWeek: 0, defenses: 0 }];
+  }
+  return t;
+}
+
+function feud(id: string, promotionId: string, ids: [string, string], startedWeek = 1, heat = 30): Feud {
+  return { id, promotionId, wrestlerIds: ids, heat, startedWeek };
+}
+
+const main = (card: Segment[]) => card.at(-1);
+const byKey = (card: Segment[], key: string) => card.find((s) => s.id.endsWith(`-${key}`));
+
+describe('bookAiCard with titles and feuds', () => {
+  it('the champion defends against the next wrestler in line', () => {
+    const card = bookAiCard(roster, 'x', noVariance, { title: title('t', 'ai', 'me1') });
+    expect(main(card)).toMatchObject({ participantIds: ['me1', 'me2'], titleId: 't' });
+  });
+
+  it('the champion defends against their feud rival', () => {
+    const card = bookAiCard(roster, 'x', noVariance, {
+      title: title('t', 'ai', 'me1'),
+      feud: feud('f', 'ai', ['mc3', 'me1']),
+    });
+    expect(main(card)).toMatchObject({ participantIds: ['me1', 'mc3'], titleId: 't' });
+    // Rivalii sunt deja în Main Event: Co-Main e următoarea pereche.
+    expect(byKey(card, 'comain')?.participantIds).toEqual(['me2', 'um']);
+  });
+
+  it('a vacant title goes to the top two; a tired champion gets the night off', () => {
+    const vacant = bookAiCard(roster, 'x', noVariance, { title: title('t', 'ai') });
+    expect(main(vacant)).toMatchObject({ participantIds: ['me2', 'me1'], titleId: 't' });
+
+    const tired = roster.map((x) => (x.id === 'me2' ? { ...x, fatigue: AI.maxFatigue + 1 } : x));
+    const card = bookAiCard(tired, 'x', noVariance, { title: title('t', 'ai', 'me2') });
+    expect(main(card)?.titleId).toBeUndefined();
+    expect(card.filter((s) => s.type === 'Match').flatMap((s) => s.participantIds)).not.toContain('me2');
+  });
+
+  it('feud rivals get the co-main event, or the promo if they cannot wrestle', () => {
+    const card = bookAiCard(roster, 'x', noVariance, { feud: feud('f', 'ai', ['o', 'j']) });
+    expect(byKey(card, 'comain')?.participantIds).toEqual(['o', 'j']);
+
+    const tired = roster.map((x) => (x.id === 'o' || x.id === 'j' ? { ...x, fatigue: 90 } : x));
+    const promoCard = bookAiCard(tired, 'x', noVariance, { feud: feud('f', 'ai', ['o', 'j']) });
+    expect(byKey(promoCard, 'angle')?.participantIds).toEqual(['o', 'j']);
+  });
+
+  it('if only one rival is tired, the rested one skips matches to do the promo', () => {
+    const tired = roster.map((x) => (x.id === 'me1' ? { ...x, fatigue: 90 } : x));
+    const card = bookAiCard(tired, 'x', noVariance, { feud: feud('f', 'ai', ['me1', 'me2']) });
+    expect(byKey(card, 'angle')?.participantIds).toEqual(['me1', 'me2']);
+    expect(card.filter((s) => s.type === 'Match').flatMap((s) => s.participantIds)).not.toContain('me2');
+    expect(main(card)?.participantIds).toEqual(['um', 'mc2']);
+  });
+});
+
+describe('updateAiFeuds', () => {
+  it('starts a feud between the champion and the best wrestler they have not feuded with', () => {
+    const fresh = updateAiFeuds([], 'ai', roster, title('t', 'ai', 'me1'), 5);
+    expect(fresh).toEqual([{ id: 'ai-feud-w5', promotionId: 'ai', wrestlerIds: ['me1', 'me2'], heat: 20, startedWeek: 5 }]);
+
+    const old = { ...feud('old', 'ai', ['me1', 'me2']), endedWeek: 4 };
+    const next = updateAiFeuds([old], 'ai', roster, title('t', 'ai', 'me1'), 5);
+    expect(next.at(-1)?.wrestlerIds).toEqual(['me1', 'um']);
+  });
+
+  it('without a champion, the top wrestler leads the feud', () => {
+    expect(updateAiFeuds([], 'ai', roster, undefined, 5)[0]?.wrestlerIds).toEqual(['me2', 'me1']);
+  });
+
+  it(`keeps an active feud, ends it after ${AI.feudMaxWeeks} weeks, and ignores other promotions`, () => {
+    const active = feud('f', 'ai', ['um', 'mc1'], 3);
+    const other = feud('g', 'other', ['x', 'y'], 1);
+    expect(updateAiFeuds([active, other], 'ai', roster, undefined, 3 + AI.feudMaxWeeks - 1)).toEqual([active, other]);
+
+    const after = updateAiFeuds([active, other], 'ai', roster, undefined, 3 + AI.feudMaxWeeks);
+    expect(after[0]).toMatchObject({ id: 'f', endedWeek: 3 + AI.feudMaxWeeks });
+    expect(after[1]).toBe(other);
+    expect(after).toHaveLength(3); // un feud nou pornește imediat
+  });
+});
+
+describe('runAiWeek with titles and feuds', () => {
+  const player = promo('player', 'Player Promo');
+  const ai = promo('ai', 'Undertow Pro');
+  const contracts = roster.map((x) => contract(x.id, 'ai'));
+  const playerFeud = feud('pf', 'player', ['p1', 'p2'], 1, 30);
+  const out = runAiWeek(
+    {
+      week: 4,
+      playerPromotionId: 'player',
+      promotions: [player, ai],
+      wrestlers: roster,
+      contracts,
+      chemistry: [],
+      titles: [title('t', 'ai', 'me1'), title('pt', 'player', 'p1')],
+      feuds: [feud('f', 'ai', ['um', 'mc2'], 2, 30), playerFeud],
+    },
+    noVariance,
+  );
+  const show = out.shows[0];
+
+  it('puts the title on the line and records the result', () => {
+    const mainEvent = show?.segments.at(-1);
+    expect(mainEvent).toMatchObject({ titleId: 't', participantIds: ['me1', 'me2'] });
+    // noVariance (0.5): campionul me1 are 130 × 2 = 260 din 400 → își păstrează titlul.
+    expect(mainEvent?.winnerId).toBe('me1');
+    const t = out.titles.find((x) => x.id === 't');
+    expect(t?.holderId).toBe('me1');
+    expect(t?.history.at(-1)?.defenses).toBe(1);
+    expect(out.titles.find((t) => t.id === 'pt')?.holderId).toBe('p1');
+  });
+
+  it('builds heat for the AI feud and does not touch the player feud', () => {
+    const coMain = show?.segments.find((s) => s.id.endsWith('-comain'));
+    expect(coMain?.participantIds).toEqual(['um', 'mc2']);
+    expect(coMain?.notes?.some((n) => n.includes('feud'))).toBe(true);
+    expect(out.feuds.find((f) => f.id === 'f')?.heat).not.toBe(30 - 5); // apărut în show: fără decay
+    expect(out.feuds.find((f) => f.id === 'pf')).toBe(playerFeud);
   });
 });
