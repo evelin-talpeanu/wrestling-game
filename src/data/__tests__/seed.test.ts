@@ -1,12 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_PROMOTION_ID, seedChemistry, seedPromotions, seedTitles, seedWrestlers } from '../index';
+import {
+  PLAYER_PROMOTION_ID,
+  seedChemistry,
+  seedContracts,
+  seedPromotions,
+  seedTitles,
+  seedWrestlers,
+} from '../index';
 import { parseChemistry, parsePromotion, parseWrestler } from '../parse';
 
 describe('seed data', () => {
-  it('has 15-20 wrestlers with unique ids', () => {
-    expect(seedWrestlers.length).toBeGreaterThanOrEqual(15);
-    expect(seedWrestlers.length).toBeLessThanOrEqual(20);
+  it('wrestlers have unique ids; the player roster has 15-20 wrestlers', () => {
     expect(new Set(seedWrestlers.map((w) => w.id)).size).toBe(seedWrestlers.length);
+    const player = seedContracts.filter((c) => c.promotionId === PLAYER_PROMOTION_ID);
+    expect(player.length).toBeGreaterThanOrEqual(15);
+    expect(player.length).toBeLessThanOrEqual(20);
+  });
+
+  it('every AI promotion has a roster big enough for a 4-segment card', () => {
+    for (const p of seedPromotions.filter((x) => x.id !== PLAYER_PROMOTION_ID)) {
+      expect(seedContracts.filter((c) => c.promotionId === p.id).length).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it('contracts reference existing wrestlers and promotions, one contract per wrestler', () => {
+    const ids = new Set(seedWrestlers.map((w) => w.id));
+    const promos = new Set(seedPromotions.map((p) => p.id));
+    for (const c of seedContracts) {
+      expect(ids.has(c.wrestlerId)).toBe(true);
+      expect(promos.has(c.promotionId)).toBe(true);
+    }
+    expect(new Set(seedContracts.map((c) => c.wrestlerId)).size).toBe(seedContracts.length);
   });
 
   it('contains the player promotion', () => {

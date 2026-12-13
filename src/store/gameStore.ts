@@ -8,8 +8,9 @@ import {
   seedTitles,
   seedWrestlers,
 } from '@/data';
+import { runAiWeek } from '@/engine/aiEngine';
 import { isCardValid } from '@/engine/bookingValidation';
-import { isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
+import { isLastDayOfWeek, isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
 import {
   CONTRACTS,
   evaluateOffer,
@@ -63,7 +64,13 @@ interface GameActions {
 
 export type GameState = GameData & GameActions;
 
-export type NegotiationResult = OfferOutcome | { kind: 'locked'; lockedUntilWeek: number };
+export type NegotiationResult =
+  | OfferOutcome
+  | { kind: 'locked'; lockedUntilWeek: number }
+  | { kind: 'unavailable' }; // Are contract cu altă promoție
+
+/** Câte show-uri AI se păstrează în salvare. */
+export const WORLD_SHOWS_KEPT = 60;
 
 export function defaultShowName(absoluteDay: number): string {
   return `Week ${toCalendar(weekOfDay(absoluteDay)).week} Show`;
@@ -92,6 +99,7 @@ export function createInitialGameData(): GameData {
     negotiationLocks: {},
     booking: { showName: defaultShowName(1), segments: [] },
     showHistory: [],
+    worldShows: [],
     lastShowChanges: {},
   };
 }
@@ -110,6 +118,7 @@ export function pickGameData(s: GameData): GameData {
     negotiationLocks: s.negotiationLocks,
     booking: s.booking,
     showHistory: s.showHistory,
+    worldShows: s.worldShows,
     lastShowChanges: s.lastShowChanges,
   };
 }
@@ -252,12 +261,24 @@ export const useGameStore = create<GameState>()(
           const s = get();
           const promotion = selectPlayerPromotion(s);
           if (!promotion) return { weekEnded: false, payroll: 0, expired: [] };
+          // Promoțiile AI își rulează show-urile la final de săptămână, înainte de odihnă și expirări.
+          const ai = isLastDayOfWeek(s.currentDay)
+            ? runAiWeek({
+                week: selectCurrentWeek(s),
+                playerPromotionId: s.playerPromotionId,
+                promotions: s.promotions,
+                wrestlers: s.wrestlers,
+                contracts: s.contracts,
+                chemistry: s.chemistry,
+              })
+            : undefined;
           const outcome = advanceDayEngine({
             currentDay: s.currentDay,
-            wrestlers: s.wrestlers,
+            wrestlers: ai?.wrestlers ?? s.wrestlers,
             promotion,
             contracts: s.contracts,
             weekShow: selectWeekShow(s),
+            ...(ai ? { otherShows: ai.shows } : {}),
           });
           if (!outcome.weekEnded) {
             set({ currentDay: outcome.currentDay });
@@ -276,7 +297,8 @@ export const useGameStore = create<GameState>()(
           set({
             currentDay: outcome.currentDay,
             wrestlers: outcome.wrestlers,
-            promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
+            promotions: (ai?.promotions ?? s.promotions).map((p) => (p.id === promotion.id ? outcome.promotion : p)),
+            worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
             contracts,
             titles: vacateTitles(s.titles, leftIds, finishedWeek),
             feuds: endFeudsOf(weeklyFeudDecay(s.feuds, selectWeekShow(s), finishedWeek), leftIds, finishedWeek),
@@ -295,6 +317,9 @@ export const useGameStore = create<GameState>()(
           const wrestler = s.wrestlers.find((w) => w.id === wrestlerId);
           const week = selectCurrentWeek(s);
           if (!promotion || !wrestler) return { kind: 'rejected', asking: 0 };
+          if (s.contracts.some((c) => c.wrestlerId === wrestlerId && c.promotionId !== promotion.id)) {
+            return { kind: 'unavailable' };
+          }
           const lockedUntil = s.negotiationLocks[wrestlerId];
           if (lockedUntil !== undefined && isLocked(lockedUntil, week)) {
             return { kind: 'locked', lockedUntilWeek: lockedUntil };

@@ -58,8 +58,46 @@ function sampleData(): GameData {
         ],
       },
     ],
+    worldShows: [
+      {
+        id: 'p-undertow-pro-w6',
+        name: 'UP Week 6',
+        week: 6,
+        promotionId: 'p-undertow-pro',
+        overallRating: 66,
+        revenue: 6700,
+        expenses: 3000,
+        segments: [
+          {
+            id: 'p-undertow-pro-w6-main',
+            type: 'Match',
+            participantIds: ['w-ansel-krieger', 'w-mara-quinlan'],
+            winnerId: 'w-mara-quinlan',
+            durationMinutes: 18,
+            roadAgentNotes: ['CleanFinish'],
+            rating: 70,
+            notes: [],
+          },
+        ],
+      },
+    ],
     lastShowChanges: { 'w-dante-moreau': { popularity: 2, momentum: 5, fatigue: 12 } },
   };
+}
+
+/** O salvare dinainte de lumea AI: fără worldShows, fără wrestlerii și contractele AI. */
+function preWorldData(): Record<string, unknown> {
+  const data = sampleData();
+  const aiIds = new Set(
+    seedContracts.filter((c) => c.promotionId !== PLAYER_PROMOTION_ID).map((c) => c.wrestlerId),
+  );
+  const old: Record<string, unknown> = {
+    ...data,
+    wrestlers: data.wrestlers.filter((w) => !aiIds.has(w.id)),
+    contracts: data.contracts.filter((c) => !aiIds.has(c.wrestlerId)),
+  };
+  delete old.worldShows;
+  return old;
 }
 
 describe('save game', () => {
@@ -101,6 +139,27 @@ describe('save game', () => {
     delete data.negotiationLocks;
     const v2 = JSON.stringify({ version: 2, savedAt: '2026-12-10T00:00:00.000Z', data });
     expect(parseSaveGame(v2).titles).toEqual(seedTitles);
+  });
+
+  it('gives a v5 save the AI world: missing seed wrestlers, AI contracts from the current week', () => {
+    const v5 = JSON.stringify({ version: 5, savedAt: '2026-12-10T00:00:00.000Z', data: preWorldData() });
+    const loaded = parseSaveGame(v5);
+    expect(loaded.worldShows).toEqual([]);
+    expect(loaded.wrestlers.map((w) => w.id).toSorted()).toEqual(seedWrestlers.map((w) => w.id).toSorted());
+    // Saved on Friday, Week 7: a seed contract that ended in week 26 now ends in week 32.
+    const otto = loaded.contracts.find((c) => c.wrestlerId === 'w-big-otto');
+    expect(otto).toMatchObject({ promotionId: 'p-apex-spectacle', expiresWeek: 32 });
+    expect(loaded.contracts.filter((c) => c.promotionId !== PLAYER_PROMOTION_ID)).toHaveLength(16);
+  });
+
+  it('does not give the player new contracts, and keeps wrestlers that are already in the save', () => {
+    const old = preWorldData();
+    const v5 = JSON.stringify({ version: 5, savedAt: '2026-12-10T00:00:00.000Z', data: old });
+    const loaded = parseSaveGame(v5);
+    expect(loaded.contracts.filter((c) => c.promotionId === PLAYER_PROMOTION_ID)).toEqual(
+      (old.contracts as GameData['contracts']).filter((c) => c.promotionId === PLAYER_PROMOTION_ID),
+    );
+    expect(loaded.wrestlers.slice(0, (old.wrestlers as unknown[]).length)).toEqual(old.wrestlers);
   });
 
   it('gives a v4 save (no negotiations) an empty lock list', () => {

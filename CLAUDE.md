@@ -254,3 +254,12 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Cerere salarială (lunar):** `(200 + popularity*30 + starQuality*8 + momentum*5)` × push (Main Event 1.5, Upper Midcard 1.25, Midcard 1, Opener 0.8, Jobber 0.6) × tip (Exclusive 1, PayPerAppearance 1.3) × durată (13 săpt. 1.1, 26 → 1, 52 → 0.95, 104 → 0.9) × moral (`< 40` → 1.15, `>= 80` → 0.95) × `(1 - (prestige - 50) * 0.003)`; rotunjit la $50, minim $300. Jucătorul vede doar un interval de ±10% în jurul cererii.
 - **Ofertă:** raport ofertă/cerere `>= 1` acceptat (se semnează imediat, contractul nou înlocuiește pe cel vechi și acoperă `currentWeek .. currentWeek + durată - 1`); `>= 0.85` contraofertă la cerere; `>= 0.7` refuz; sub `0.7` insultă: wrestlerul nu mai negociază 2 săptămâni și pierde 5 moral.
 - **Salvare:** versiunea 5 (`negotiationLocks`: wrestlerId → săptămâna de la care negociază din nou); salvările v1-v4 pornesc fără blocări.
+- **Agenți liberi:** doar wrestlerii fără contract la nicio promoție. Wrestlerii promoțiilor AI nu pot fi negociați cât timp au contract.
+
+**Lumea AI (Faza 5, `aiEngine.ts`)**
+- **Rosteruri:** fiecare promoție AI (Apex Spectacle, Undertow Pro) are 8 wrestleri cu contract în seed.
+- **Show-uri AI:** la final de săptămână (duminică → luni), înainte de odihnă și expirări, fiecare promoție AI rulează un show cu aceleași formule ca jucătorul (`runShow` + `processShow`: rating, progresie, venit, prestigiu) și își plătește imediat salariile săptămânii. Promoțiile AI nu folosesc titluri sau feud-uri.
+- **Booking AI:** rosterul disponibil (oboseală `<= 70`) se ordonează după push, apoi popularitate. Main Event = primii 2 (18 min), Co-Main = următorii 2 (14 min), Undercard = următorii 2 (10 min), plus un angle (6 min) cu cel mai bun vorbitor rămas. Toate meciurile au `CleanFinish`. Segmentele care nu pot fi completate se omit; fără niciun segment nu există show, dar salariile exclusive se plătesc.
+- **Câștigătorul AI:** șansă proporțională cu `popularity + momentum`.
+- **Odihnă:** wrestlerii care au luptat într-un show AI nu primesc odihna săptămânii.
+- **Salvare:** versiunea 6 (`worldShows`, ultimele 60 de show-uri AI). Salvările v1-v5 primesc wrestlerii din seed care le lipsesc și contractele AI ale acestora, cu `expiresWeek` decalat cu `săptămâna curentă - 1`.

@@ -1,0 +1,144 @@
+import { Globe } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { RatingBadge } from '@/components/RatingBadge';
+import { SegmentResultList, ShowFinances } from '@/components/ShowCard';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { aiRosterOrder } from '@/engine/aiEngine';
+import { formatCalendar } from '@/engine/calendar';
+import { formatMoney } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { useGameStore } from '@/store/gameStore';
+import type { Promotion, Show } from '@/types/game';
+
+export function WorldPage() {
+  const promotions = useGameStore((s) => s.promotions);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const worldShows = useGameStore((s) => s.worldShows);
+
+  const rivals = promotions.filter((p) => p.id !== playerPromotionId);
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
+          <Globe className="size-7" /> World
+        </h1>
+        <p className="max-w-3xl text-muted-foreground">
+          The other promotions book and run their own weekly show. Their results come in at the end of each week,
+          and their wrestlers tire and gain or lose popularity just like yours.
+        </p>
+      </div>
+
+      {rivals.map((p) => (
+        <RivalCard key={p.id} promotion={p} shows={worldShows.filter((s) => s.promotionId === p.id)} />
+      ))}
+    </div>
+  );
+}
+
+function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }) {
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const contracts = useGameStore((s) => s.contracts);
+  const latest = shows.at(-1);
+  const [openShowId, setOpenShowId] = useState<string | null>(null);
+  const openShow = shows.find((s) => s.id === openShowId) ?? latest;
+
+  const signed = new Set(contracts.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId));
+  const roster = aiRosterOrder(wrestlers.filter((w) => signed.has(w.id)));
+  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+  const product = promotion.product.inRingWeight >= 0.6 ? 'Workrate' : promotion.product.inRingWeight <= 0.4 ? 'Sports entertainment' : 'Balanced';
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xl">
+          {promotion.name}
+          <Badge variant="secondary">{product}</Badge>
+        </CardTitle>
+        <dl className="flex flex-wrap gap-x-8 gap-y-2 pt-1 text-sm">
+          <Stat label="Money" value={formatMoney(promotion.money)} />
+          <Stat label="Prestige" value={String(promotion.prestige)} />
+          <Stat label="Roster" value={String(roster.length)} />
+          <Stat label="Last show" value={latest ? String(latest.overallRating ?? 0) : '—'} />
+        </dl>
+      </CardHeader>
+      <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium text-muted-foreground">Roster</h3>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Wrestler</TableHead>
+                <TableHead>Push</TableHead>
+                <TableHead className="text-right">Pop.</TableHead>
+                <TableHead className="text-right">Fatigue</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {roster.map((w) => (
+                <TableRow key={w.id}>
+                  <TableCell>
+                    <Link to={`/roster/${w.id}`} className="font-medium underline-offset-4 hover:underline">
+                      {w.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{w.push}</TableCell>
+                  <TableCell className="text-right tabular-nums">{w.popularity}</TableCell>
+                  <TableCell className={cn('text-right tabular-nums', w.fatigue > 60 && 'text-red-400')}>
+                    {w.fatigue}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+
+        <div className="space-y-3">
+          <h3 className="text-sm font-medium text-muted-foreground">Shows</h3>
+          {!openShow ? (
+            <p className="text-sm text-muted-foreground">No shows yet. Their first show runs at the end of this week.</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2">
+                {shows
+                  .slice(-8)
+                  .toReversed()
+                  .map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setOpenShowId(s.id)}
+                      className={cn(
+                        'flex items-center gap-2 rounded-md border px-2 py-1 text-sm hover:bg-muted',
+                        s.id === openShow.id && 'border-foreground/40 bg-muted',
+                      )}
+                    >
+                      <span>{formatCalendar(s.week)}</span>
+                      <RatingBadge rating={s.overallRating ?? 0} />
+                    </button>
+                  ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="font-medium">{openShow.name}</div>
+                <ShowFinances show={openShow} className="min-w-72" />
+              </div>
+              <SegmentResultList show={openShow} nameOf={nameOf} />
+            </>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="font-semibold tabular-nums">{value}</dd>
+    </div>
+  );
+}

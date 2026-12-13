@@ -9,12 +9,36 @@ import {
   parseTitle,
   parseWrestler,
 } from '@/data/parse';
-import { seedTitles } from '@/data';
-import { firstDayOfWeek } from '@/engine/calendar';
+import { seedContracts, seedTitles, seedWrestlers } from '@/data';
+import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
+import type { Contract, Wrestler } from '@/types/game';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
+
+/**
+ * Migrare la v6 (lumea AI): adaugă wrestlerii din seed care lipsesc din salvare,
+ * plus contractele lor la promoțiile AI existente, decalate ca să înceapă din săptămâna curentă.
+ */
+export function addMissingSeedWorld(
+  wrestlers: Wrestler[],
+  contracts: Contract[],
+  promotionIds: ReadonlySet<string>,
+  playerPromotionId: string,
+  currentWeek: number,
+): { wrestlers: Wrestler[]; contracts: Contract[] } {
+  const known = new Set(wrestlers.map((w) => w.id));
+  const added = seedWrestlers.filter((w) => !known.has(w.id));
+  const addedIds = new Set(added.map((w) => w.id));
+  const newContracts = seedContracts
+    .filter((c) => addedIds.has(c.wrestlerId) && c.promotionId !== playerPromotionId && promotionIds.has(c.promotionId))
+    .map((c) => ({ ...c, expiresWeek: c.expiresWeek + currentWeek - 1 }));
+  return {
+    wrestlers: [...wrestlers, ...structuredClone(added)],
+    contracts: [...contracts, ...structuredClone(newContracts)],
+  };
+}
 export const SAVE_STORAGE_KEY = 'wrestling-game-save';
 
 export function serializeGame(data: GameData, now: Date = new Date()): string {
@@ -68,7 +92,7 @@ export function parseSaveGame(json: string): GameData {
   }
   if (!isObject(raw)) throw new Error('Invalid save: expected an object');
   const version = raw.version;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== SAVE_VERSION) {
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > SAVE_VERSION) {
     throw new Error(`Unsupported save version: ${String(raw.version)} (expected ${SAVE_VERSION})`);
   }
   const d = raw.data;
@@ -105,11 +129,23 @@ export function parseSaveGame(json: string): GameData {
     negotiationLocks: version < 5 ? {} : parseLocks(d.negotiationLocks),
     booking: { showName: booking.showName, segments: parseList(booking.segments, parseSegment, 'booking.segments') },
     showHistory: parseList(d.showHistory, parseShow, 'showHistory'),
+    // v1-v5 nu aveau lumea AI.
+    worldShows: version < 6 ? [] : parseList(d.worldShows, parseShow, 'worldShows'),
     lastShowChanges: parseChanges(d.lastShowChanges),
   };
 
   if (!data.promotions.some((p) => p.id === data.playerPromotionId)) {
     throw new Error('Invalid save: player promotion not found');
+  }
+  if (version < 6) {
+    const world = addMissingSeedWorld(
+      data.wrestlers,
+      data.contracts,
+      new Set(data.promotions.map((p) => p.id)),
+      data.playerPromotionId,
+      weekOfDay(data.currentDay),
+    );
+    return { ...data, ...world };
   }
   return data;
 }

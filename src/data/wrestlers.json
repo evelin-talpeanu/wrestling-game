@@ -118,5 +118,101 @@
     "inRing": { "brawling": 48, "technical": 70, "aerial": 86, "psychology": 58, "selling": 72, "stamina": 80 },
     "entertainment": { "mic": 52, "charisma": 66, "starQuality": 64 },
     "popularity": 44, "momentum": 62, "fatigue": 0, "morale": 82
+  },
+  {
+    "id": "w-titan-cross", "name": "Titan Cross", "age": 35, "alignment": "Face", "push": "Main Event",
+    "inRing": { "brawling": 78, "technical": 55, "aerial": 30, "psychology": 72, "selling": 62, "stamina": 70 },
+    "entertainment": { "mic": 84, "charisma": 94, "starQuality": 95 },
+    "popularity": 92, "momentum": 74, "fatigue": 15, "morale": 80
+  },
+  {
+    "id": "w-valentina-reyes", "name": "Valentina Reyes", "age": 29, "alignment": "Heel", "push": "Main Event",
+    "inRing": { "brawling": 64, "technical": 72, "aerial": 58, "psychology": 76, "selling": 70, "stamina": 74 },
+    "entertainment": { "mic": 90, "charisma": 88, "starQuality": 86 },
+    "popularity": 85, "momentum": 70, "fatigue": 10, "morale": 74
+  },
+  {
+    "id": "w-dex-monroe", "name": "Dex Monroe", "age": 32, "alignment": "Heel", "push": "Upper Midcard",
+    "inRing": { "brawling": 70, "technical": 52, "aerial": 40, "psychology": 62, "selling": 58, "stamina": 68 },
+    "entertainment": { "mic": 82, "charisma": 80, "starQuality": 72 },
+    "popularity": 72, "momentum": 60, "fatigue": 20, "morale": 66
+  },
+  {
+    "id": "w-kai-sterling", "name": "Kai Sterling", "age": 27, "alignment": "Face", "push": "Upper Midcard",
+    "inRing": { "brawling": 55, "technical": 60, "aerial": 82, "psychology": 58, "selling": 70, "stamina": 80 },
+    "entertainment": { "mic": 66, "charisma": 84, "starQuality": 78 },
+    "popularity": 70, "momentum": 66, "fatigue": 12, "morale": 78
+  },
+  {
+    "id": "w-big-otto", "name": "Big Otto", "age": 38, "alignment": "Heel", "push": "Midcard",
+    "inRing": { "brawling": 76, "technical": 35, "aerial": 10, "psychology": 55, "selling": 50, "stamina": 50 },
+    "entertainment": { "mic": 60, "charisma": 70, "starQuality": 62 },
+    "popularity": 58, "momentum": 45, "fatigue": 25, "morale": 60
+  },
+  {
+    "id": "w-sasha-blaze", "name": "Sasha Blaze", "age": 26, "alignment": "Face", "push": "Midcard",
+    "inRing": { "brawling": 52, "technical": 58, "aerial": 70, "psychology": 54, "selling": 66, "stamina": 76 },
+    "entertainment": { "mic": 64, "charisma": 76, "starQuality": 70 },
+    "popularity": 56, "momentum": 58, "fatigue": 8, "morale": 72
+  },
+  {
+    "id": "w-rex-harlan", "name": "Rex Harlan", "age": 30, "alignment": "Tweener", "push": "Opener",
+    "inRing": { "brawling": 60, "technical": 54, "aerial": 48, "psychology": 50, "selling": 60, "stamina": 70 },
+    "entertainment": { "mic": 58, "charisma": 62, "starQuality": 55 },
+    "popularity": 40, "momentum": 48, "fatigue": 10, "morale": 62
+  },
+  {
+    "id": "w-lily-crane", "name": "Lily Crane", "age": 24, "alignment": "Face", "push": "Jobber",
+    "inRing": { "brawling": 42, "technical": 55, "aerial": 60, "psychology": 44, "selling": 68, "stamina": 72 },
+    "entertainment": { "mic": 50, "charisma": 60, "starQuality": 52 },
+    "popularity": 28, "momentum": 40, "fatigue": 5, "morale": 70
+  },
+  {
+    "id": "w-ansel-krieger", "name": "Ansel Krieger", "age": 34, "alignment": "Heel", "push": "Main Event",
+    "inRing": { "brawling": 74, "technical": 92, "aerial": 45, "psychology": 90, "selling": 84, "stamina": 86 },
+    "entertainment": { "mic": 58, "charisma": 60, "starQuality": 66 },
+    "popularity": 62, "momentum": 66, "fatigue": 15, "morale": 70
+  },
+  {
+    "id": "w-mara-quinlan", "name": "Mara Quinlan", "age": 28, "alignment": "Face", "push": "Main Event",
+    "inRing": { "brawling": 60, "technical": 86, "aerial": 80, "psychology": 84, "selling": 88, "stamina": 88 },
+    "entertainment": { "mic": 55, "charisma": 64, "starQuality": 62 },
+    "popularity": 58, "momentum": 72, "fatigue": 10, "morale": 76
+  },
+  {
+    "id": "w-hollis-grey", "name": "Hollis Grey", "age": 40, "alignment": "Tweener", "push": "Upper Midcard",
+    "inRing": { "brawling": 80, "technical": 78, "aerial": 20, "psychology": 88, "selling": 76, "stamina": 60 },
+    "entertainment": { "mic": 62, "charisma": 58, "starQuality": 56 },
+    "popularity": 50, "momentum": 50, "fatigue": 30, "morale": 64
+  },
+  {
+    "id": "w-ren-takeda", "name": "Ren Takeda", "age": 25, "alignment": "Face", "push": "Upper Midcard",
+    "inRing": { "brawling": 50, "technical": 76, "aerial": 90, "psychology": 70, "selling": 80, "stamina": 84 },
+    "entertainment": { "mic": 48, "charisma": 62, "starQuality": 60 },
+    "popularity": 46, "momentum": 64, "fatigue": 5, "morale": 80
+  },
+  {
+    "id": "w-jonah-pike", "name": "Jonah Pike", "age": 31, "alignment": "Heel", "push": "Midcard",
+    "inRing": { "brawling": 78, "technical": 70, "aerial": 30, "psychology": 72, "selling": 70, "stamina": 74 },
+    "entertainment": { "mic": 50, "charisma": 48, "starQuality": 46 },
+    "popularity": 40, "momentum": 52, "fatigue": 20, "morale": 58
+  },
+  {
+    "id": "w-ines-varga", "name": "Ines Varga", "age": 27, "alignment": "Heel", "push": "Midcard",
+    "inRing": { "brawling": 58, "technical": 80, "aerial": 62, "psychology": 74, "selling": 72, "stamina": 78 },
+    "entertainment": { "mic": 54, "charisma": 56, "starQuality": 52 },
+    "popularity": 38, "momentum": 55, "fatigue": 12, "morale": 66
+  },
+  {
+    "id": "w-colt-maddox", "name": "Colt Maddox", "age": 23, "alignment": "Face", "push": "Opener",
+    "inRing": { "brawling": 62, "technical": 64, "aerial": 70, "psychology": 56, "selling": 66, "stamina": 82 },
+    "entertainment": { "mic": 44, "charisma": 54, "starQuality": 50 },
+    "popularity": 26, "momentum": 50, "fatigue": 0, "morale": 74
+  },
+  {
+    "id": "w-silvio-brandt", "name": "Silvio Brandt", "age": 36, "alignment": "Heel", "push": "Jobber",
+    "inRing": { "brawling": 64, "technical": 60, "aerial": 25, "psychology": 58, "selling": 74, "stamina": 62 },
+    "entertainment": { "mic": 40, "charisma": 38, "starQuality": 34 },
+    "popularity": 18, "momentum": 35, "fatigue": 18, "morale": 55
   }
 ]

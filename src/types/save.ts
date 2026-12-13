@@ -20,7 +20,8 @@ export interface GameData {
   /** wrestlerId → săptămâna până la care refuză să negocieze (după o ofertă insultătoare). */
   negotiationLocks: Record<string, number>;
   booking: BookingCard;
-  showHistory: Show[]; // În ordine cronologică
+  showHistory: Show[]; // Show-urile jucătorului, în ordine cronologică
+  worldShows: Show[]; // Show-urile promoțiilor AI, în ordine cronologică (ultimele WORLD_SHOWS_KEPT)
   lastShowChanges: StatChanges; // Schimbările aplicate de ultimul show rulat
 }
 

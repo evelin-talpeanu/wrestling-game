@@ -10,9 +10,9 @@ import { formatCalendar } from '@/engine/calendar';
 import {
   askingWage,
   CONTRACTS,
+  contractedIds,
   isLocked,
   rumouredRange,
-  signedIds,
   weeksRemaining,
 } from '@/engine/contractEngine';
 import { weeklyWage } from '@/engine/progressionEngine';
@@ -43,8 +43,9 @@ export function ContractsPage() {
         .toSorted((a, b) => a.expiresWeek - b.expiresWeek),
     [contracts, playerPromotionId],
   );
-  const signed = useMemo(() => signedIds(contracts, playerPromotionId), [contracts, playerPromotionId]);
-  const freeAgents = wrestlers.filter((w) => !signed.has(w.id)).toSorted((a, b) => b.popularity - a.popularity);
+  // Agenți liberi = fără contract la nicio promoție (wrestlerii promoțiilor AI nu sunt disponibili).
+  const contracted = useMemo(() => contractedIds(contracts), [contracts]);
+  const freeAgents = wrestlers.filter((w) => !contracted.has(w.id)).toSorted((a, b) => b.popularity - a.popularity);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
 
   const exclusivePayroll = ours.filter((c) => c.type === 'Exclusive').reduce((sum, c) => sum + weeklyWage(c), 0);
@@ -348,6 +349,8 @@ function ResultMessage({
       );
     case 'locked':
       return null;
+    case 'unavailable':
+      return <p className="text-sm text-red-400">{name} is under contract with another promotion.</p>;
   }
 }
 

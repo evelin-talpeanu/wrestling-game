@@ -215,11 +215,25 @@ export function processShow({ show, wrestlers, promotion, contracts }: ShowProce
  * Pasul „Advance Day”: trece la ziua următoare.
  * Doar la trecerea duminică → luni se încheie săptămâna: odihnă + salarii (vezi advanceWeek).
  */
-export function advanceDay({ currentDay, wrestlers, promotion, contracts, weekShow }: DayAdvanceInput): DayAdvanceOutcome {
+export function advanceDay({
+  currentDay,
+  wrestlers,
+  promotion,
+  contracts,
+  weekShow,
+  otherShows,
+}: DayAdvanceInput): DayAdvanceOutcome {
   if (!isLastDayOfWeek(currentDay)) {
     return { currentDay: currentDay + 1, wrestlers: [...wrestlers], promotion, weekEnded: false, payroll: 0 };
   }
-  const week = advanceWeek({ currentWeek: weekOfDay(currentDay), wrestlers, promotion, contracts, weekShow });
+  const week = advanceWeek({
+    currentWeek: weekOfDay(currentDay),
+    wrestlers,
+    promotion,
+    contracts,
+    weekShow,
+    ...(otherShows ? { otherShows } : {}),
+  });
   return {
     currentDay: currentDay + 1,
     wrestlers: week.wrestlers,
@@ -230,11 +244,20 @@ export function advanceDay({ currentDay, wrestlers, promotion, contracts, weekSh
 }
 
 /** Încheierea unei săptămâni: odihnă, plata salariilor, săptămâna următoare. */
-export function advanceWeek({ currentWeek, wrestlers, promotion, contracts, weekShow }: WeekAdvanceInput): WeekAdvanceOutcome {
+export function advanceWeek({
+  currentWeek,
+  wrestlers,
+  promotion,
+  contracts,
+  weekShow,
+  otherShows = [],
+}: WeekAdvanceInput): WeekAdvanceOutcome {
   const payroll = calculateWeeklyPayroll(contracts, promotion.id, appearedIds(weekShow));
+  // Odihnă: nu se odihnesc cei care au luptat în show-ul jucătorului sau în show-urile AI din săptămână.
+  const worked = new Set([...wrestledIds(weekShow), ...otherShows.flatMap((s) => [...wrestledIds(s)])]);
   return {
     currentWeek: currentWeek + 1,
-    wrestlers: applyRest(wrestlers, wrestledIds(weekShow)),
+    wrestlers: applyRest(wrestlers, worked),
     promotion: { ...promotion, money: promotion.money - payroll },
     payroll,
   };

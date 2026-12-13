@@ -137,3 +137,8 @@ export function weeksRemaining(contract: Contract, currentWeek: number): number 
 export function signedIds(contracts: readonly Contract[], promotionId: string): Set<string> {
   return new Set(contracts.filter((c) => c.promotionId === promotionId).map((c) => c.wrestlerId));
 }
+
+/** Id-urile wrestlerilor cu contract la orice promoție (restul sunt agenți liberi). */
+export function contractedIds(contracts: readonly Contract[]): Set<string> {
+  return new Set(contracts.map((c) => c.wrestlerId));
+}

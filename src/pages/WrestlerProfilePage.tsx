@@ -20,9 +20,10 @@ export function WrestlerProfilePage() {
   const feuds = useGameStore((s) => s.feuds);
   const wrestler = wrestlers.find((w) => w.id === wrestlerId);
   const change = useGameStore((s) => (wrestlerId ? s.lastShowChanges[wrestlerId] : undefined));
-  const contract = useGameStore((s) =>
-    s.contracts.find((c) => c.wrestlerId === wrestlerId && c.promotionId === s.playerPromotionId),
-  );
+  const contract = useGameStore((s) => s.contracts.find((c) => c.wrestlerId === wrestlerId));
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const employer = useGameStore((s) => s.promotions.find((p) => p.id === contract?.promotionId));
+  const ours = contract?.promotionId === playerPromotionId;
 
   if (!wrestler) {
     return (
@@ -87,11 +88,13 @@ export function WrestlerProfilePage() {
             <StatBar label="Morale" value={wrestler.morale} delta={0} />
             <p className="pt-2 text-sm text-muted-foreground">
               {contract
-                ? `${contract.type === 'Exclusive' ? 'Exclusive' : 'Pay per appearance'} · ${formatMoney(contract.wagePerMonth)}/month (${formatMoney(weeklyWage(contract))}/week) · expires ${formatCalendar(contract.expiresWeek)}`
+                ? `${ours ? '' : `${employer?.name ?? 'Another promotion'} · `}${contract.type === 'Exclusive' ? 'Exclusive' : 'Pay per appearance'} · ${formatMoney(contract.wagePerMonth)}/month (${formatMoney(weeklyWage(contract))}/week) · expires ${formatCalendar(contract.expiresWeek)}`
                 : 'Free agent: not under contract'}{' '}
-              <Link to="/contracts" className="text-foreground underline-offset-4 hover:underline">
-                {contract ? 'Renew' : 'Negotiate'}
-              </Link>
+              {(ours || !contract) && (
+                <Link to="/contracts" className="text-foreground underline-offset-4 hover:underline">
+                  {contract ? 'Renew' : 'Negotiate'}
+                </Link>
+              )}
             </p>
           </CardContent>
         </Card>

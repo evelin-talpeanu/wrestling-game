@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import type { Contract, Promotion, PushLevel, Wrestler } from '@/types/game';
+import { AI, aiRosterOrder, aiShowName, bookAiCard, pickAiWinner, runAiWeek } from '../aiEngine';
+import { advanceWeek, calculateShowRevenue, calculateWeeklyPayroll } from '../progressionEngine';
+import { makeWrestler, noVariance } from './fixtures';
+
+function w(id: string, push: PushLevel, popularity: number, extra: Partial<Wrestler> = {}): Wrestler {
+  return makeWrestler(id, { push, popularity, ...extra });
+}
+
+/** 8 wrestleri, de la Main Event la Jobber. */
+const roster: Wrestler[] = [
+  w('j', 'Jobber', 10),
+  w('me1', 'Main Event', 80),
+  w('o', 'Opener', 30),
+  w('me2', 'Main Event', 90),
+  w('um', 'Upper Midcard', 70),
+  w('mc1', 'Midcard', 50),
+  w('mc2', 'Midcard', 55, { entertainment: { mic: 95, charisma: 50, starQuality: 50 } }),
+  w('mc3', 'Midcard', 40, { entertainment: { mic: 30, charisma: 50, starQuality: 50 } }),
+];
+
+function promo(id: string, name: string, money = 100_000): Promotion {
+  return { id, name, money, prestige: 50, product: { inRingWeight: 0.5, popularityWeight: 0.5 } };
+}
+
+function contract(wrestlerId: string, promotionId: string, type: Contract['type'] = 'Exclusive'): Contract {
+  return { id: `c-${wrestlerId}`, wrestlerId, promotionId, type, wagePerMonth: 1300, expiresWeek: 100 };
+}
+
+describe('aiRosterOrder', () => {
+  it('sorts by push, then popularity', () => {
+    expect(aiRosterOrder(roster).map((x) => x.id)).toEqual(['me2', 'me1', 'um', 'mc2', 'mc1', 'mc3', 'o', 'j']);
+  });
+});
+
+describe('pickAiWinner', () => {
+  it('is weighted by popularity + momentum', () => {
+    const a = w('a', 'Midcard', 75, { momentum: 75 }); // 150
+    const b = w('b', 'Midcard', 25, { momentum: 25 }); // 50 → a câștigă cu 75%
+    expect(pickAiWinner(a, b, () => 0.74)).toBe('a');
+    expect(pickAiWinner(a, b, () => 0.76)).toBe('b');
+  });
+});
+
+describe('bookAiCard', () => {
+  it('books undercard, angle, co-main and main event from the roster order', () => {
+    const card = bookAiCard(roster, 'x', noVariance);
+    // Ordine: me2, me1, um, mc2, mc1, mc3, o, j → angle: cel mai bun la mic dintre cei rămași (o, j).
+    expect(card.map((s) => [s.type, s.participantIds])).toEqual([
+      ['Match', ['mc1', 'mc3']],
+      ['Angle', ['o']],
+      ['Match', ['um', 'mc2']],
+      ['Match', ['me2', 'me1']],
+    ]);
+  });
+
+  it('skips tired wrestlers and drops segments it cannot fill', () => {
+    const tired = roster.map((x) => (x.id === 'me2' ? { ...x, fatigue: AI.maxFatigue + 1 } : x));
+    const card = bookAiCard(tired, 'x', noVariance);
+    expect(card.at(-1)?.participantIds).toEqual(['me1', 'um']);
+    expect(bookAiCard(roster.slice(0, 3), 'x', noVariance)).toHaveLength(1);
+    expect(bookAiCard([roster[0] as Wrestler], 'x', noVariance)).toEqual([]);
+  });
+
+  it('uses the configured durations and ids', () => {
+    const card = bookAiCard(roster, 'p-w3', noVariance);
+    expect(card.at(-1)).toMatchObject({ id: 'p-w3-main', durationMinutes: AI.durations.mainEvent });
+    expect(card[1]).toMatchObject({ id: 'p-w3-angle', durationMinutes: AI.durations.angle, type: 'Angle' });
+  });
+});
+
+describe('aiShowName', () => {
+  it('uses the promotion initials and the week of the year', () => {
+    expect(aiShowName(promo('p', 'Apex Spectacle Entertainment'), 55)).toBe('ASE Week 3');
+  });
+});
+
+describe('runAiWeek', () => {
+  const player = promo('player', 'Player Promo');
+  const ai = promo('ai', 'Undertow Pro', 50_000);
+  const empty = promo('empty', 'Empty Fed', 10_000);
+  const contracts = [
+    ...roster.map((x) => contract(x.id, 'ai')),
+    contract('p1', 'player'),
+    contract('e1', 'empty'),
+  ];
+  const all = [...roster, w('p1', 'Main Event', 60), w('e1', 'Jobber', 5)];
+
+  const out = runAiWeek(
+    { week: 4, playerPromotionId: 'player', promotions: [player, ai, empty], wrestlers: all, contracts, chemistry: [] },
+    noVariance,
+  );
+
+  it('runs one show per AI promotion that can book a card', () => {
+    expect(out.shows).toHaveLength(1);
+    expect(out.shows[0]).toMatchObject({ id: 'ai-w4', week: 4, promotionId: 'ai', name: 'UP Week 4' });
+    expect(out.shows[0]?.overallRating).toBeGreaterThan(0);
+  });
+
+  it('applies revenue and pays wages for AI promotions; leaves the player alone', () => {
+    const show = out.shows[0];
+    const aiAfter = out.promotions.find((p) => p.id === 'ai');
+    const revenue = calculateShowRevenue(ai.prestige, show?.overallRating ?? 0);
+    expect(show?.revenue).toBe(revenue);
+    expect(show?.expenses).toBe(calculateWeeklyPayroll(contracts, 'ai', new Set(roster.map((x) => x.id))));
+    expect(aiAfter?.money).toBe(ai.money + revenue - (show?.expenses ?? 0));
+    expect(out.promotions.find((p) => p.id === 'player')).toBe(player);
+  });
+
+  it('a promotion without a card still pays exclusive wages', () => {
+    expect(out.promotions.find((p) => p.id === 'empty')?.money).toBe(10_000 - 300);
+  });
+
+  it('applies match progression to AI wrestlers only', () => {
+    const me2 = out.wrestlers.find((x) => x.id === 'me2');
+    expect(me2?.fatigue).toBeGreaterThan(0);
+    expect(out.wrestlers.find((x) => x.id === 'p1')).toBe(all.find((x) => x.id === 'p1'));
+  });
+
+  it('AI wrestlers who wrestled do not rest at the end of the week', () => {
+    const tired = out.wrestlers.map((x) => ({ ...x, fatigue: 40 }));
+    const week = advanceWeek({
+      currentWeek: 4,
+      wrestlers: tired,
+      promotion: player,
+      contracts,
+      weekShow: undefined,
+      otherShows: out.shows,
+    });
+    expect(week.wrestlers.find((x) => x.id === 'me2')?.fatigue).toBe(40);
+    expect(week.wrestlers.find((x) => x.id === 'p1')?.fatigue).toBe(30);
+  });
+});

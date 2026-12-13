@@ -16,5 +16,21 @@
   { "id": "c-ivy-ashgrove", "wrestlerId": "w-ivy-ashgrove", "promotionId": "p-crimson-harbor", "type": "Exclusive", "wagePerMonth": 900, "expiresWeek": 90 },
   { "id": "c-tobias-wren", "wrestlerId": "w-tobias-wren", "promotionId": "p-crimson-harbor", "type": "PayPerAppearance", "wagePerMonth": 600, "expiresWeek": 52 },
   { "id": "c-oren-pike", "wrestlerId": "w-oren-pike", "promotionId": "p-crimson-harbor", "type": "PayPerAppearance", "wagePerMonth": 500, "expiresWeek": 4 },
-  { "id": "c-wes-calloway", "wrestlerId": "w-wes-calloway", "promotionId": "p-crimson-harbor", "type": "PayPerAppearance", "wagePerMonth": 500, "expiresWeek": 52 }
+  { "id": "c-wes-calloway", "wrestlerId": "w-wes-calloway", "promotionId": "p-crimson-harbor", "type": "PayPerAppearance", "wagePerMonth": 500, "expiresWeek": 52 },
+  { "id": "c-titan-cross", "wrestlerId": "w-titan-cross", "promotionId": "p-apex-spectacle", "type": "Exclusive", "wagePerMonth": 14000, "expiresWeek": 104 },
+  { "id": "c-valentina-reyes", "wrestlerId": "w-valentina-reyes", "promotionId": "p-apex-spectacle", "type": "Exclusive", "wagePerMonth": 11000, "expiresWeek": 78 },
+  { "id": "c-dex-monroe", "wrestlerId": "w-dex-monroe", "promotionId": "p-apex-spectacle", "type": "Exclusive", "wagePerMonth": 6000, "expiresWeek": 52 },
+  { "id": "c-kai-sterling", "wrestlerId": "w-kai-sterling", "promotionId": "p-apex-spectacle", "type": "Exclusive", "wagePerMonth": 5500, "expiresWeek": 65 },
+  { "id": "c-big-otto", "wrestlerId": "w-big-otto", "promotionId": "p-apex-spectacle", "type": "Exclusive", "wagePerMonth": 3500, "expiresWeek": 26 },
+  { "id": "c-sasha-blaze", "wrestlerId": "w-sasha-blaze", "promotionId": "p-apex-spectacle", "type": "Exclusive", "wagePerMonth": 3000, "expiresWeek": 52 },
+  { "id": "c-rex-harlan", "wrestlerId": "w-rex-harlan", "promotionId": "p-apex-spectacle", "type": "Exclusive", "wagePerMonth": 1800, "expiresWeek": 40 },
+  { "id": "c-lily-crane", "wrestlerId": "w-lily-crane", "promotionId": "p-apex-spectacle", "type": "PayPerAppearance", "wagePerMonth": 900, "expiresWeek": 26 },
+  { "id": "c-ansel-krieger", "wrestlerId": "w-ansel-krieger", "promotionId": "p-undertow-pro", "type": "Exclusive", "wagePerMonth": 3200, "expiresWeek": 78 },
+  { "id": "c-mara-quinlan", "wrestlerId": "w-mara-quinlan", "promotionId": "p-undertow-pro", "type": "Exclusive", "wagePerMonth": 3000, "expiresWeek": 104 },
+  { "id": "c-hollis-grey", "wrestlerId": "w-hollis-grey", "promotionId": "p-undertow-pro", "type": "Exclusive", "wagePerMonth": 2000, "expiresWeek": 30 },
+  { "id": "c-ren-takeda", "wrestlerId": "w-ren-takeda", "promotionId": "p-undertow-pro", "type": "Exclusive", "wagePerMonth": 1800, "expiresWeek": 65 },
+  { "id": "c-jonah-pike", "wrestlerId": "w-jonah-pike", "promotionId": "p-undertow-pro", "type": "PayPerAppearance", "wagePerMonth": 1200, "expiresWeek": 52 },
+  { "id": "c-ines-varga", "wrestlerId": "w-ines-varga", "promotionId": "p-undertow-pro", "type": "PayPerAppearance", "wagePerMonth": 1100, "expiresWeek": 40 },
+  { "id": "c-colt-maddox", "wrestlerId": "w-colt-maddox", "promotionId": "p-undertow-pro", "type": "PayPerAppearance", "wagePerMonth": 700, "expiresWeek": 52 },
+  { "id": "c-silvio-brandt", "wrestlerId": "w-silvio-brandt", "promotionId": "p-undertow-pro", "type": "PayPerAppearance", "wagePerMonth": 500, "expiresWeek": 26 }
 ]
