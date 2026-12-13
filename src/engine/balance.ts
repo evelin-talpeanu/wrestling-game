@@ -262,3 +262,34 @@ export const MANAGER = { micPivot: 50, micDivisor: 10, maxBonus: 3 } as const;
 
 /** Run-in (Faza 10): final murdar (protejează învinsul), plus o mică penalizare pentru întrerupere. */
 export const RUN_IN = { ratingPenalty: 1, runnerMomentum: 2 } as const;
+/** Storylines (Faza 11): etapele după heat și blow-off-ul. */
+export const STORYLINE = {
+  risingHeat: 40,
+  climaxHeat: 70,
+  blowOffBonus: 3,      // Blow-off în etapa Climax
+  earlyBlowOffPenalty: 3, // Blow-off înainte de Climax
+  maxAlliesPerSide: 2,
+} as const;
+
+/** Gimmick-uri (Faza 11). */
+export const GIMMICK = {
+  neutral: 50,
+  divisor: 10,          // (rating - 50) / 10 pe segment, media participanților
+  maxModifier: 3,
+  follow: 0.1,          // După fiecare show, se apropie cu 10% de nota segmentelor wrestlerului
+  staleAfterWeeks: 52,  // După un an, gimmick-ul pierde 1 punct la fiecare apariție
+  stalePerShow: 1,
+  newRating: 40,        // Un gimmick nou pornește sub neutru: publicul trebuie să-l accepte
+} as const;
+
+/** Stables (Faza 11). */
+export const STABLES = { minMembers: 2, maxMembers: 5, bonusPerExtraMember: 1, maxBonus: 2 } as const;
+
+/** Experiența tag team-urilor și chimia care evoluează (Faza 11). */
+export const TEAMWORK = {
+  experiencePerMatch: 5,
+  experienceDivisor: 25, // bonus = experience / 25 (0 - 4) când o latură e exact o echipă
+  chemistryGoodRating: 70,
+  chemistryBadRating: 40,
+  chemistryStep: 1,
+} as const;

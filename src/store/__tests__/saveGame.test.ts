@@ -22,6 +22,9 @@ function sampleData(): GameData {
     contracts: structuredClone(seedContracts),
     titles: structuredClone(seedTitles),
     tagTeams: structuredClone(seedTagTeams),
+    stables: [
+      { id: 's1', name: 'The Syndicate', promotionId: PLAYER_PROMOTION_ID, memberIds: ['w-gideon-thorne', 'w-lazlo-grimm'] },
+    ],
     feuds: [
       {
         id: 'f1',
@@ -29,6 +32,7 @@ function sampleData(): GameData {
         wrestlerIds: ['w-dante-moreau', 'w-silas-crowe'],
         heat: 45,
         startedWeek: 3,
+        allies: [['w-rook-halvorsen'], []],
       },
     ],
     negotiationLocks: { 'w-gideon-thorne': 9 },
@@ -183,6 +187,10 @@ describe('save game', () => {
       { id: 'a', wear: 0 },
       { id: 'b', wear: 0 },
     ]);
+    // v14: facțiuni goale și gimmick-ul implicit.
+    const v14 = MIGRATIONS[13]?.({ ...base, wrestlers: [{ id: 'a' }] });
+    expect(v14?.stables).toEqual([]);
+    expect(v14?.wrestlers).toEqual([{ id: 'a', gimmick: { name: 'Original', rating: 50, sinceWeek: 0 } }]);
   });
 
   it('keeps the RNG state; a v10 save gets a valid random one; a bad state is rejected', () => {

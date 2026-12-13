@@ -1,4 +1,4 @@
-import type { Chemistry, Feud, Promotion, Show, Title, Wrestler } from './game';
+import type { Chemistry, Feud, Promotion, Show, Stable, TagTeam, Title, Wrestler } from './game';
 
 /** Funcție RNG injectabilă: returnează un număr în [0, 1). */
 export type Rng = () => number;
@@ -11,6 +11,8 @@ export interface SimulationContext {
   titles?: readonly Title[]; // Pentru bonusul meciurilor cu titlu în joc
   feuds?: readonly Feud[];   // Pentru bonusul segmentelor dintre rivali
   recentShows?: readonly Show[]; // Show-urile anterioare ale promoției, pentru burnout (perechi repetate)
+  tagTeams?: readonly TagTeam[]; // Pentru bonusul de experiență al echipelor
+  stables?: readonly Stable[];   // Pentru bonusul facțiunilor
 }
 
 /** Rezultatul simulării unui singur segment (meci sau angle). */

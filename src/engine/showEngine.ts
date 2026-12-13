@@ -5,7 +5,8 @@ import { alignmentModifier, burnoutPenalty, crowdHeatModifier, nextCrowdHeat } f
 import { feudForSegment, feudModifier } from './feudEngine';
 import { simulateMatch } from './matchEngine';
 import { titleMatchModifier } from './titleEngine';
-import { average, clampRating } from './utils';
+import { blowOffModifier, gimmickModifier, stableModifier, teamExperienceModifier } from './storylineEngine';
+import { average, clampRating, resolveParticipants } from './utils';
 import { SHOW } from './balance';
 
 export { SHOW } from './balance';
@@ -52,6 +53,28 @@ export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: R
     const modifier = feudModifier(feud);
     rating += modifier;
     notes.push(`The crowd was invested in the feud (${signed(modifier)}).`);
+  }
+
+  // Gimmick-uri, facțiuni, experiența echipelor și blow-off (Faza 11, vezi storylineEngine).
+  const gimmick = gimmickModifier(resolveParticipants(segment.participantIds, ctx.wrestlers));
+  if (Math.round(gimmick) !== 0) {
+    rating += gimmick;
+    notes.push(gimmick > 0 ? `The characters connected with the crowd (${signed(gimmick)}).` : `The gimmicks fell flat (${signed(gimmick)}).`);
+  }
+  const stable = stableModifier(segment, ctx.stables ?? []);
+  if (stable.bonus > 0) {
+    rating += stable.bonus;
+    notes.push(`${stable.names.join(' and ')} worked as a unit (${signed(stable.bonus)}).`);
+  }
+  const teamwork = teamExperienceModifier(segment, ctx.tagTeams ?? []);
+  if (teamwork.team && Math.round(teamwork.bonus) !== 0) {
+    rating += teamwork.bonus;
+    notes.push(`${teamwork.team.name} worked like a well-oiled machine (${signed(teamwork.bonus)}).`);
+  }
+  const blowOff = blowOffModifier(segment, ctx.feuds ?? []);
+  if (blowOff.modifier !== 0) {
+    rating += blowOff.modifier;
+    if (blowOff.note) notes.push(`${blowOff.note} (${signed(blowOff.modifier)})`);
   }
 
   // Face vs Heel (Faza 9, vezi crowdEngine).

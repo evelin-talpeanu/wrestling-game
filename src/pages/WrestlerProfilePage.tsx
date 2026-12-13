@@ -1,5 +1,5 @@
 import { ArrowLeft, Flame, Trophy } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { signedIds } from '@/engine/contractEngine';
@@ -14,7 +14,10 @@ import { weeklyWage } from '@/engine/progressionEngine';
 import { titlesHeldBy } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import { chemistryFor, primaryStyle } from '@/lib/roster';
-import { useGameStore } from '@/store/gameStore';
+import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
+import { Button } from '@/components/ui/button';
+import { GIMMICK } from '@/engine/storylineEngine';
+import type { Wrestler } from '@/types/game';
 
 const NO_MANAGER = 'none';
 
@@ -145,6 +148,7 @@ export function WrestlerProfilePage() {
                 </Select>
               </div>
             )}
+            <GimmickRow wrestler={wrestler} editable={ours} />
           </CardContent>
         </Card>
 
@@ -215,5 +219,44 @@ function BackLink() {
     <Link to="/roster" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
       <ArrowLeft className="size-4" /> Back to roster
     </Link>
+  );
+}
+
+function GimmickRow({ wrestler, editable }: { wrestler: Wrestler; editable: boolean }) {
+  const changeGimmick = useGameStore((s) => s.changeGimmick);
+  const week = useGameStore(selectCurrentWeek);
+  const [name, setName] = useState('');
+  const { gimmick } = wrestler;
+  const stale = week - gimmick.sinceWeek > GIMMICK.staleAfterWeeks;
+  return (
+    <div className="space-y-1.5 pt-2 text-sm">
+      <StatBar label={`Gimmick · ${gimmick.name}`} value={Math.round(gimmick.rating)} delta={0} />
+      <p className="text-xs text-muted-foreground">
+        Since {gimmick.sinceWeek === 0 ? 'the start' : formatCalendar(gimmick.sinceWeek)}
+        {stale ? ' · getting stale' : ''}. It drifts toward the ratings of their segments.
+      </p>
+      {editable && (
+        <div className="flex items-center gap-2">
+          <input
+            className="h-8 w-44 rounded-md border bg-transparent px-2 text-sm"
+            placeholder="New gimmick"
+            aria-label="New gimmick"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={name.trim() === ''}
+            onClick={() => {
+              changeGimmick(wrestler.id, name);
+              setName('');
+            }}
+          >
+            Repackage (starts at {GIMMICK.newRating})
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import type { ShowPipelineInput, ShowPipelineOutcome } from '@/types/progression
 import type { Rng } from '@/types/simulation';
 import { applyAngleOutcomes } from './angleEngine';
 import { applyShowHeat } from './feudEngine';
+import { applyGimmickProgress, endBlownOffFeuds, evolveChemistry, gainTeamExperience } from './storylineEngine';
 import { applyShowInjuries } from './injuryEngine';
 import { processShow } from './progressionEngine';
 import { runShow } from './showEngine';
@@ -14,12 +15,16 @@ import { processTitleMatches } from './titleEngine';
  * 3. heat-ul feud-urilor;
  * 4. progresie (popularitate, momentum, oboseală), venit, salarii, prestigiul promoției;
  * 5. uzură și accidentări (un campion accidentat pe termen lung își lasă titlurile vacante);
- * 6. rezultatele angle-urilor: turn-uri (aliniere) și provocări (feud nou).
+ * 6. rezultatele angle-urilor: turn-uri (aliniere) și provocări (feud nou);
+ * 7. storylines și echipe: blow-off-ul încheie feud-ul, gimmick-urile evoluează, chimia evoluează,
+ *    tag team-urile câștigă experiență.
  * O regulă nouă care ține de show se adaugă aici o singură dată. Funcție pură (cu `rng` opțional).
  */
 export function playShow(input: ShowPipelineInput, rng: Rng = Math.random): ShowPipelineOutcome {
   const { draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows } = input;
-  const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds, recentShows }, rng);
+  const tagTeams = input.tagTeams ?? [];
+  const stables = input.stables ?? [];
+  const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds, recentShows, tagTeams, stables }, rng);
   const withTitles = processTitleMatches(rated, titles, wrestlers);
   const withHeat = applyShowHeat(withTitles.show, feuds, wrestlers);
   const outcome = processShow({ show: withHeat.show, wrestlers, promotion, contracts });
@@ -28,9 +33,11 @@ export function playShow(input: ShowPipelineInput, rng: Rng = Math.random): Show
   return {
     ...outcome,
     show: hurt.show,
-    wrestlers: angles.wrestlers,
+    wrestlers: applyGimmickProgress(hurt.show, angles.wrestlers),
     titles: hurt.titles,
-    feuds: angles.feuds,
+    feuds: endBlownOffFeuds(hurt.show, angles.feuds),
     injuries: hurt.injuries,
+    chemistry: evolveChemistry(hurt.show, chemistry),
+    tagTeams: gainTeamExperience(hurt.show, tagTeams),
   };
 }

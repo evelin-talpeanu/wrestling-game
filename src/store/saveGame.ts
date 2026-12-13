@@ -6,6 +6,8 @@ import {
   parseSegment,
   parseFeud,
   parseShow,
+  defaultGimmick,
+  parseStable,
   parseTagTeam,
   parseTitle,
   parseWrestler,
@@ -18,7 +20,7 @@ import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 import { WORLD_EVENT_KINDS, type WorldEvent, type WorldEventKind } from '@/types/world';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 function parseRngState(raw: unknown): number {
   if (!isRngState(raw)) throw new Error('Invalid save: rngState');
@@ -257,6 +259,14 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       ? d.wrestlers.map((w: unknown) => (isObject(w) ? { ...w, wear: 0 } : w))
       : d.wrestlers,
   }),
+  // v14: facțiuni (nicio facțiune la început) și gimmick-ul implicit pentru toți wrestlerii.
+  13: (d) => ({
+    ...d,
+    stables: [],
+    wrestlers: Array.isArray(d.wrestlers)
+      ? d.wrestlers.map((w: unknown) => (isObject(w) ? { ...w, gimmick: defaultGimmick() } : w))
+      : d.wrestlers,
+  }),
 };
 
 /** Validează datele unei salvări aduse la versiunea curentă. */
@@ -278,6 +288,7 @@ function validateGameData(d: RawData): GameData {
     contracts: parseList(d.contracts, parseContract, 'contracts'),
     titles: parseList(d.titles, parseTitle, 'titles'),
     tagTeams: parseList(d.tagTeams, parseTagTeam, 'tagTeams'),
+    stables: parseList(d.stables, parseStable, 'stables'),
     feuds: parseList(d.feuds, parseFeud, 'feuds'),
     negotiationLocks: parseLocks(d.negotiationLocks),
     booking: { showName: booking.showName, segments: parseList(booking.segments, parseSegment, 'booking.segments') },

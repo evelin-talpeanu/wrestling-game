@@ -10,7 +10,9 @@ import {
   type Chemistry,
   type Contract,
   type Feud,
+  type Gimmick,
   type Promotion,
+  type Stable,
   type PushLevel,
   type RoadAgentNote,
   type Segment,
@@ -97,6 +99,7 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
     morale: stat(o, 'morale', path),
     // Datele seed nu au uzură: toți pornesc de la 0.
     wear: o.wear === undefined ? 0 : stat(o, 'wear', path),
+    gimmick: o.gimmick === undefined ? defaultGimmick() : parseGimmick(o.gimmick, `${path}.gimmick`),
   };
   if (o.managerId !== undefined) wrestler.managerId = str(o, 'managerId', path);
   if (o.injury !== undefined) {
@@ -189,6 +192,7 @@ export function parseSegment(raw: unknown, path = 'segment'): Segment {
   if (o.angleType !== undefined) segment.angleType = oneOf(o, 'angleType', ANGLE_TYPES, path);
   if (o.angleWinnerId !== undefined) segment.angleWinnerId = str(o, 'angleWinnerId', path);
   if (o.turnId !== undefined) segment.turnId = str(o, 'turnId', path);
+  if (o.blowOff === true) segment.blowOff = true;
   const crowdHeat = optionalNum(o, 'crowdHeat', path, 0, 100);
   if (crowdHeat !== undefined) segment.crowdHeat = crowdHeat;
   if (winnerId !== undefined) segment.winnerId = winnerId;
@@ -261,7 +265,36 @@ export function parseFeud(raw: unknown, path = 'feud'): Feud {
   };
   const endedWeek = optionalNum(o, 'endedWeek', path, 0, 100_000);
   if (endedWeek !== undefined) feud.endedWeek = endedWeek;
+  if (o.allies !== undefined) {
+    const sides = arr(o.allies, `${path}.allies`);
+    const ids = (side: unknown, i: number) =>
+      arr(side, `${path}.allies[${i}]`).map((id, j) => {
+        if (typeof id !== 'string') fail(`${path}.allies[${i}][${j}]`, 'expected a wrestler id');
+        return id;
+      });
+    if (sides.length !== 2) fail(`${path}.allies`, 'expected two lists of allies');
+    feud.allies = [ids(sides[0], 0), ids(sides[1], 1)];
+  }
   return feud;
+}
+
+/** Gimmick-ul implicit: personajul de la început, neutru. */
+export function defaultGimmick(): Gimmick {
+  return { name: 'Original', rating: 50, sinceWeek: 0 };
+}
+
+function parseGimmick(raw: unknown, path: string): Gimmick {
+  const o = obj(raw, path);
+  return { name: str(o, 'name', path), rating: num(o, 'rating', path, 0, 100), sinceWeek: num(o, 'sinceWeek', path, 0, 100_000) };
+}
+
+export function parseStable(raw: unknown, path = 'stable'): Stable {
+  const o = obj(raw, path);
+  const memberIds = arr(o.memberIds, `${path}.memberIds`).map((id, i) => {
+    if (typeof id !== 'string') fail(`${path}.memberIds[${i}]`, 'expected a wrestler id');
+    return id;
+  });
+  return { id: str(o, 'id', path), name: str(o, 'name', path), promotionId: str(o, 'promotionId', path), memberIds };
 }
 
 export function parseTagTeam(raw: unknown, path = 'tagTeam'): TagTeam {
@@ -271,12 +304,15 @@ export function parseTagTeam(raw: unknown, path = 'tagTeam'): TagTeam {
   if (ids.length !== 2 || typeof a !== 'string' || typeof b !== 'string' || a === b) {
     fail(`${path}.wrestlerIds`, 'expected two different wrestler ids');
   }
-  return {
+  const team: TagTeam = {
     id: str(o, 'id', path),
     name: str(o, 'name', path),
     promotionId: str(o, 'promotionId', path),
     wrestlerIds: [a, b],
   };
+  const experience = optionalNum(o, 'experience', path, 0, 100);
+  if (experience !== undefined) team.experience = experience;
+  return team;
 }
 
 export function parseList<T>(raw: unknown, parseItem: (v: unknown, path: string) => T, name: string): T[] {

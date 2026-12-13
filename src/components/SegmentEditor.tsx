@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DURATION_LIMITS, toggleRoadAgentNote } from '@/engine/bookingValidation';
 import { signedIds } from '@/engine/contractEngine';
 import { feudForSegment, feudModifier } from '@/engine/feudEngine';
+import { feudStage } from '@/engine/storylineEngine';
 import { ANGLE_TYPE_HINTS, ANGLE_TYPE_LABELS, angleHasWinner, turnedAlignment } from '@/engine/angleEngine';
 import { SHORT_AND_SWEET_MAX_MINUTES, STIPULATION_RULES } from '@/engine/balance';
 import {
@@ -74,6 +75,10 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
   const moveSegment = useGameStore((s) => s.moveSegment);
 
   const isMatch = segment.type === 'Match';
+  // Blow-off: doar un meci cu ambii rivali ai unui storyline activ.
+  const blowOffFeud = feuds.find(
+    (f) => f.endedWeek === undefined && f.wrestlerIds.every((id) => segment.participantIds.includes(id)),
+  );
   const angleType = segment.angleType ?? 'Promo';
   const position = cardPositionLabel(index, total);
   const isMain = index === total - 1;
@@ -538,6 +543,16 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
                 </SelectContent>
               </Select>
             </div>
+          )}
+          {isMatch && blowOffFeud && (
+            <label className="flex items-center gap-2 self-end pb-2 text-sm">
+              <input
+                type="checkbox"
+                checked={segment.blowOff === true}
+                onChange={(e) => update({ blowOff: e.target.checked || undefined })}
+              />
+              Blow-off <span className="text-xs text-muted-foreground">({feudStage(blowOffFeud)}: ends the storyline)</span>
+            </label>
           )}
           {isMatch && !teamMode && (
             <div className="space-y-1.5">

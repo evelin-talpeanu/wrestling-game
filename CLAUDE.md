@@ -313,3 +313,13 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Pipeline:** pasul 6 din `playShow` = `applyAngleOutcomes` (turn-uri, feud-uri din provocări).
 - **AI:** nu folosește încă tipurile noi de angle, managerii sau run-in-urile.
 - **Salvare:** toate câmpurile noi sunt opționale, versiunea rămâne 13.
+
+**Storylines, gimmick-uri, facțiuni și echipe (Faza 11, `storylineEngine.ts`)**
+- **Storyline-uri:** `Feud.allies?: [string[], string[]]`, cel mult 2 aliați pe tabără (`validateAlly`); un wrestler e într-un singur storyline (rival sau aliat). Un segment aparține storyline-ului dacă are măcar un membru din fiecare tabără (`feudForSegment`), deci bonusul și heat-ul se aplică și meciurilor dintre aliați. Etapa (`feudStage`): Build (`< 40`), Rising (`40-69`), Climax (`>= 70`). Un rival care pleacă încheie storyline-ul; un aliat care pleacă doar iese din el.
+- **Blow-off (`Segment.blowOff`, doar meciuri cu ambii rivali):** `+3` în Climax, `-3` mai devreme; după show storyline-ul se încheie în săptămâna show-ului.
+- **Gimmick (`Wrestler.gimmick { name, rating, sinceWeek }`, obligatoriu):** segmentul primește media `(rating - 50) / 10` a participanților (±3). După show, rating-ul fiecărui wrestler apărut se apropie cu 10% de media notelor segmentelor lui; după 52 de săptămâni cu același gimmick pierde în plus 1 punct la fiecare apariție. Un gimmick nou (din profil) pornește de la 40.
+- **Facțiuni (`GameData.stables`, `Stable { id, name, promotionId, memberIds }`):** 2-5 membri, un wrestler într-o singură facțiune, doar din rosterul jucătorului. Bonus `+1` pentru fiecare membru în plus pe aceeași latură a unui meci (sau în același angle), cel mult `+2`. La final de săptămână `pruneStables` scoate membrii fără contract la promoție și desființează facțiunile cu mai puțin de 2 membri.
+- **Echipe:** `TagTeam.experience` (0-100) crește cu 5 la fiecare meci în care echipa e exact o latură; bonusul e `experience / 25` (cel mai mare dintre laturi). **Chimia evoluează:** după fiecare meci cu nota `>= 70` toate perechile primesc `+1` (partenerii `TagTeam`, adversarii `Opponent`), cu nota `<= 40` `-1`; perechile noi primesc o intrare, valorile rămân în ±10.
+- **Ordine:** gimmick, facțiune, experiență și blow-off se adaugă în `simulateSegment`, înaintea alinierii. Pasul 7 din `playShow`: încheierea blow-off-urilor, progresia gimmick-urilor, chimia și experiența. Pipeline-ul returnează și `chemistry` și `tagTeams`; AI-ul le transmite de la o promoție la alta.
+- **AI:** beneficiază de gimmick-uri, chimie și experiență, dar nu creează aliați, facțiuni sau blow-off-uri.
+- **Salvare:** versiunea 14 adaugă `stables: []` și gimmick-ul implicit (`Original`, 50) tuturor wrestlerilor.

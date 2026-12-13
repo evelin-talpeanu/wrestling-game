@@ -54,6 +54,7 @@ export interface Wrestler {
   wear: number;         // 0 - 100: uzura pe termen lung (crește riscul de accidentare, scade stamina efectivă)
   injury?: Injury;      // Lipsește = sănătos
   managerId?: string;   // Alt wrestler care îl însoțește la ring (Faza 10)
+  gimmick: Gimmick;     // Faza 11
 }
 
 /** O accidentare: wrestlerul nu poate fi programat până se vindecă. */
@@ -129,7 +130,11 @@ export interface Feud {
   heat: number;         // 0 - 100
   startedWeek: number;  // Săptămâna absolută
   endedWeek?: number;   // Lipsește cât timp feud-ul e activ
+  allies?: [string[], string[]]; // Storyline (Faza 11): aliații fiecărui rival (cel mult 2 de fiecare parte)
 }
+
+/** Etapa unui storyline, derivată din heat (Faza 11). */
+export type FeudStage = 'Build' | 'Rising' | 'Climax';
 
 /** O echipă de tag team cu nume, la o promoție. Activă cât timp ambii membri au contract cu promoția. */
 export interface TagTeam {
@@ -137,6 +142,22 @@ export interface TagTeam {
   name: string;
   promotionId: string;
   wrestlerIds: [string, string];
+  experience?: number; // 0 - 100 (Faza 11): crește cu fiecare meci împreună; lipsă = 0
+}
+
+/** Gimmick-ul unui wrestler (Faza 11): cât de bine funcționează personajul. */
+export interface Gimmick {
+  name: string;
+  rating: number;     // 0 - 100; 50 = neutru
+  sinceWeek: number;  // Săptămâna din care îl folosește (0 = dinainte de Week 1)
+}
+
+/** O facțiune (Faza 11): 2-5 wrestleri de la aceeași promoție. */
+export interface Stable {
+  id: string;
+  name: string;
+  promotionId: string;
+  memberIds: string[];
 }
 
 /** Cum se termină un meci. DQ și count-out: titlul nu își schimbă deținătorul. */
@@ -171,6 +192,7 @@ export interface Segment {
   angleType?: AngleType; // Doar pentru angle-uri; lipsește = Promo
   angleWinnerId?: string; // Brawl / Attack / Challenge: cine iese deasupra (participant)
   turnId?: string; // Turn: wrestlerul care își schimbă alinierea (participant)
+  blowOff?: boolean; // Doar la meciuri între rivalii unui feud: meciul care încheie storyline-ul
   crowdHeat?: number; // Entuziasmul publicului după segment (0-100, calculat la Run Show)
   winnerId?: string;
   titleId?: string;  // Doar pentru meciuri: titlul pus în joc

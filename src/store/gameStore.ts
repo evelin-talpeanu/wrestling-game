@@ -11,6 +11,7 @@ import {
 } from '@/data';
 import { aiDepartures, runAiSigning, runAiWeek } from '@/engine/aiEngine';
 import { angleHasWinner } from '@/engine/angleEngine';
+import { newGimmick, pruneStables, validateNewStable } from '@/engine/storylineEngine';
 import { isCardValid } from '@/engine/bookingValidation';
 import { isLastDayOfWeek, isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
 import {
@@ -26,6 +27,7 @@ import {
   createFeud,
   endFeud as endFeudEngine,
   endFeudsOf,
+  validateAlly,
   validateNewFeud,
   weeklyFeudDecay,
 } from '@/engine/feudEngine';
@@ -49,6 +51,14 @@ interface GameActions {
   updateSegment: (id: string, patch: SegmentPatch) => void;
   /** Atașează un manager (alt wrestler din roster) sau îl scoate (`undefined`). */
   setManager: (wrestlerId: string, managerId: string | undefined) => void;
+  /** Schimbă gimmick-ul unui wrestler: unul nou pornește de la 40. */
+  changeGimmick: (wrestlerId: string, name: string) => void;
+  /** Creează o facțiune a jucătorului; returnează erorile (listă goală = creată). */
+  createStable: (name: string, memberIds: string[]) => string[];
+  disbandStable: (stableId: string) => void;
+  /** Adaugă un aliat în tabăra `side` a unui storyline; returnează erorile. */
+  addAlly: (feudId: string, side: 0 | 1, wrestlerId: string) => string[];
+  removeAlly: (feudId: string, wrestlerId: string) => void;
   removeSegment: (id: string) => void;
   moveSegment: (id: string, direction: -1 | 1) => void;
   clearCard: () => void;
@@ -119,6 +129,7 @@ export function createInitialGameData(seed: number = randomSeed()): GameData {
     feuds: [],
     negotiationLocks: {},
     booking: { showName: defaultShowName(1), segments: [] },
+    stables: [],
     showHistory: [],
     worldShows: [],
     worldNews: [],
@@ -140,6 +151,7 @@ export function pickGameData(s: GameData): GameData {
     feuds: s.feuds,
     negotiationLocks: s.negotiationLocks,
     booking: s.booking,
+    stables: s.stables,
     showHistory: s.showHistory,
     worldShows: s.worldShows,
     worldNews: s.worldNews,
@@ -211,6 +223,49 @@ export const useGameStore = create<GameState>()(
         setShowName: (showName) => set((s) => ({ booking: { ...s.booking, showName } })),
 
         addSegment: (type) => updateSegments((segs) => [...segs, newSegment(type)]),
+
+        changeGimmick: (wrestlerId, name) => {
+          if (name.trim() === '') return;
+          const week = selectCurrentWeek(get());
+          set((s) => ({
+            wrestlers: s.wrestlers.map((w) => (w.id === wrestlerId ? { ...w, gimmick: newGimmick(name, week) } : w)),
+          }));
+        },
+
+        createStable: (name, memberIds) => {
+          const s = get();
+          const signed = signedIds(s.contracts, s.playerPromotionId);
+          const errors = validateNewStable(name, memberIds, s.stables);
+          if (memberIds.some((id) => !signed.has(id))) errors.push('Every member must be on your roster.');
+          if (errors.length > 0) return errors;
+          const stable = { id: `stable-${Date.now().toString(36)}`, name: name.trim(), promotionId: s.playerPromotionId, memberIds };
+          set({ stables: [...s.stables, stable] });
+          return [];
+        },
+
+        disbandStable: (stableId) => set((s) => ({ stables: s.stables.filter((x) => x.id !== stableId) })),
+
+        addAlly: (feudId, side, wrestlerId) => {
+          const s = get();
+          const feud = s.feuds.find((f) => f.id === feudId);
+          if (!feud) return ['Unknown storyline.'];
+          if (!signedIds(s.contracts, s.playerPromotionId).has(wrestlerId)) return ['The ally must be on your roster.'];
+          const errors = validateAlly(feud, side, wrestlerId, s.feuds);
+          if (errors.length > 0) return errors;
+          const [a, b] = feud.allies ?? [[], []];
+          const allies: [string[], string[]] = side === 0 ? [[...a, wrestlerId], b] : [a, [...b, wrestlerId]];
+          set({ feuds: s.feuds.map((f) => (f.id === feudId ? { ...f, allies } : f)) });
+          return [];
+        },
+
+        removeAlly: (feudId, wrestlerId) =>
+          set((s) => ({
+            feuds: s.feuds.map((f) => {
+              if (f.id !== feudId || !f.allies) return f;
+              const [a, b] = f.allies;
+              return { ...f, allies: [a.filter((id) => id !== wrestlerId), b.filter((id) => id !== wrestlerId)] };
+            }),
+          })),
 
         setManager: (wrestlerId, managerId) =>
           set((s) => ({
@@ -310,6 +365,8 @@ export const useGameStore = create<GameState>()(
               titles: s.titles,
               feuds: s.feuds,
               recentShows: s.showHistory,
+              tagTeams: s.tagTeams,
+              stables: s.stables,
             },
             rng.next,
           );
@@ -318,6 +375,8 @@ export const useGameStore = create<GameState>()(
             titles: outcome.titles,
             feuds: outcome.feuds,
             wrestlers: outcome.wrestlers,
+            chemistry: outcome.chemistry,
+            tagTeams: outcome.tagTeams,
             promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
             showHistory: [...s.showHistory, outcome.show],
             lastShowChanges: outcome.changes,
@@ -345,6 +404,7 @@ export const useGameStore = create<GameState>()(
                   titles: s.titles,
                   feuds: s.feuds,
                   tagTeams: s.tagTeams,
+                  stables: s.stables,
                   recentShows: s.worldShows,
                 },
                 rng.next,
@@ -403,6 +463,10 @@ export const useGameStore = create<GameState>()(
             worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
             worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),
             contracts: signing.contracts,
+            chemistry: ai?.chemistry ?? s.chemistry,
+            tagTeams: ai?.tagTeams ?? s.tagTeams,
+            // Membrii plecați ies din facțiuni; facțiunile rămase cu un singur membru se desființează.
+            stables: pruneStables(s.stables, signing.contracts),
             titles,
             feuds,
             rngState: rng.state(),

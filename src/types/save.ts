@@ -1,4 +1,4 @@
-import type { Chemistry, Contract, Feud, Promotion, Segment, Show, TagTeam, Title, Wrestler } from './game';
+import type { Chemistry, Contract, Feud, Promotion, Segment, Show, Stable, TagTeam, Title, Wrestler } from './game';
 import type { StatChanges } from './progression';
 import type { WorldEvent } from './world';
 
@@ -18,6 +18,7 @@ export interface GameData {
   contracts: Contract[];
   titles: Title[];
   tagTeams: TagTeam[];
+  stables: Stable[]; // Facțiunile (Faza 11), ale tuturor promoțiilor
   feuds: Feud[];
   /** wrestlerId → săptămâna până la care refuză să negocieze (după o ofertă insultătoare). */
   negotiationLocks: Record<string, number>;

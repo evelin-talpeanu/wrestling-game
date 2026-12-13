@@ -1,5 +1,5 @@
 import type { Feud, Segment, Show, Wrestler } from '@/types/game';
-import { FEUDS } from './balance';
+import { FEUDS, STORYLINE } from './balance';
 
 export { FEUDS } from './balance';
 
@@ -11,14 +11,32 @@ export function isActive(feud: Feud): boolean {
   return feud.endedWeek === undefined;
 }
 
-/** Feud-ul activ în care sunt ambii rivali din segment (cel mult unul, vezi validateNewFeud). */
-export function feudForSegment(segment: Segment, feuds: readonly Feud[]): Feud | undefined {
-  return feuds.find((f) => isActive(f) && f.wrestlerIds.every((id) => segment.participantIds.includes(id)));
+/** Cele două tabere ale unui storyline (Faza 11): fiecare rival cu aliații lui. */
+export function feudSides(feud: Feud): [string[], string[]] {
+  const [a, b] = feud.wrestlerIds;
+  return [[a, ...(feud.allies?.[0] ?? [])], [b, ...(feud.allies?.[1] ?? [])]];
 }
 
-/** Feud-ul activ al unui wrestler, dacă are unul. */
+/** Toți wrestlerii implicați într-un storyline (rivali și aliați). */
+export function feudMembers(feud: Feud): string[] {
+  return feudSides(feud).flat();
+}
+
+/**
+ * Feud-ul activ prezent în segment: cel puțin câte un membru din fiecare tabără (rivalii sau aliații lor).
+ * Fără aliați, asta înseamnă ambii rivali, ca înainte.
+ */
+export function feudForSegment(segment: Segment, feuds: readonly Feud[]): Feud | undefined {
+  return feuds.find((f) => {
+    if (!isActive(f)) return false;
+    const [a, b] = feudSides(f);
+    return a.some((id) => segment.participantIds.includes(id)) && b.some((id) => segment.participantIds.includes(id));
+  });
+}
+
+/** Feud-ul activ al unui wrestler (ca rival sau aliat), dacă are unul. */
 export function activeFeudOf(wrestlerId: string, feuds: readonly Feud[]): Feud | undefined {
-  return feuds.find((f) => isActive(f) && f.wrestlerIds.includes(wrestlerId));
+  return feuds.find((f) => isActive(f) && feudMembers(f).includes(wrestlerId));
 }
 
 export function feudModifier(feud: Feud): number {
@@ -51,9 +69,24 @@ export function endFeud(feud: Feud, week: number): Feud {
   return isActive(feud) ? { ...feud, endedWeek: week } : feud;
 }
 
-/** Feud-urile active ale wrestlerilor care au plecat se încheie în `week`. */
+/** Feud-urile active ale rivalilor care au plecat se încheie în `week`; aliații care au plecat ies din storyline. */
 export function endFeudsOf(feuds: readonly Feud[], leftIds: ReadonlySet<string>, week: number): Feud[] {
-  return feuds.map((f) => (f.wrestlerIds.some((id) => leftIds.has(id)) ? endFeud(f, week) : f));
+  return feuds.map((f) => {
+    if (f.wrestlerIds.some((id) => leftIds.has(id))) return endFeud(f, week);
+    if (!f.allies || !feudMembers(f).some((id) => leftIds.has(id))) return f;
+    const [a, b] = f.allies;
+    return { ...f, allies: [a.filter((id) => !leftIds.has(id)), b.filter((id) => !leftIds.has(id))] };
+  });
+}
+
+/** Erorile pentru adăugarea unui aliat în tabăra `side` (0 sau 1) a unui storyline. */
+export function validateAlly(feud: Feud, side: 0 | 1, wrestlerId: string, feuds: readonly Feud[]): string[] {
+  if (!isActive(feud)) return ['The storyline has ended.'];
+  if (activeFeudOf(wrestlerId, feuds)) return ['That wrestler is already in a storyline.'];
+  if ((feud.allies?.[side] ?? []).length >= STORYLINE.maxAlliesPerSide) {
+    return [`A side has at most ${STORYLINE.maxAlliesPerSide} allies.`];
+  }
+  return [];
 }
 
 /** Schimbarea de heat produsă de un segment simulat dintre rivali. */

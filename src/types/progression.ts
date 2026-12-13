@@ -1,4 +1,4 @@
-import type { Chemistry, Contract, Feud, Promotion, Show, Title, Wrestler } from './game';
+import type { Chemistry, Contract, Feud, Promotion, Show, Stable, TagTeam, Title, Wrestler } from './game';
 
 /** Diferența aplicată atributelor unui wrestler (după clamp). */
 export interface StatChange {
@@ -61,6 +61,8 @@ export interface ShowPipelineInput {
   titles: readonly Title[];
   feuds: readonly Feud[];
   recentShows?: readonly Show[]; // Show-urile anterioare (burnout); pot include și alte promoții
+  tagTeams?: readonly TagTeam[]; // Experiența echipelor (Faza 11)
+  stables?: readonly Stable[];   // Bonusul facțiunilor (Faza 11)
 }
 
 /** O accidentare nouă dintr-un show. */
@@ -75,6 +77,8 @@ export interface ShowPipelineOutcome extends ShowOutcome {
   titles: Title[];
   feuds: Feud[];
   injuries: NewInjury[];
+  chemistry: Chemistry[]; // Chimia după show (evoluează cu meciurile, Faza 11)
+  tagTeams: TagTeam[];    // Experiența echipelor după show
 }
 
 export interface WeekAdvanceInput {

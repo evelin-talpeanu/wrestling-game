@@ -6,6 +6,7 @@ import type {
   PushLevel,
   Segment,
   Show,
+  Stable,
   TagTeam,
   Title,
   Wrestler,
@@ -303,6 +304,7 @@ export interface AiWeekInput {
   titles: readonly Title[];
   feuds: readonly Feud[];
   tagTeams?: readonly TagTeam[];
+  stables?: readonly Stable[];
   recentShows?: readonly Show[]; // Show-urile AI anterioare (burnout)
 }
 
@@ -313,6 +315,8 @@ export interface AiWeekOutcome {
   titles: Title[];
   feuds: Feud[];
   news: WorldEvent[]; // Accidentările din show-urile AI
+  chemistry: Chemistry[]; // Chimia după show-urile AI (evoluează, Faza 11)
+  tagTeams: TagTeam[];
 }
 
 /** Titlurile unei promoții, de la cel mai prestigios la cel mai puțin prestigios. */
@@ -344,7 +348,9 @@ export function mainTitleOf(titles: readonly Title[], promotionId: string): Titl
  * Promoția jucătorului nu e atinsă. Funcție pură (cu `rng` opțional).
  */
 export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOutcome {
-  const { week, playerPromotionId, contracts, chemistry } = input;
+  const { week, playerPromotionId, contracts } = input;
+  let chemistry: Chemistry[] = [...input.chemistry];
+  let tagTeams: TagTeam[] = [...(input.tagTeams ?? [])];
   let wrestlers: Wrestler[] = [...input.wrestlers];
   let titles: Title[] = [...input.titles];
   let feuds: Feud[] = [...input.feuds];
@@ -363,7 +369,7 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
     if (title) storylines.title = title;
     if (secondaryTitle) storylines.secondaryTitle = secondaryTitle;
     if (feud) storylines.feud = feud;
-    const teams = activeTagTeams(input.tagTeams ?? [], contracts, promotion.id);
+    const teams = activeTagTeams(tagTeams, contracts, promotion.id);
     if (teams.length > 0) storylines.tagTeams = teams;
     const segments = bookAiCard(roster, `${promotion.id}-w${week}`, rng, storylines);
 
@@ -374,7 +380,12 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       paid = { ...promotion, money: promotion.money - calculateWeeklyPayroll(contracts, promotion.id, new Set()) };
     } else {
       const draft: Show = { id: `${promotion.id}-w${week}`, name: aiShowName(promotion, week), week, promotionId: promotion.id, segments };
-      const outcome = playShow({ draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows: input.recentShows }, rng);
+      const outcome = playShow(
+        { draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows: input.recentShows, tagTeams, stables: input.stables },
+        rng,
+      );
+      chemistry = outcome.chemistry;
+      tagTeams = outcome.tagTeams;
       titles = relinquishSecondary(outcome.titles, promotion.id, week);
       feuds = outcome.feuds;
       wrestlers = outcome.wrestlers;
@@ -390,7 +401,7 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
     return paid;
   });
 
-  return { shows, wrestlers, promotions, titles, feuds, news };
+  return { shows, wrestlers, promotions, titles, feuds, news, chemistry, tagTeams };
 }
 
 export interface AiSigningInput {

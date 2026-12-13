@@ -9,8 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { formatCalendar } from '@/engine/calendar';
 import { signedIds } from '@/engine/contractEngine';
 import { activeFeudOf, FEUDS, feudModifier, isActive } from '@/engine/feudEngine';
+import { feudStage, stableOf, STABLES, STORYLINE } from '@/engine/storylineEngine';
 import { playerFeudsOf, selectCurrentWeek, useGameStore } from '@/store/gameStore';
-import type { Feud } from '@/types/game';
+import type { Feud, Stable } from '@/types/game';
 
 export function FeudsPage() {
   const allFeuds = useGameStore((s) => s.feuds);
@@ -31,7 +32,9 @@ export function FeudsPage() {
           Rivals in the same match or angle get up to +10 rating from heat. Angles build heat (+{FEUDS.angleHeat}, +
           {FEUDS.angleHeat + FEUDS.goodAngleBonus} if rated {FEUDS.goodAngleRating}+), good matches add +
           {FEUDS.goodMatchHeat}, bad ones cost {FEUDS.badMatchHeat}. A feud left off the week's show loses{' '}
-          {FEUDS.weeklyDecay} heat and ends at 0.
+          {FEUDS.weeklyDecay} heat and ends at 0. Heat sets the stage (Build, Rising, Climax at{' '}
+          {STORYLINE.climaxHeat}+). Each side can bring up to {STORYLINE.maxAlliesPerSide} allies. A blow-off match at Climax
+          earns +{STORYLINE.blowOffBonus}, earlier it costs {STORYLINE.earlyBlowOffPenalty}, and it ends the storyline.
         </p>
       </div>
 
@@ -45,6 +48,8 @@ export function FeudsPage() {
           active.map((f) => <FeudCard key={f.id} feud={f} />)
         )}
       </section>
+
+      <StablesSection />
 
       {ended.length > 0 && (
         <section className="space-y-3">
@@ -153,6 +158,7 @@ function FeudCard({ feud }: { feud: Feud }) {
               );
             })}
           </div>
+          {active && <AlliesRow feud={feud} />}
           <div className="text-xs text-muted-foreground">
             Started {formatCalendar(feud.startedWeek)}
             {feud.endedWeek !== undefined && ` · ended ${formatCalendar(feud.endedWeek)}`} · {weeks} week
@@ -160,7 +166,7 @@ function FeudCard({ feud }: { feud: Feud }) {
           </div>
         </div>
         <div className="w-56 space-y-1">
-          <StatBar label="Heat" value={feud.heat} />
+          <StatBar label={active ? `Heat · ${feudStage(feud)}` : 'Heat'} value={feud.heat} />
           {active && <p className="text-right text-xs text-muted-foreground">Rating bonus +{bonus}</p>}
         </div>
         {active && (
@@ -170,5 +176,152 @@ function FeudCard({ feud }: { feud: Feud }) {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function AlliesRow({ feud }: { feud: Feud }) {
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const feuds = useGameStore((s) => s.feuds);
+  const contracts = useGameStore((s) => s.contracts);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const addAlly = useGameStore((s) => s.addAlly);
+  const removeAlly = useGameStore((s) => s.removeAlly);
+  const [errors, setErrors] = useState<string[]>([]);
+  const signed = signedIds(contracts, playerPromotionId);
+  const free = wrestlers.filter((w) => signed.has(w.id) && !activeFeudOf(w.id, feuds));
+  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-xs">
+      {([0, 1] as const).map((side) => (
+        <div key={side} className="flex flex-wrap items-center gap-1.5">
+          <span className="text-muted-foreground">{nameOf(feud.wrestlerIds[side])}'s allies:</span>
+          {(feud.allies?.[side] ?? []).map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="rounded border px-1.5 py-0.5 hover:line-through"
+              title="Remove ally"
+              onClick={() => removeAlly(feud.id, id)}
+            >
+              {nameOf(id)}
+            </button>
+          ))}
+          {(feud.allies?.[side] ?? []).length < STORYLINE.maxAlliesPerSide && (
+            <Select
+              value={null}
+              onValueChange={(v) => {
+                if (typeof v === 'string') setErrors(addAlly(feud.id, side, v));
+              }}
+            >
+              <SelectTrigger className="h-7 w-36 text-xs" aria-label={`Add ally for ${nameOf(feud.wrestlerIds[side])}`}>
+                <SelectValue>{() => '+ Add ally'}</SelectValue>
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                {free.map((w) => (
+                  <SelectItem key={w.id} value={w.id}>
+                    {w.name}
+                  </SelectItem>
+                ))}
+                {free.length === 0 && <div className="p-2 text-sm text-muted-foreground">Nobody is free.</div>}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+      ))}
+      {errors.length > 0 && <span className="text-red-400">{errors.join(' ')}</span>}
+    </div>
+  );
+}
+
+function StablesSection() {
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const allStables = useGameStore((s) => s.stables);
+  const contracts = useGameStore((s) => s.contracts);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const createStable = useGameStore((s) => s.createStable);
+  const disbandStable = useGameStore((s) => s.disbandStable);
+  const stables = useMemo(
+    () => allStables.filter((s) => s.promotionId === playerPromotionId),
+    [allStables, playerPromotionId],
+  );
+  const [name, setName] = useState('');
+  const [members, setMembers] = useState<string[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
+  const signed = signedIds(contracts, playerPromotionId);
+  const free = wrestlers.filter((w) => signed.has(w.id) && !stableOf(w.id, allStables) && !members.includes(w.id));
+  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+
+  function handleCreate() {
+    const errs = createStable(name, members);
+    setErrors(errs);
+    if (errs.length === 0) {
+      setName('');
+      setMembers([]);
+    }
+  }
+
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">Stables</h2>
+      <p className="text-sm text-muted-foreground">
+        Stablemates on the same side of a match, or together in an angle, earn +{STABLES.bonusPerExtraMember} per extra
+        member (max +{STABLES.maxBonus}). A stable has {STABLES.minMembers}-{STABLES.maxMembers} members; one stable per
+        wrestler.
+      </p>
+      {stables.map((s: Stable) => (
+        <Card key={s.id}>
+          <CardContent className="flex flex-wrap items-center gap-3">
+            <span className="font-medium">{s.name}</span>
+            <span className="flex-1 text-sm text-muted-foreground">{s.memberIds.map(nameOf).join(', ')}</span>
+            <Button variant="ghost" onClick={() => disbandStable(s.id)}>
+              Disband
+            </Button>
+          </CardContent>
+        </Card>
+      ))}
+      <Card>
+        <CardContent className="flex flex-wrap items-end gap-3">
+          <label className="space-y-1.5 text-sm font-medium">
+            <div>Form a stable</div>
+            <input
+              className="h-9 w-48 rounded-md border bg-transparent px-3 text-sm"
+              placeholder="Stable name"
+              aria-label="Stable name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+          {members.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className="rounded border px-2 py-1 text-sm hover:line-through"
+              onClick={() => setMembers(members.filter((m) => m !== id))}
+            >
+              {nameOf(id)}
+            </button>
+          ))}
+          {members.length < STABLES.maxMembers && (
+            <Select value={null} onValueChange={(v) => typeof v === 'string' && setMembers([...members, v])}>
+              <SelectTrigger className="w-44" aria-label="Add stable member">
+                <SelectValue>{() => '+ Add member'}</SelectValue>
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                {free.map((w) => (
+                  <SelectItem key={w.id} value={w.id}>
+                    {w.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Button disabled={members.length < STABLES.minMembers || name.trim() === ''} onClick={handleCreate}>
+            <Plus /> Form stable
+          </Button>
+          {errors.length > 0 && <p className="w-full text-sm text-red-400">{errors.join(' ')}</p>}
+        </CardContent>
+      </Card>
+    </section>
   );
 }
