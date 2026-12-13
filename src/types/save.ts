@@ -26,6 +26,7 @@ export interface GameData {
   worldShows: Show[]; // Show-urile promoțiilor AI, în ordine cronologică (ultimele WORLD_SHOWS_KEPT)
   worldNews: WorldEvent[]; // Mișcările de contracte ale promoțiilor AI, în ordine cronologică (ultimele WORLD_NEWS_KEPT)
   lastShowChanges: StatChanges; // Schimbările aplicate de ultimul show rulat
+  rngState: number; // Starea generatorului aleatoriu (uint32): același joc salvat continuă identic
 }
 
 /** Formatul fișierului de salvare. */

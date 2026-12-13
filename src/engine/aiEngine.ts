@@ -14,35 +14,14 @@ import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
 import { toCalendar } from './calendar';
 import { askingWage, contractedIds, signContract, weeksRemaining } from './contractEngine';
-import { activeFeudOf, applyShowHeat, createFeud, endFeud, isActive, weeklyFeudDecay } from './feudEngine';
-import { calculateWeeklyPayroll, processShow } from './progressionEngine';
-import { runShow } from './showEngine';
+import { activeFeudOf, createFeud, endFeud, isActive, weeklyFeudDecay } from './feudEngine';
+import { calculateWeeklyPayroll } from './progressionEngine';
+import { playShow } from './showPipeline';
 import { activeTagTeams, TAG_TEAM_SIZE } from './tagTeamEngine';
-import { processTitleMatches, vacateTitles } from './titleEngine';
+import { vacateTitles } from './titleEngine';
+import { AI } from './balance';
 
-/** Constantele pentru promoțiile AI (CLAUDE.md §8, Faza 5). */
-export const AI = {
-  /** Wrestlerii cu oboseală peste prag nu sunt programați în meciuri (se odihnesc o săptămână). */
-  maxFatigue: 50,
-  durations: { mainEvent: 15, coMainEvent: 12, undercard: 8, angle: 6 },
-  /** Reînnoiește contractele cu atâtea săptămâni rămase (sau mai puține). */
-  renewWithinWeeks: 4,
-  /** Nu reînnoiește wrestlerii cu popularitate sub prag: îi lasă să plece. */
-  releaseBelowPopularity: 20,
-  /** Semnează / reînnoiește doar dacă are în cont cel puțin atâtea luni din noul salariu. */
-  affordMonths: 6,
-  /** Contractele AI: exclusive, pe 52 de săptămâni, la cererea wrestlerului. */
-  contractLength: 52,
-  /** Un feud AI se încheie după atâtea săptămâni, iar promoția pornește altul. */
-  feudMaxWeeks: 8,
-  /** În meciurile pentru titlu, scorul campionului (popularity + momentum) se înmulțește cu atât. */
-  championEdge: 2,
-  /**
-   * Câți wrestleri folosește un card AI în meciuri (cât trei meciuri singles). Un meci tag intră doar
-   * dacă încape: altfel rosterul ar fi folosit tot într-o săptămână și ar fi obosit tot în următoarea.
-   */
-  maxMatchWrestlers: 6,
-} as const;
+export { AI } from './balance';
 
 const PUSH_RANK: Record<PushLevel, number> = {
   'Main Event': 5,
@@ -390,12 +369,9 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       paid = { ...promotion, money: promotion.money - calculateWeeklyPayroll(contracts, promotion.id, new Set()) };
     } else {
       const draft: Show = { id: `${promotion.id}-w${week}`, name: aiShowName(promotion, week), week, promotionId: promotion.id, segments };
-      const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds }, rng);
-      const withTitles = processTitleMatches(rated, titles, wrestlers);
-      const withHeat = applyShowHeat(withTitles.show, feuds, wrestlers);
-      titles = relinquishSecondary(withTitles.titles, promotion.id, week);
-      feuds = withHeat.feuds;
-      const outcome = processShow({ show: withHeat.show, wrestlers, promotion, contracts });
+      const outcome = playShow({ draft, wrestlers, promotion, contracts, chemistry, titles, feuds }, rng);
+      titles = relinquishSecondary(outcome.titles, promotion.id, week);
+      feuds = outcome.feuds;
       wrestlers = outcome.wrestlers;
       show = outcome.show;
       shows.push(outcome.show);

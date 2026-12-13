@@ -1,17 +1,9 @@
 import type { Segment, Wrestler } from '@/types/game';
 import type { Rng, SegmentResult, SimulationContext } from '@/types/simulation';
 import { average, clampRating, resolveParticipants, variance } from './utils';
+import { ANGLE } from './balance';
 
-/** Constantele din CLAUDE.md §6.2. */
-export const ANGLE = {
-  micWeight: 0.4,
-  charismaWeight: 0.3,
-  starQualityWeight: 0.15,
-  popularityWeight: 0.15,
-  /** Ponderea celui mai bun vorbitor când segmentul are mai mulți participanți. */
-  bestSpeakerWeight: 0.7,
-  varianceRange: 3,
-} as const;
+export { ANGLE } from './balance';
 
 /** Scorul de promo al unui singur wrestler (nerotunjit). */
 export function promoScore(w: Wrestler): number {

@@ -5,15 +5,9 @@ import { feudForSegment, feudModifier } from './feudEngine';
 import { simulateMatch } from './matchEngine';
 import { titleMatchModifier } from './titleEngine';
 import { average, clampRating } from './utils';
+import { SHOW } from './balance';
 
-/** Ponderile din CLAUDE.md §6.3. */
-export const SHOW = {
-  mainEvent: 0.55,
-  coMainEvent: 0.2,
-  undercard: 0.25,
-  twoSegmentMain: 0.7,
-  twoSegmentCoMain: 0.3,
-} as const;
+export { SHOW } from './balance';
 
 /**
  * Nota finală a show-ului din notele segmentelor, în ordinea de pe card.

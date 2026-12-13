@@ -1,14 +1,7 @@
 import type { Segment, Show, Title, TitleReign, Wrestler } from '@/types/game';
+import { TITLES } from './balance';
 
-/** Constantele pentru titluri (CLAUDE.md §8, Faza 4). */
-export const TITLES = {
-  /** Bonus de rating = (prestige - 50) / 10 → între -5 și +5. */
-  prestigeBaseline: 50,
-  prestigeDivisor: 10,
-  /** Prestigiul titlului se mișcă cu ±1 dacă meciul e cu 10+ puncte peste/sub prestigiu. */
-  prestigeMargin: 10,
-  prestigeStep: 1,
-} as const;
+export { TITLES } from './balance';
 
 function clampStat(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value)));

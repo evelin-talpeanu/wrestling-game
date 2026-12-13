@@ -12,12 +12,18 @@ import {
 } from '@/data/parse';
 import { seedChemistry, seedContracts, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
 import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
+import { isRngState, randomSeed } from '@/engine/rng';
 import type { Chemistry, Contract, Title, Wrestler } from '@/types/game';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 import type { WorldEvent, WorldEventKind } from '@/types/world';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
+
+function parseRngState(raw: unknown): number {
+  if (!isRngState(raw)) throw new Error('Invalid save: rngState');
+  return raw;
+}
 
 /** Migrare la v10 (tag team-uri): adaugă chimiile din seed care lipsesc (aceeași pereche și același tip). */
 export function addMissingSeedChemistry(chemistry: Chemistry[]): Chemistry[] {
@@ -150,19 +156,84 @@ export function parseSaveGame(json: string): GameData {
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > SAVE_VERSION) {
     throw new Error(`Unsupported save version: ${String(raw.version)} (expected ${SAVE_VERSION})`);
   }
-  const d = raw.data;
-  if (!isObject(d)) throw new Error('Invalid save: missing data');
-
-  // v1 număra săptămâni (currentWeek); v2 numără zile. Migrare: lunea săptămânii salvate.
-  const isPositiveInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
-  let currentDay: number;
-  if (version === 1) {
-    if (!isPositiveInt(d.currentWeek)) throw new Error('Invalid save: currentWeek');
-    currentDay = firstDayOfWeek(d.currentWeek);
-  } else {
-    if (!isPositiveInt(d.currentDay)) throw new Error('Invalid save: currentDay');
-    currentDay = d.currentDay;
+  if (!isObject(raw.data)) throw new Error('Invalid save: missing data');
+  // Migrările rulează pas cu pas (vN → vN+1) pe datele brute; validarea se face o singură dată, pe versiunea curentă.
+  let d: RawData = raw.data;
+  for (let v = version; v < SAVE_VERSION; v++) {
+    const step = MIGRATIONS[v];
+    if (!step) throw new Error(`Missing save migration from v${v}`);
+    d = step(d);
   }
+  return validateGameData(d);
+}
+
+type RawData = Record<string, unknown>;
+type Migration = (d: RawData) => RawData;
+
+const isPositiveInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1;
+
+/** Contextul de care au nevoie migrările cu date din seed (validat pe loc). */
+function worldContext(d: RawData) {
+  const contracts = parseList(d.contracts, parseContract, 'contracts');
+  const promotionIds = new Set(parseList(d.promotions, parsePromotion, 'promotions').map((p) => p.id));
+  return { contracts, promotionIds };
+}
+
+/**
+ * Registrul migrărilor: `MIGRATIONS[n]` aduce datele de la v`n` la v`n+1`.
+ * O versiune nouă de salvare = un pas nou aici (și un test pentru el), fără să atingi pașii vechi.
+ */
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // v1 număra săptămâni (currentWeek); v2 numără zile: lunea săptămânii salvate.
+  1: ({ currentWeek, ...d }) => {
+    if (!isPositiveInt(currentWeek)) throw new Error('Invalid save: currentWeek');
+    return { ...d, currentDay: firstDayOfWeek(currentWeek) };
+  },
+  // v3: titlurile inițiale.
+  2: (d) => ({ ...d, titles: structuredClone(seedTitles) }),
+  // v4: feud-uri.
+  3: (d) => ({ ...d, feuds: [] }),
+  // v5: negocieri.
+  4: (d) => ({ ...d, negotiationLocks: {} }),
+  // v6: lumea AI (wrestlerii și contractele AI din seed care lipsesc) și show-urile AI.
+  5: (d) => {
+    if (!isPositiveInt(d.currentDay)) throw new Error('Invalid save: currentDay');
+    if (typeof d.playerPromotionId !== 'string') throw new Error('Invalid save: playerPromotionId');
+    const { contracts, promotionIds } = worldContext(d);
+    const world = addMissingSeedWorld(
+      parseList(d.wrestlers, parseWrestler, 'wrestlers'),
+      contracts,
+      promotionIds,
+      d.playerPromotionId,
+      weekOfDay(d.currentDay),
+    );
+    return { ...d, ...world, worldShows: [] };
+  },
+  // v7: știri AI.
+  6: (d) => ({ ...d, worldNews: [] }),
+  // v8 (titlurile principale AI) și v9 (titlurile secundare AI): titlurile din seed care lipsesc.
+  7: (d) => d,
+  8: (d) => {
+    const { contracts, promotionIds } = worldContext(d);
+    return { ...d, titles: addMissingSeedTitles(parseList(d.titles, parseTitle, 'titles'), contracts, promotionIds) };
+  },
+  // v10: tag team-uri din seed și chimiile lor.
+  9: (d) => {
+    const { promotionIds } = worldContext(d);
+    return {
+      ...d,
+      tagTeams: structuredClone(seedTagTeams.filter((t) => promotionIds.has(t.promotionId))),
+      chemistry: addMissingSeedChemistry(parseList(d.chemistry, parseChemistry, 'chemistry')),
+    };
+  },
+  // v11: generator aleatoriu cu seed.
+  10: (d) => ({ ...d, rngState: randomSeed() }),
+};
+
+/** Validează datele unei salvări aduse la versiunea curentă. */
+function validateGameData(d: RawData): GameData {
+  const currentDay = d.currentDay;
+  if (!isPositiveInt(currentDay)) throw new Error('Invalid save: currentDay');
   const playerPromotionId = d.playerPromotionId;
   if (typeof playerPromotionId !== 'string') throw new Error('Invalid save: playerPromotionId');
 
@@ -176,47 +247,20 @@ export function parseSaveGame(json: string): GameData {
     promotions: parseList(d.promotions, parsePromotion, 'promotions'),
     chemistry: parseList(d.chemistry, parseChemistry, 'chemistry'),
     contracts: parseList(d.contracts, parseContract, 'contracts'),
-    // v1/v2 nu aveau titluri: pornesc cu titlurile inițiale.
-    titles: version < 3 ? structuredClone(seedTitles) : parseList(d.titles, parseTitle, 'titles'),
-    // v1-v9 nu aveau tag team-uri (se adaugă la migrare).
-    tagTeams: version < 10 ? [] : parseList(d.tagTeams, parseTagTeam, 'tagTeams'),
-    // v1-v3 nu aveau feud-uri.
-    feuds: version < 4 ? [] : parseList(d.feuds, parseFeud, 'feuds'),
-    // v1-v4 nu aveau negocieri.
-    negotiationLocks: version < 5 ? {} : parseLocks(d.negotiationLocks),
+    titles: parseList(d.titles, parseTitle, 'titles'),
+    tagTeams: parseList(d.tagTeams, parseTagTeam, 'tagTeams'),
+    feuds: parseList(d.feuds, parseFeud, 'feuds'),
+    negotiationLocks: parseLocks(d.negotiationLocks),
     booking: { showName: booking.showName, segments: parseList(booking.segments, parseSegment, 'booking.segments') },
     showHistory: parseList(d.showHistory, parseShow, 'showHistory'),
-    // v1-v5 nu aveau lumea AI.
-    worldShows: version < 6 ? [] : parseList(d.worldShows, parseShow, 'worldShows'),
-    // v1-v6 nu aveau știri AI.
-    worldNews: version < 7 ? [] : parseWorldNews(d.worldNews),
+    worldShows: parseList(d.worldShows, parseShow, 'worldShows'),
+    worldNews: parseWorldNews(d.worldNews),
     lastShowChanges: parseChanges(d.lastShowChanges),
+    rngState: parseRngState(d.rngState),
   };
 
   if (!data.promotions.some((p) => p.id === data.playerPromotionId)) {
     throw new Error('Invalid save: player promotion not found');
   }
-  let migrated = data;
-  const promotionIds = new Set(data.promotions.map((p) => p.id));
-  if (version < 6) {
-    const world = addMissingSeedWorld(
-      data.wrestlers,
-      data.contracts,
-      promotionIds,
-      data.playerPromotionId,
-      weekOfDay(data.currentDay),
-    );
-    migrated = { ...migrated, ...world };
-  }
-  if (version < 9) {
-    migrated = { ...migrated, titles: addMissingSeedTitles(migrated.titles, migrated.contracts, promotionIds) };
-  }
-  if (version < 10) {
-    migrated = {
-      ...migrated,
-      tagTeams: structuredClone(seedTagTeams.filter((t) => promotionIds.has(t.promotionId))),
-      chemistry: addMissingSeedChemistry(migrated.chemistry),
-    };
-  }
-  return migrated;
+  return data;
 }

@@ -1,22 +1,7 @@
 import type { Feud, Segment, Show, Wrestler } from '@/types/game';
+import { FEUDS } from './balance';
 
-/** Constantele pentru feud-uri (CLAUDE.md §8, Faza 4). */
-export const FEUDS = {
-  startHeat: 20,
-  /** Bonus de rating = heat / 10 → între 0 și +10. */
-  bonusDivisor: 10,
-  /** Angle cu ambii rivali: +10 heat, plus încă +5 dacă angle-ul are nota >= 70. */
-  angleHeat: 10,
-  goodAngleRating: 70,
-  goodAngleBonus: 5,
-  /** Meci între rivali: +5 heat dacă nota >= 60, -5 dacă nota < 40. */
-  goodMatchRating: 60,
-  goodMatchHeat: 5,
-  badMatchRating: 40,
-  badMatchHeat: -5,
-  /** La final de săptămână, un feud absent din show pierde 5 heat; la 0 se încheie. */
-  weeklyDecay: 5,
-} as const;
+export { FEUDS } from './balance';
 
 function clampHeat(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value)));

@@ -213,6 +213,7 @@ Nu trece la faza următoare până când cea curentă nu este completă și test
 - **Faza 3 — Calendar & Progresie:** Avansare săptămână, aplicare `progressionEngine`, istoric show-uri, finanțe și Save/Load JSON.
 - **Faza 4 — Storylines, Titluri & Contracte:** Centuri (istoric + prestigiu), feud-uri (heat), negocieri de contracte.
 - **Faza 5 — AI World:** Promoții controlate de AI care rulează show-uri proprii și semnează wrestleri.
+- **Fazele 6-21:** vezi `ROADMAP_TEW.md` (audit față de TEW IX și plan pe faze).
 
 ---
 
@@ -271,3 +272,11 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Odihnă:** wrestlerii care au luptat într-un show AI nu primesc odihna săptămânii.
 - **Semnări AI:** la începutul fiecărei săptămâni (după expirări), promoțiile AI acționează în ordinea prestigiului (cea mai prestigioasă prima). Fiecare reînnoiește contractele cu `<= 4` săptămâni rămase, dacă wrestlerul are popularitate `>= 20` (altfel îl lasă să plece). Apoi semnează cel mai popular agent liber pe care și-l permite, cel mult unul pe săptămână. Rosterul AI nu are limită: contează doar banii. Contractele AI sunt `Exclusive`, pe 52 de săptămâni, la `askingWage` pentru promoția respectivă. La reînnoire, „își permite” = `money >= salariu lunar × 6`; la un agent liber nou, `money >= (salariile lunare actuale + salariul nou) × 6`, ca promoția să nu semneze peste ce poate plăti. Mișcările apar ca știri (`worldNews`: signed / renewed / left) pe pagina World, iar semnările de agenți liberi și în mesajul de final de săptămână.
 - **Salvare:** versiunea 10 a adăugat `tagTeams`: salvările v1-v9 primesc tag team-urile din seed și chimiile din seed care le lipsesc (aceeași pereche și același tip; cele existente nu se schimbă). Versiunea 9: salvările v1-v8 primesc titlurile AI din seed care lipsesc (v8 = titlurile principale AI, v9 = titlurile secundare) (campionul doar dacă mai are contract cu promoția, altfel titlul e vacant). Versiunea 7 a adăugat `worldNews` (ultimele 100 de știri; salvările v1-v6 pornesc fără știri). Versiunea 6 a adăugat `worldShows` (ultimele 60 de show-uri AI). Salvările v1-v5 primesc wrestlerii din seed care le lipsesc și contractele AI ale acestora, cu `expiresWeek` decalat cu `săptămâna curentă - 1`.
+
+**Fundația (Faza 6)**
+- **Pipeline unic de show (`showPipeline.ts`):** `playShow` = rating (`runShow`) → titluri (`processTitleMatches`) → heat (`applyShowHeat`) → progresie și bani (`processShow`). Îl folosesc și jucătorul (`gameStore.runShow`), și AI-ul (`runAiWeek`). O regulă nouă legată de show se adaugă doar aici.
+- **RNG cu seed (`rng.ts`):** generator mulberry32. Starea lui (`GameData.rngState`, uint32) se salvează; fiecare acțiune care folosește hazard (Run Show, sfârșitul săptămânii cu show-urile AI) pornește generatorul din starea salvată și salvează starea nouă. Un joc nou primește un seed aleatoriu (`createInitialGameData(seed?)`).
+- **Simulare de referință (`simulation.golden.test.ts`):** 20 de săptămâni cu seed fix și un card automat al jucătorului în fiecare vineri, comparate cu un snapshot. O refactorizare trebuie să-l lase neschimbat; o schimbare de balans intenționată îl actualizează (`npx vitest run -u`), iar diff-ul arată efectul.
+- **Constante de balans (`balance.ts`):** `MATCH`, `ANGLE`, `SHOW`, `PROGRESSION`, `TITLES`, `FEUDS`, `CONTRACTS`, `AI` stau într-un singur fișier, fără importuri din engine. Motoarele le importă de acolo și le re-exportă.
+- **Migrări de salvare:** `MIGRATIONS[n]` din `saveGame.ts` aduce datele brute de la v`n` la v`n+1`; `parseSaveGame` rulează pașii în ordine, apoi validează o singură dată pe versiunea curentă. O versiune nouă = un pas nou și un test pentru el.
+- **Salvare:** versiunea 11 a adăugat `rngState`; salvările v1-v10 primesc un seed aleatoriu.

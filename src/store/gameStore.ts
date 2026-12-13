@@ -21,16 +21,16 @@ import {
   signedIds,
 } from '@/engine/contractEngine';
 import {
-  applyShowHeat,
   createFeud,
   endFeud as endFeudEngine,
   endFeudsOf,
   validateNewFeud,
   weeklyFeudDecay,
 } from '@/engine/feudEngine';
-import { advanceDay as advanceDayEngine, processShow } from '@/engine/progressionEngine';
-import { runShow as simulateShow } from '@/engine/showEngine';
-import { processTitleMatches, vacateTitles } from '@/engine/titleEngine';
+import { advanceDay as advanceDayEngine } from '@/engine/progressionEngine';
+import { randomSeed, seededRng } from '@/engine/rng';
+import { playShow } from '@/engine/showPipeline';
+import { vacateTitles } from '@/engine/titleEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
 import type { Feud, Segment, Show, Title } from '@/types/game';
 import type { GameData } from '@/types/save';
@@ -99,8 +99,10 @@ function newSegment(type: Segment['type']): Segment {
   };
 }
 
-export function createInitialGameData(): GameData {
+/** Un joc nou. `seed` = starea inițială a generatorului aleatoriu (implicit aleatorie). */
+export function createInitialGameData(seed: number = randomSeed()): GameData {
   return {
+    rngState: seed,
     currentDay: 1,
     playerPromotionId: PLAYER_PROMOTION_ID,
     wrestlers: structuredClone(seedWrestlers),
@@ -137,6 +139,7 @@ export function pickGameData(s: GameData): GameData {
     worldShows: s.worldShows,
     worldNews: s.worldNews,
     lastShowChanges: s.lastShowChanges,
+    rngState: s.rngState,
   };
 }
 
@@ -263,29 +266,28 @@ export const useGameStore = create<GameState>()(
             promotionId: promotion.id,
             segments: s.booking.segments,
           };
-          const rated = simulateShow(draft, {
-            wrestlers: s.wrestlers,
-            promotion,
-            chemistry: s.chemistry,
-            titles: s.titles,
-            feuds: s.feuds,
-          });
-          const withTitles = processTitleMatches(rated, s.titles, s.wrestlers);
-          const withHeat = applyShowHeat(withTitles.show, s.feuds, s.wrestlers);
-          const outcome = processShow({
-            show: withHeat.show,
-            wrestlers: s.wrestlers,
-            promotion,
-            contracts: s.contracts,
-          });
+          const rng = seededRng(s.rngState);
+          const outcome = playShow(
+            {
+              draft,
+              wrestlers: s.wrestlers,
+              promotion,
+              contracts: s.contracts,
+              chemistry: s.chemistry,
+              titles: s.titles,
+              feuds: s.feuds,
+            },
+            rng.next,
+          );
 
           set({
-            titles: withTitles.titles,
-            feuds: withHeat.feuds,
+            titles: outcome.titles,
+            feuds: outcome.feuds,
             wrestlers: outcome.wrestlers,
             promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
             showHistory: [...s.showHistory, outcome.show],
             lastShowChanges: outcome.changes,
+            rngState: rng.state(),
           });
           return outcome.show;
         },
@@ -295,18 +297,22 @@ export const useGameStore = create<GameState>()(
           const promotion = selectPlayerPromotion(s);
           if (!promotion) return { weekEnded: false, payroll: 0, expired: [], aiSigned: [] };
           // Promoțiile AI își rulează show-urile la final de săptămână, înainte de odihnă și expirări.
+          const rng = seededRng(s.rngState);
           const ai = isLastDayOfWeek(s.currentDay)
-            ? runAiWeek({
-                week: selectCurrentWeek(s),
-                playerPromotionId: s.playerPromotionId,
-                promotions: s.promotions,
-                wrestlers: s.wrestlers,
-                contracts: s.contracts,
-                chemistry: s.chemistry,
-                titles: s.titles,
-                feuds: s.feuds,
-                tagTeams: s.tagTeams,
-              })
+            ? runAiWeek(
+                {
+                  week: selectCurrentWeek(s),
+                  playerPromotionId: s.playerPromotionId,
+                  promotions: s.promotions,
+                  wrestlers: s.wrestlers,
+                  contracts: s.contracts,
+                  chemistry: s.chemistry,
+                  titles: s.titles,
+                  feuds: s.feuds,
+                  tagTeams: s.tagTeams,
+                },
+                rng.next,
+              )
             : undefined;
           const outcome = advanceDayEngine({
             currentDay: s.currentDay,
@@ -357,6 +363,7 @@ export const useGameStore = create<GameState>()(
             contracts: signing.contracts,
             titles,
             feuds,
+            rngState: rng.state(),
             booking: {
               showName: keepName ? s.booking.showName : defaultShowName(outcome.currentDay),
               segments: ranShow ? [] : s.booking.segments,

@@ -1,4 +1,4 @@
-import type { Contract, Promotion, Show, Wrestler } from './game';
+import type { Chemistry, Contract, Feud, Promotion, Show, Title, Wrestler } from './game';
 
 /** Diferența aplicată atributelor unui wrestler (după clamp). */
 export interface StatChange {
@@ -48,6 +48,23 @@ export interface ShowOutcome {
   wrestlers: Wrestler[];
   promotion: Promotion;
   changes: StatChanges;
+}
+
+/** Intrarea pipeline-ului complet al unui show (jucător sau AI). */
+export interface ShowPipelineInput {
+  draft: Show; // Cardul, fără rating-uri
+  wrestlers: readonly Wrestler[];
+  promotion: Promotion;
+  contracts: readonly Contract[];
+  chemistry: readonly Chemistry[];
+  titles: readonly Title[];
+  feuds: readonly Feud[];
+}
+
+/** Rezultatul pipeline-ului: show-ul rulat și toată starea pe care o schimbă. */
+export interface ShowPipelineOutcome extends ShowOutcome {
+  titles: Title[];
+  feuds: Feud[];
 }
 
 export interface WeekAdvanceInput {

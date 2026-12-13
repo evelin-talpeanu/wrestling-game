@@ -12,26 +12,9 @@ import type {
 import { isLastDayOfWeek, weekOfDay, WEEKS_PER_YEAR } from './calendar';
 import { winnerIdsOf } from './tagTeamEngine';
 import { average } from './utils';
+import { PROGRESSION } from './balance';
 
-/** Constantele din CLAUDE.md §6.4 (+ deciziile din §8). */
-export const PROGRESSION = {
-  popularityGainMargin: 5,
-  winnerPopularityGain: 2,
-  otherPopularityGain: 1,
-  upsetPopularityGap: 15,
-  upsetPopularityLoss: 2,
-  winMomentum: 5,
-  dirtyWinMomentum: 2,
-  lossMomentum: 5,
-  dirtyLossMomentum: 1,
-  fatiguePerMinute: 0.8,
-  allOutFatigue: 15,
-  restRecovery: 10,
-  revenuePerPrestige: 100,
-  revenuePerRating: 50,
-  prestigeMargin: 10,
-  prestigeStep: 1,
-} as const;
+export { PROGRESSION } from './balance';
 
 const ZERO: StatChange = { popularity: 0, momentum: 0, fatigue: 0 };
 

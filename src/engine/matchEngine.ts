@@ -2,29 +2,9 @@ import type { Chemistry, Segment, Wrestler } from '@/types/game';
 import type { InRingPerformance, Rng, SegmentResult, SimulationContext } from '@/types/simulation';
 import { tagChemistryModifier } from './tagTeamEngine';
 import { average, clampRating, resolveParticipants, variance } from './utils';
+import { MATCH } from './balance';
 
-/** Constantele din CLAUDE.md §6.1 — păstrate într-un singur loc. */
-export const MATCH = {
-  primaryWeight: 0.45,
-  psychologyWeight: 0.35,
-  sellingWeight: 0.2,
-  fatigueThreshold: 60,
-  fatiguePenaltyPerPoint: 0.3,
-  staminaMinutesDivisor: 4,
-  overtimePenaltyPerMinute: 1.5,
-  psychologyCapThreshold: 60,
-  psychologyCapMinMinutes: 15,
-  psychologyCapPenalty: 8,
-  chemistryMin: -10,
-  chemistryMax: 10,
-  chemistryNoteThreshold: 5,
-  allOutBonus: 5,
-  slowBuildBonus: 4,
-  slowBuildMinMinutes: 15,
-  slowBuildMinPsychology: 70,
-  dirtyFinishPenalty: 3,
-  varianceRange: 3,
-} as const;
+export { MATCH } from './balance';
 
 /**
  * Performanța in-ring a unui wrestler (§6.1.1), inclusiv penalizările de oboseală și durată.

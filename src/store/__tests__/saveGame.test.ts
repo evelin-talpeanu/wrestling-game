@@ -9,10 +9,11 @@ import {
   seedWrestlers,
 } from '@/data';
 import type { GameData } from '@/types/save';
-import { parseSaveGame, SAVE_VERSION, serializeGame } from '../saveGame';
+import { MIGRATIONS, parseSaveGame, SAVE_VERSION, serializeGame } from '../saveGame';
 
 function sampleData(): GameData {
   return {
+    rngState: 2026,
     currentDay: 47, // Friday, Week 7
     playerPromotionId: PLAYER_PROMOTION_ID,
     wrestlers: structuredClone(seedWrestlers),
@@ -146,6 +147,34 @@ describe('save game', () => {
     delete data.negotiationLocks;
     const v2 = JSON.stringify({ version: 2, savedAt: '2026-12-10T00:00:00.000Z', data });
     expect(parseSaveGame(v2).titles).toEqual(seedTitles);
+  });
+
+  it('has a migration step for every older version', () => {
+    for (let v = 1; v < SAVE_VERSION; v++) expect(MIGRATIONS[v], `v${v}`).toBeTypeOf('function');
+  });
+
+  it('each migration step only adds what its version introduced', () => {
+    const base = { playerPromotionId: 'p', promotions: [], contracts: [], wrestlers: [], chemistry: [] };
+    expect(MIGRATIONS[1]?.({ ...base, currentWeek: 3 })).toEqual({ ...base, currentDay: 15 });
+    expect(() => MIGRATIONS[1]?.({ ...base, currentWeek: 0 })).toThrow(/currentWeek/);
+    expect(MIGRATIONS[3]?.(base)).toEqual({ ...base, feuds: [] });
+    expect(MIGRATIONS[4]?.(base)).toEqual({ ...base, negotiationLocks: {} });
+    expect(MIGRATIONS[6]?.(base)).toEqual({ ...base, worldNews: [] });
+    expect(MIGRATIONS[7]?.(base)).toEqual(base);
+    const v11 = MIGRATIONS[10]?.(base);
+    expect(Number.isInteger(v11?.rngState)).toBe(true);
+    // Pașii cu date din seed adaugă doar pentru promoțiile existente (aici: niciuna).
+    expect(MIGRATIONS[9]?.(base)?.tagTeams).toEqual([]);
+  });
+
+  it('keeps the RNG state; a v10 save gets a valid random one; a bad state is rejected', () => {
+    expect(parseSaveGame(serializeGame(sampleData())).rngState).toBe(2026);
+    const { rngState: _gone, ...old } = sampleData();
+    const loaded = parseSaveGame(JSON.stringify({ version: 10, savedAt: '2026-12-10T00:00:00.000Z', data: old }));
+    expect(Number.isInteger(loaded.rngState)).toBe(true);
+    expect(loaded.rngState).toBeGreaterThanOrEqual(0);
+    const bad = JSON.stringify({ version: SAVE_VERSION, savedAt: '2026-12-10T00:00:00.000Z', data: { ...sampleData(), rngState: -5 } });
+    expect(() => parseSaveGame(bad)).toThrow(/rngState/);
   });
 
   it('keeps tag match teams through save/load', () => {
