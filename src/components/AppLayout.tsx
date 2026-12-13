@@ -70,7 +70,8 @@ export function AppLayout() {
     const result = advanceDay();
     if (result.weekEnded) {
       const expired = result.expired.length > 0 ? ` · contract expired: ${result.expired.join(', ')}` : '';
-      setFlash(`New week · paid ${formatMoney(result.payroll)} in wages${expired}`);
+      const signed = result.aiSigned.length > 0 ? ` · signed elsewhere: ${result.aiSigned.join(', ')}` : '';
+      setFlash(`New week · paid ${formatMoney(result.payroll)} in wages${expired}${signed}`);
     }
   }
 

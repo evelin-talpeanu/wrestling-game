@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Contract, Promotion, PushLevel, Wrestler } from '@/types/game';
-import { AI, aiRosterOrder, aiShowName, bookAiCard, pickAiWinner, runAiWeek } from '../aiEngine';
+import {
+  AI,
+  aiDepartures,
+  aiRosterOrder,
+  aiShowName,
+  bookAiCard,
+  pickAiWinner,
+  runAiSigning,
+  runAiWeek,
+} from '../aiEngine';
 import { advanceWeek, calculateShowRevenue, calculateWeeklyPayroll } from '../progressionEngine';
 import { makeWrestler, noVariance } from './fixtures';
 
@@ -59,8 +68,16 @@ describe('bookAiCard', () => {
     const tired = roster.map((x) => (x.id === 'me2' ? { ...x, fatigue: AI.maxFatigue + 1 } : x));
     const card = bookAiCard(tired, 'x', noVariance);
     expect(card.at(-1)?.participantIds).toEqual(['me1', 'um']);
-    expect(bookAiCard(roster.slice(0, 3), 'x', noVariance)).toHaveLength(1);
-    expect(bookAiCard([roster[0] as Wrestler], 'x', noVariance)).toEqual([]);
+    // j, me1, o: un singur meci (me1 vs o) + angle cu j.
+    expect(bookAiCard(roster.slice(0, 3), 'x', noVariance).map((s) => s.type)).toEqual(['Angle', 'Match']);
+    expect(bookAiCard([], 'x', noVariance)).toEqual([]);
+  });
+
+  it('a tired wrestler can still cut the promo', () => {
+    const tired = roster.map((x) => (x.id === 'mc2' ? { ...x, fatigue: 90 } : x)); // mic 95
+    const card = bookAiCard(tired, 'x', noVariance);
+    expect(card.find((s) => s.type === 'Angle')?.participantIds).toEqual(['mc2']);
+    expect(card.filter((s) => s.type === 'Match').flatMap((s) => s.participantIds)).not.toContain('mc2');
   });
 
   it('uses the configured durations and ids', () => {
@@ -76,6 +93,116 @@ describe('aiShowName', () => {
   });
 });
 
+describe('runAiSigning', () => {
+  // Wrestler implicit (pop/star/momentum/morale 50, Midcard) la prestigiu 50:
+  // (200 + 1500 + 400 + 250) * 0.95 (52 săpt.) = 2232.5 → $2,250 / lună; are nevoie de 6 × 2250 = $13,500.
+  const ASK = 2250;
+  const player = promo('player', 'Player Promo');
+  const filler = (n: number, promotionId: string) =>
+    Array.from({ length: n }, (_, i) => contract(`${promotionId}-f${i}`, promotionId));
+  const fillerWrestlers = (n: number, promotionId: string) =>
+    Array.from({ length: n }, (_, i) => w(`${promotionId}-f${i}`, 'Midcard', 50));
+
+  it('renews expiring contracts at the asking wage for 52 weeks', () => {
+    const ai = promo('ai', 'AI', 100_000);
+    const expiring = { ...contract('x', 'ai'), expiresWeek: 13 }; // week 10: 4 weeks left
+    const out = runAiSigning({
+      week: 10,
+      playerPromotionId: 'player',
+      promotions: [player, ai],
+      wrestlers: [w('x', 'Midcard', 50), ...fillerWrestlers(7, 'ai')],
+      contracts: [expiring, ...filler(7, 'ai')],
+    });
+    expect(out.contracts.find((c) => c.wrestlerId === 'x')).toMatchObject({
+      promotionId: 'ai',
+      type: 'Exclusive',
+      wagePerMonth: ASK,
+      expiresWeek: 10 + 52 - 1,
+    });
+    expect(out.events).toEqual([{ week: 10, promotionId: 'ai', wrestlerId: 'x', kind: 'renewed', wagePerMonth: ASK }]);
+  });
+
+  it('does not renew contracts with more weeks left, unpopular wrestlers, or when it cannot afford it', () => {
+    const base = {
+      week: 10,
+      playerPromotionId: 'player',
+      wrestlers: [w('x', 'Midcard', 50), w('low', 'Jobber', AI.releaseBelowPopularity - 1)],
+    };
+    const later = { ...contract('x', 'ai'), expiresWeek: 14 }; // 5 weeks left
+    const unpopular = { ...contract('low', 'ai'), expiresWeek: 11 };
+    const rich = promo('ai', 'AI', 100_000);
+    expect(runAiSigning({ ...base, promotions: [rich], contracts: [later, unpopular, ...filler(6, 'ai')] }).events).toEqual([]);
+
+    const soon = { ...contract('x', 'ai'), expiresWeek: 11 };
+    const poor = promo('ai', 'AI', ASK * AI.affordMonths - 1);
+    expect(runAiSigning({ ...base, promotions: [poor], contracts: [soon, ...filler(7, 'ai')] }).events).toEqual([]);
+  });
+
+  it('signs the most popular affordable free agent when below the roster target', () => {
+    const ai = promo('ai', 'AI', ASK * AI.affordMonths);
+    const out = runAiSigning({
+      week: 5,
+      playerPromotionId: 'player',
+      promotions: [player, ai],
+      wrestlers: [
+        ...fillerWrestlers(7, 'ai'),
+        w('star', 'Main Event', 90), // prea scump
+        w('fa', 'Midcard', 50),
+        w('fa-low', 'Midcard', 40),
+        w('mine', 'Midcard', 95), // are contract la jucător
+      ],
+      contracts: [...filler(7, 'ai'), contract('mine', 'player')],
+    });
+    expect(out.events).toEqual([{ week: 5, promotionId: 'ai', wrestlerId: 'fa', kind: 'signed', wagePerMonth: ASK }]);
+    expect(out.contracts.find((c) => c.wrestlerId === 'fa')?.promotionId).toBe('ai');
+    expect(out.contracts.find((c) => c.wrestlerId === 'mine')?.promotionId).toBe('player');
+  });
+
+  it('signs at most one free agent a week and none at the roster target', () => {
+    const ai = promo('ai', 'AI', 1_000_000);
+    const free = [w('a', 'Midcard', 60), w('b', 'Midcard', 55)];
+    const short = runAiSigning({
+      week: 5,
+      playerPromotionId: 'player',
+      promotions: [ai],
+      wrestlers: [...fillerWrestlers(5, 'ai'), ...free],
+      contracts: filler(5, 'ai'),
+    });
+    expect(short.events.map((e) => e.wrestlerId)).toEqual(['a']);
+
+    const full = runAiSigning({
+      week: 5,
+      playerPromotionId: 'player',
+      promotions: [ai],
+      wrestlers: [...fillerWrestlers(AI.rosterTarget, 'ai'), ...free],
+      contracts: filler(AI.rosterTarget, 'ai'),
+    });
+    expect(full.events).toEqual([]);
+  });
+
+  it('the more prestigious promotion gets first pick', () => {
+    const big = { ...promo('big', 'Big', 1_000_000), prestige: 80 };
+    const small = { ...promo('small', 'Small', 1_000_000), prestige: 30 };
+    const out = runAiSigning({
+      week: 5,
+      playerPromotionId: 'player',
+      promotions: [small, big],
+      wrestlers: [...fillerWrestlers(7, 'big'), ...fillerWrestlers(7, 'small'), w('a', 'Midcard', 60), w('b', 'Midcard', 55)],
+      contracts: [...filler(7, 'big'), ...filler(7, 'small')],
+    });
+    expect(out.events.map((e) => [e.promotionId, e.wrestlerId])).toEqual([
+      ['big', 'a'],
+      ['small', 'b'],
+    ]);
+  });
+
+  it('aiDepartures reports expired AI contracts only', () => {
+    expect(aiDepartures([contract('x', 'ai'), contract('y', 'player')], 'player', 7)).toEqual([
+      { week: 7, promotionId: 'ai', wrestlerId: 'x', kind: 'left' },
+    ]);
+  });
+});
+
 describe('runAiWeek', () => {
   const player = promo('player', 'Player Promo');
   const ai = promo('ai', 'Undertow Pro', 50_000);
@@ -85,7 +212,8 @@ describe('runAiWeek', () => {
     contract('p1', 'player'),
     contract('e1', 'empty'),
   ];
-  const all = [...roster, w('p1', 'Main Event', 60), w('e1', 'Jobber', 5)];
+  // 'empty' are un contract, dar wrestlerul lui nu e în listă: rosterul e gol, nu poate rula un show.
+  const all = [...roster, w('p1', 'Main Event', 60)];
 
   const out = runAiWeek(
     { week: 4, playerPromotionId: 'player', promotions: [player, ai, empty], wrestlers: all, contracts, chemistry: [] },

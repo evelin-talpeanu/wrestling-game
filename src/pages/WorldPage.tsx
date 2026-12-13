@@ -1,4 +1,4 @@
-import { Globe } from 'lucide-react';
+import { Globe, Newspaper } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { RatingBadge } from '@/components/RatingBadge';
@@ -12,6 +12,7 @@ import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
 import type { Promotion, Show } from '@/types/game';
+import type { WorldEvent } from '@/types/world';
 
 export function WorldPage() {
   const promotions = useGameStore((s) => s.promotions);
@@ -28,14 +29,70 @@ export function WorldPage() {
         </h1>
         <p className="max-w-3xl text-muted-foreground">
           The other promotions book and run their own weekly show. Their results come in at the end of each week,
-          and their wrestlers tire and gain or lose popularity just like yours.
+          and their wrestlers tire and gain or lose popularity just like yours. They also compete with you for free
+          agents.
         </p>
       </div>
+
+      <NewsFeed />
 
       {rivals.map((p) => (
         <RivalCard key={p.id} promotion={p} shows={worldShows.filter((s) => s.promotionId === p.id)} />
       ))}
     </div>
+  );
+}
+
+const NEWS_SHOWN = 12;
+
+/** Ultimele mișcări de contracte ale promoțiilor AI. */
+function NewsFeed() {
+  const news = useGameStore((s) => s.worldNews);
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const promotions = useGameStore((s) => s.promotions);
+  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+  const promoName = (id: string) => promotions.find((p) => p.id === id)?.name ?? id;
+
+  const verb = (e: WorldEvent) =>
+    e.kind === 'signed' ? 'signed' : e.kind === 'renewed' ? 're-signed' : 'let go of';
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Newspaper className="size-4" /> Contract news
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {news.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No moves yet. Rival promotions re-sign their wrestlers when a contract is about to end, let unpopular ones
+            go, and sign the best free agent they can afford when their roster is short.
+          </p>
+        ) : (
+          <ul className="space-y-1.5 text-sm">
+            {news
+              .slice(-NEWS_SHOWN)
+              .toReversed()
+              .map((e, i) => (
+                <li key={`${e.week}-${e.wrestlerId}-${i}`} className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="w-32 shrink-0 text-xs text-muted-foreground">{formatCalendar(e.week)}</span>
+                  <span>
+                    {promoName(e.promotionId)} {verb(e)}{' '}
+                    <Link to={`/roster/${e.wrestlerId}`} className="font-medium underline-offset-4 hover:underline">
+                      {nameOf(e.wrestlerId)}
+                    </Link>
+                    {e.wagePerMonth !== undefined && (
+                      <span className="text-muted-foreground"> · {formatMoney(e.wagePerMonth)}/month</span>
+                    )}
+                    {e.kind === 'left' && <span className="text-emerald-400"> · now a free agent</span>}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

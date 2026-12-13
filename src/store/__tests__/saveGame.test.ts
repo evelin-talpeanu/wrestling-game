@@ -81,6 +81,10 @@ function sampleData(): GameData {
         ],
       },
     ],
+    worldNews: [
+      { week: 6, promotionId: 'p-undertow-pro', wrestlerId: 'w-silvio-brandt', kind: 'left' },
+      { week: 7, promotionId: 'p-undertow-pro', wrestlerId: 'w-juno-hartley', kind: 'signed', wagePerMonth: 2300 },
+    ],
     lastShowChanges: { 'w-dante-moreau': { popularity: 2, momentum: 5, fatigue: 12 } },
   };
 }
@@ -97,6 +101,7 @@ function preWorldData(): Record<string, unknown> {
     contracts: data.contracts.filter((c) => !aiIds.has(c.wrestlerId)),
   };
   delete old.worldShows;
+  delete old.worldNews;
   return old;
 }
 
@@ -139,6 +144,16 @@ describe('save game', () => {
     delete data.negotiationLocks;
     const v2 = JSON.stringify({ version: 2, savedAt: '2026-12-10T00:00:00.000Z', data });
     expect(parseSaveGame(v2).titles).toEqual(seedTitles);
+  });
+
+  it('gives a v6 save (no AI news) an empty news list, and rejects a bad news entry', () => {
+    const file = JSON.parse(serializeGame(sampleData())) as { version: number; data: Record<string, unknown> };
+    delete file.data.worldNews;
+    expect(parseSaveGame(JSON.stringify({ ...file, version: 6 })).worldNews).toEqual([]);
+
+    const bad = JSON.parse(serializeGame(sampleData())) as { data: Record<string, unknown> };
+    bad.data.worldNews = [{ week: 3, promotionId: 'p', wrestlerId: 'w', kind: 'fired' }];
+    expect(() => parseSaveGame(JSON.stringify(bad))).toThrow(/worldNews\[0\]/);
   });
 
   it('gives a v5 save the AI world: missing seed wrestlers, AI contracts from the current week', () => {

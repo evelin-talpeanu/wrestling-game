@@ -14,8 +14,36 @@ import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
 import type { Contract, Wrestler } from '@/types/game';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
+import type { WorldEvent, WorldEventKind } from '@/types/world';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
+
+const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left'];
+
+function parseWorldNews(raw: unknown): WorldEvent[] {
+  if (!Array.isArray(raw)) throw new Error('Invalid save: worldNews must be an array');
+  return raw.map((e: unknown, i) => {
+    if (
+      !isObject(e) ||
+      typeof e.week !== 'number' ||
+      !Number.isInteger(e.week) ||
+      typeof e.promotionId !== 'string' ||
+      typeof e.wrestlerId !== 'string' ||
+      !WORLD_EVENT_KINDS.includes(e.kind as WorldEventKind) ||
+      (e.wagePerMonth !== undefined && typeof e.wagePerMonth !== 'number')
+    ) {
+      throw new Error(`Invalid save: worldNews[${i}]`);
+    }
+    const event: WorldEvent = {
+      week: e.week,
+      promotionId: e.promotionId,
+      wrestlerId: e.wrestlerId,
+      kind: e.kind as WorldEventKind,
+    };
+    if (typeof e.wagePerMonth === 'number') event.wagePerMonth = e.wagePerMonth;
+    return event;
+  });
+}
 
 /**
  * Migrare la v6 (lumea AI): adaugă wrestlerii din seed care lipsesc din salvare,
@@ -131,6 +159,8 @@ export function parseSaveGame(json: string): GameData {
     showHistory: parseList(d.showHistory, parseShow, 'showHistory'),
     // v1-v5 nu aveau lumea AI.
     worldShows: version < 6 ? [] : parseList(d.worldShows, parseShow, 'worldShows'),
+    // v1-v6 nu aveau știri AI.
+    worldNews: version < 7 ? [] : parseWorldNews(d.worldNews),
     lastShowChanges: parseChanges(d.lastShowChanges),
   };
 

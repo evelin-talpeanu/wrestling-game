@@ -8,7 +8,7 @@ import {
   seedTitles,
   seedWrestlers,
 } from '@/data';
-import { runAiWeek } from '@/engine/aiEngine';
+import { aiDepartures, runAiSigning, runAiWeek } from '@/engine/aiEngine';
 import { isCardValid } from '@/engine/bookingValidation';
 import { isLastDayOfWeek, isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
 import {
@@ -48,8 +48,11 @@ interface GameActions {
   clearCard: () => void;
   /** Simulează cardul, aplică progresia și venitul. Returnează show-ul sau null dacă nu se poate rula. */
   runShow: () => Show | null;
-  /** Ziua următoare. La final de săptămână: odihnă, salarii, contracte expirate, card nou. */
-  advanceDay: () => { weekEnded: boolean; payroll: number; expired: string[] };
+  /**
+   * Ziua următoare. La final de săptămână: show-uri AI, odihnă, salarii, contracte expirate,
+   * semnări AI, card nou. `aiSigned` = agenții liberi semnați de AI („Promoție: Wrestler”).
+   */
+  advanceDay: () => AdvanceDayResult;
   /** Face o ofertă de contract. La acceptare semnează imediat. */
   negotiate: (wrestlerId: string, offer: ContractOffer) => NegotiationResult;
   /** Pornește un feud între doi wrestleri. Returnează erorile (listă goală = pornit). */
@@ -69,8 +72,17 @@ export type NegotiationResult =
   | { kind: 'locked'; lockedUntilWeek: number }
   | { kind: 'unavailable' }; // Are contract cu altă promoție
 
+export interface AdvanceDayResult {
+  weekEnded: boolean;
+  payroll: number;
+  expired: string[];
+  aiSigned: string[];
+}
+
 /** Câte show-uri AI se păstrează în salvare. */
 export const WORLD_SHOWS_KEPT = 60;
+/** Câte știri AI se păstrează în salvare. */
+export const WORLD_NEWS_KEPT = 100;
 
 export function defaultShowName(absoluteDay: number): string {
   return `Week ${toCalendar(weekOfDay(absoluteDay)).week} Show`;
@@ -100,6 +112,7 @@ export function createInitialGameData(): GameData {
     booking: { showName: defaultShowName(1), segments: [] },
     showHistory: [],
     worldShows: [],
+    worldNews: [],
     lastShowChanges: {},
   };
 }
@@ -119,6 +132,7 @@ export function pickGameData(s: GameData): GameData {
     booking: s.booking,
     showHistory: s.showHistory,
     worldShows: s.worldShows,
+    worldNews: s.worldNews,
     lastShowChanges: s.lastShowChanges,
   };
 }
@@ -260,7 +274,7 @@ export const useGameStore = create<GameState>()(
         advanceDay: () => {
           const s = get();
           const promotion = selectPlayerPromotion(s);
-          if (!promotion) return { weekEnded: false, payroll: 0, expired: [] };
+          if (!promotion) return { weekEnded: false, payroll: 0, expired: [], aiSigned: [] };
           // Promoțiile AI își rulează show-urile la final de săptămână, înainte de odihnă și expirări.
           const ai = isLastDayOfWeek(s.currentDay)
             ? runAiWeek({
@@ -282,7 +296,7 @@ export const useGameStore = create<GameState>()(
           });
           if (!outcome.weekEnded) {
             set({ currentDay: outcome.currentDay });
-            return { weekEnded: false, payroll: 0, expired: [] };
+            return { weekEnded: false, payroll: 0, expired: [], aiSigned: [] };
           }
 
           // Cardul se golește doar dacă a fost folosit; un card nerulat rămâne pentru săptămâna nouă.
@@ -294,12 +308,23 @@ export const useGameStore = create<GameState>()(
           const leftIds = new Set(
             expired.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId),
           );
+          const promotions = (ai?.promotions ?? s.promotions).map((p) => (p.id === promotion.id ? outcome.promotion : p));
+          // Promoțiile AI reînnoiesc și semnează la începutul săptămânii noi, după expirări.
+          const signing = runAiSigning({
+            week: finishedWeek + 1,
+            playerPromotionId: s.playerPromotionId,
+            promotions,
+            wrestlers: outcome.wrestlers,
+            contracts,
+          });
+          const news = [...aiDepartures(expired, s.playerPromotionId, finishedWeek), ...signing.events];
           set({
             currentDay: outcome.currentDay,
             wrestlers: outcome.wrestlers,
-            promotions: (ai?.promotions ?? s.promotions).map((p) => (p.id === promotion.id ? outcome.promotion : p)),
+            promotions,
             worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
-            contracts,
+            worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),
+            contracts: signing.contracts,
             titles: vacateTitles(s.titles, leftIds, finishedWeek),
             feuds: endFeudsOf(weeklyFeudDecay(s.feuds, selectWeekShow(s), finishedWeek), leftIds, finishedWeek),
             booking: {
@@ -307,8 +332,12 @@ export const useGameStore = create<GameState>()(
               segments: ranShow ? [] : s.booking.segments,
             },
           });
-          const expiredNames = [...leftIds].map((id) => s.wrestlers.find((w) => w.id === id)?.name ?? id);
-          return { weekEnded: true, payroll: outcome.payroll, expired: expiredNames };
+          const nameOf = (id: string) => s.wrestlers.find((w) => w.id === id)?.name ?? id;
+          const promoName = (id: string) => s.promotions.find((p) => p.id === id)?.name ?? id;
+          const aiSigned = signing.events
+            .filter((e) => e.kind === 'signed')
+            .map((e) => `${promoName(e.promotionId)}: ${nameOf(e.wrestlerId)}`);
+          return { weekEnded: true, payroll: outcome.payroll, expired: [...leftIds].map(nameOf), aiSigned };
         },
 
         negotiate: (wrestlerId, offer) => {
