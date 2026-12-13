@@ -4,6 +4,7 @@ import {
   parseList,
   parsePromotion,
   parseSegment,
+  parseFeud,
   parseShow,
   parseTitle,
   parseWrestler,
@@ -13,7 +14,7 @@ import { firstDayOfWeek } from '@/engine/calendar';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SAVE_STORAGE_KEY = 'wrestling-game-save';
 
 export function serializeGame(data: GameData, now: Date = new Date()): string {
@@ -56,7 +57,7 @@ export function parseSaveGame(json: string): GameData {
   }
   if (!isObject(raw)) throw new Error('Invalid save: expected an object');
   const version = raw.version;
-  if (version !== 1 && version !== 2 && version !== SAVE_VERSION) {
+  if (version !== 1 && version !== 2 && version !== 3 && version !== SAVE_VERSION) {
     throw new Error(`Unsupported save version: ${String(raw.version)} (expected ${SAVE_VERSION})`);
   }
   const d = raw.data;
@@ -87,6 +88,8 @@ export function parseSaveGame(json: string): GameData {
     contracts: parseList(d.contracts, parseContract, 'contracts'),
     // v1/v2 nu aveau titluri: pornesc cu titlurile inițiale.
     titles: version < 3 ? structuredClone(seedTitles) : parseList(d.titles, parseTitle, 'titles'),
+    // v1-v3 nu aveau feud-uri.
+    feuds: version < 4 ? [] : parseList(d.feuds, parseFeud, 'feuds'),
     booking: { showName: booking.showName, segments: parseList(booking.segments, parseSegment, 'booking.segments') },
     showHistory: parseList(d.showHistory, parseShow, 'showHistory'),
     lastShowChanges: parseChanges(d.lastShowChanges),

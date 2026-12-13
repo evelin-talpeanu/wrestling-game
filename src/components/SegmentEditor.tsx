@@ -1,10 +1,11 @@
-import { ArrowDown, ArrowUp, Trash2, Trophy, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Flame, Trash2, Trophy, X } from 'lucide-react';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DURATION_LIMITS, toggleRoadAgentNote } from '@/engine/bookingValidation';
+import { feudForSegment, feudModifier } from '@/engine/feudEngine';
 import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
@@ -24,6 +25,8 @@ interface SegmentEditorProps {
 export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }: SegmentEditorProps) {
   const wrestlers = useGameStore((s) => s.wrestlers);
   const titles = useGameStore((s) => s.titles);
+  const feuds = useGameStore((s) => s.feuds);
+  const feud = feudForSegment(segment, feuds);
   const updateSegment = useGameStore((s) => s.updateSegment);
   const removeSegment = useGameStore((s) => s.removeSegment);
   const moveSegment = useGameStore((s) => s.moveSegment);
@@ -65,6 +68,11 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
               </button>
             ))}
           </div>
+          {feud && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-orange-500/15 px-2 py-0.5 text-xs font-medium text-orange-300">
+              <Flame className="size-3.5" /> Feud · heat {feud.heat} · +{Math.round(feudModifier(feud))}
+            </span>
+          )}
           <div className="ml-auto flex items-center gap-1">
             <Button
               variant="ghost"

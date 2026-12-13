@@ -97,6 +97,15 @@ export interface Title {
   history: TitleReign[]; // Cronologic; ultima domnie fără lostWeek = campionul curent
 }
 
+export interface Feud {
+  id: string;
+  promotionId: string;
+  wrestlerIds: [string, string];
+  heat: number;         // 0 - 100
+  startedWeek: number;  // Săptămâna absolută
+  endedWeek?: number;   // Lipsește cât timp feud-ul e activ
+}
+
 export interface Segment {
   id: string;
   type: 'Match' | 'Angle';

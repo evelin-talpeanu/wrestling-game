@@ -1,6 +1,7 @@
 import type { Segment, Show } from '@/types/game';
 import type { Rng, SegmentResult, SimulationContext } from '@/types/simulation';
 import { simulateAngle } from './angleEngine';
+import { feudForSegment, feudModifier } from './feudEngine';
 import { simulateMatch } from './matchEngine';
 import { titleMatchModifier } from './titleEngine';
 import { average, clampRating } from './utils';
@@ -32,20 +33,33 @@ export function calculateShowRating(segmentRatings: readonly number[]): number {
   return clampRating(mainEvent * SHOW.mainEvent + coMainEvent * SHOW.coMainEvent + undercard * SHOW.undercard);
 }
 
-export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: Rng = Math.random): SegmentResult {
-  if (segment.type !== 'Match') return simulateAngle(segment, ctx, rng);
+function signed(n: number): string {
+  const shown = Math.round(n);
+  return `${shown >= 0 ? '+' : ''}${shown}`;
+}
 
-  const result = simulateMatch(segment, ctx, rng);
-  const title = ctx.titles?.find((t) => t.id === segment.titleId);
-  if (!title) return result;
+export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: Rng = Math.random): SegmentResult {
+  const result = segment.type === 'Match' ? simulateMatch(segment, ctx, rng) : simulateAngle(segment, ctx, rng);
+  let rating = result.rating;
+  const notes = [...result.notes];
 
   // Meci cu titlu în joc: bonus/penalizare după prestigiul titlului (vezi titleEngine).
-  const modifier = titleMatchModifier(title);
-  const shown = Math.round(modifier);
-  return {
-    rating: clampRating(result.rating + modifier),
-    notes: [...result.notes, `The ${title.name} was on the line (${shown >= 0 ? '+' : ''}${shown}).`],
-  };
+  const title = segment.type === 'Match' ? ctx.titles?.find((t) => t.id === segment.titleId) : undefined;
+  if (title) {
+    const modifier = titleMatchModifier(title);
+    rating += modifier;
+    notes.push(`The ${title.name} was on the line (${signed(modifier)}).`);
+  }
+
+  // Rivalii dintr-un feud activ: bonus după heat (meciuri și angle-uri, vezi feudEngine).
+  const feud = ctx.feuds ? feudForSegment(segment, ctx.feuds) : undefined;
+  if (feud && feud.heat > 0) {
+    const modifier = feudModifier(feud);
+    rating += modifier;
+    notes.push(`The crowd was invested in the feud (${signed(modifier)}).`);
+  }
+
+  return { rating: clampRating(rating), notes };
 }
 
 /**

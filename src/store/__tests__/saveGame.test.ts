@@ -19,6 +19,15 @@ function sampleData(): GameData {
     chemistry: structuredClone(seedChemistry),
     contracts: structuredClone(seedContracts),
     titles: structuredClone(seedTitles),
+    feuds: [
+      {
+        id: 'f1',
+        promotionId: PLAYER_PROMOTION_ID,
+        wrestlerIds: ['w-dante-moreau', 'w-silas-crowe'],
+        heat: 45,
+        startedWeek: 3,
+      },
+    ],
     booking: {
       showName: 'Week 7 Show',
       segments: [
@@ -87,8 +96,16 @@ describe('save game', () => {
   it('gives a v2 save (no titles) the starting titles', () => {
     const data: Record<string, unknown> = { ...sampleData() };
     delete data.titles;
+    delete data.feuds;
     const v2 = JSON.stringify({ version: 2, savedAt: '2026-12-10T00:00:00.000Z', data });
     expect(parseSaveGame(v2).titles).toEqual(seedTitles);
+  });
+
+  it('gives a v3 save (no feuds) an empty feud list', () => {
+    const data: Record<string, unknown> = { ...sampleData() };
+    delete data.feuds;
+    const v3 = JSON.stringify({ version: 3, savedAt: '2026-12-10T00:00:00.000Z', data });
+    expect(parseSaveGame(v3).feuds).toEqual([]);
   });
 
   it('keeps a title change and the segment titleId through save/load', () => {

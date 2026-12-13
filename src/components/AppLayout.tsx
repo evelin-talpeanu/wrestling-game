@@ -20,6 +20,7 @@ const NAV = [
   { to: '/booker', label: 'Booker' },
   { to: '/results', label: 'Results' },
   { to: '/titles', label: 'Titles' },
+  { to: '/feuds', label: 'Feuds' },
   { to: '/history', label: 'History' },
   { to: '/save', label: 'Save' },
 ] as const;
@@ -95,7 +96,7 @@ export function AppLayout() {
             </Button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-7xl gap-1 px-6 pb-2">
+        <nav className="mx-auto flex max-w-7xl flex-wrap gap-1 px-6 pb-2">
           {NAV.map((item) => (
             <NavLink
               key={item.to}

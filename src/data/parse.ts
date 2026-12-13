@@ -5,6 +5,7 @@ import {
   type Alignment,
   type Chemistry,
   type Contract,
+  type Feud,
   type Promotion,
   type PushLevel,
   type RoadAgentNote,
@@ -212,6 +213,25 @@ export function parseTitle(raw: unknown, path = 'title'): Title {
   const currentHolder = current && current.lostWeek === undefined ? current.wrestlerId : undefined;
   if (currentHolder !== title.holderId) fail(path, 'holderId must match the open reign in history');
   return title;
+}
+
+export function parseFeud(raw: unknown, path = 'feud'): Feud {
+  const o = obj(raw, path);
+  const ids = arr(o.wrestlerIds, `${path}.wrestlerIds`);
+  const [a, b] = ids;
+  if (ids.length !== 2 || typeof a !== 'string' || typeof b !== 'string' || a === b) {
+    fail(`${path}.wrestlerIds`, 'expected two different wrestler ids');
+  }
+  const feud: Feud = {
+    id: str(o, 'id', path),
+    promotionId: str(o, 'promotionId', path),
+    wrestlerIds: [a, b],
+    heat: stat(o, 'heat', path),
+    startedWeek: num(o, 'startedWeek', path, 0, 100_000),
+  };
+  const endedWeek = optionalNum(o, 'endedWeek', path, 0, 100_000);
+  if (endedWeek !== undefined) feud.endedWeek = endedWeek;
+  return feud;
 }
 
 export function parseList<T>(raw: unknown, parseItem: (v: unknown, path: string) => T, name: string): T[] {

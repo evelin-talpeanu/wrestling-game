@@ -10,6 +10,13 @@ import {
 } from '@/data';
 import { isCardValid } from '@/engine/bookingValidation';
 import { isShowDay, toCalendar, weekOfDay } from '@/engine/calendar';
+import {
+  applyShowHeat,
+  createFeud,
+  endFeud as endFeudEngine,
+  validateNewFeud,
+  weeklyFeudDecay,
+} from '@/engine/feudEngine';
 import { advanceDay as advanceDayEngine, processShow } from '@/engine/progressionEngine';
 import { runShow as simulateShow } from '@/engine/showEngine';
 import { processTitleMatches } from '@/engine/titleEngine';
@@ -32,6 +39,9 @@ interface GameActions {
   runShow: () => Show | null;
   /** Ziua următoare. La final de săptămână: odihnă, salarii, card nou. */
   advanceDay: () => { weekEnded: boolean; payroll: number };
+  /** Pornește un feud între doi wrestleri. Returnează erorile (listă goală = pornit). */
+  startFeud: (wrestlerIds: [string, string]) => string[];
+  endFeud: (id: string) => void;
   /** Șterge salvarea și pornește un joc nou. */
   resetSave: () => void;
   /** Încarcă un fișier de salvare. Aruncă eroare dacă e invalid. */
@@ -64,6 +74,7 @@ export function createInitialGameData(): GameData {
     chemistry: structuredClone(seedChemistry),
     contracts: structuredClone(seedContracts),
     titles: structuredClone(seedTitles),
+    feuds: [],
     booking: { showName: defaultShowName(1), segments: [] },
     showHistory: [],
     lastShowChanges: {},
@@ -80,6 +91,7 @@ export function pickGameData(s: GameData): GameData {
     chemistry: s.chemistry,
     contracts: s.contracts,
     titles: s.titles,
+    feuds: s.feuds,
     booking: s.booking,
     showHistory: s.showHistory,
     lastShowChanges: s.lastShowChanges,
@@ -193,10 +205,12 @@ export const useGameStore = create<GameState>()(
             promotion,
             chemistry: s.chemistry,
             titles: s.titles,
+            feuds: s.feuds,
           });
           const withTitles = processTitleMatches(rated, s.titles, s.wrestlers);
+          const withHeat = applyShowHeat(withTitles.show, s.feuds, s.wrestlers);
           const outcome = processShow({
-            show: withTitles.show,
+            show: withHeat.show,
             wrestlers: s.wrestlers,
             promotion,
             contracts: s.contracts,
@@ -204,6 +218,7 @@ export const useGameStore = create<GameState>()(
 
           set({
             titles: withTitles.titles,
+            feuds: withHeat.feuds,
             wrestlers: outcome.wrestlers,
             promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
             showHistory: [...s.showHistory, outcome.show],
@@ -233,6 +248,7 @@ export const useGameStore = create<GameState>()(
               currentDay: outcome.currentDay,
               wrestlers: outcome.wrestlers,
               promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
+              feuds: weeklyFeudDecay(s.feuds, selectWeekShow(s), selectCurrentWeek(s)),
               booking: {
                 showName: keepName ? s.booking.showName : defaultShowName(outcome.currentDay),
                 segments: ranShow ? [] : s.booking.segments,
@@ -241,6 +257,18 @@ export const useGameStore = create<GameState>()(
           }
           return { weekEnded: outcome.weekEnded, payroll: outcome.payroll };
         },
+
+        startFeud: (wrestlerIds) => {
+          const s = get();
+          const errors = validateNewFeud(wrestlerIds, s.feuds, s.wrestlers);
+          if (errors.length > 0) return errors;
+          const feud = createFeud(crypto.randomUUID(), s.playerPromotionId, wrestlerIds, selectCurrentWeek(s));
+          set({ feuds: [...s.feuds, feud] });
+          return [];
+        },
+
+        endFeud: (id) =>
+          set((s) => ({ feuds: s.feuds.map((f) => (f.id === id ? endFeudEngine(f, selectCurrentWeek(s)) : f)) })),
 
         resetSave: () => {
           useGameStore.persist.clearStorage();

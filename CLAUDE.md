@@ -233,10 +233,17 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Odihnă:** la sfârșitul săptămânii, `-10` oboseală pentru toți cei care n-au fost într-un meci în acea săptămână (inclusiv cei care au avut doar angle-uri).
 - **Prestigiu:** după show, `+1` dacă `showRating >= prestige + 10`, `-1` dacă `showRating <= prestige - 10`.
 - **Salarii:** `weeklyWage = round(wagePerMonth * 12 / 52)`. `Exclusive` se plătește în fiecare săptămână; `PayPerAppearance` doar în săptămânile în care wrestlerul apare în show. Venitul intră la Run Show; salariile se scad la sfârșitul săptămânii și sunt trecute ca `show.expenses`.
-- **Salvare:** localStorage (cheia `wrestling-game-save`) și Export/Import folosesc același format `{ version, savedAt, data }`, validat la încărcare (`src/store/saveGame.ts`). Versiunea curentă e 3; salvările v1/v2 se migrează automat (v1/v2 primesc titlurile inițiale).
+- **Salvare:** localStorage (cheia `wrestling-game-save`) și Export/Import folosesc același format `{ version, savedAt, data }`, validat la încărcare (`src/store/saveGame.ts`). Salvările mai vechi se migrează automat (v1/v2 primesc titlurile inițiale, v1-v3 o listă goală de feud-uri).
 
 **Titluri (Faza 4, `titleEngine.ts`)**
 - **Schemă:** `Title { id, name, promotionId, prestige, holderId?, history: TitleReign[] }`, `TitleReign { wrestlerId, wonWeek, lostWeek?, defenses }`. `wonWeek = 0` = campion de dinainte de Week 1. Ultima domnie fără `lostWeek` e domnia curentă și trebuie să corespundă cu `holderId` (fără `holderId` = vacant). `Segment.titleId?` = titlul pus în joc.
 - **Booking:** doar meciurile pot fi pentru titlu; campionul trebuie să fie în meci (un titlu vacant îl poate disputa oricine); același titlu nu poate apărea de două ori pe un card.
 - **Rating:** meciul pentru titlu primește `(title.prestige - 50) / 10` (între `-5` și `+5`), aplicat după varianță, înainte de clamp.
 - **După show:** câștigătorul devine campion. Dacă era deja campion: `defenses + 1`. Altfel domnia veche primește `lostWeek = show.week` și începe una nouă. Prestigiul titlului: `+1` dacă `matchRating >= prestige + 10`, `-1` dacă `matchRating <= prestige - 10`. Titlurile nu modifică progresia wrestlerilor.
+
+**Feud-uri (Faza 4, `feudEngine.ts`)**
+- **Schemă:** `Feud { id, promotionId, wrestlerIds: [a, b], heat, startedWeek, endedWeek? }`. Jucătorul pornește și încheie feud-urile manual; un wrestler poate fi într-un singur feud activ. Un feud nou pornește cu `heat = 20`.
+- **Rating:** un segment (meci sau angle) în care apar ambii rivali ai unui feud activ primește `+heat / 10` (între `0` și `+10`), adunat după bonusul de titlu, înainte de clamp.
+- **Heat după show:** angle cu ambii rivali `+10` (`+15` dacă nota `>= 70`); meci între rivali `+5` dacă nota `>= 60`, `-5` dacă nota `< 40`, altfel `0`. Heat-ul se limitează la `0 - 100`.
+- **Final de săptămână:** feud-urile active care n-au avut niciun segment cu ambii rivali în show-ul săptămânii (sau dacă show-ul n-a avut loc) pierd `5` heat; la `0` feud-ul se încheie automat (`endedWeek` = săptămâna respectivă).
+- **Salvare:** versiunea 4; salvările v1-v3 pornesc fără feud-uri.

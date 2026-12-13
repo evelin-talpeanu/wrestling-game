@@ -1,10 +1,11 @@
-import { ArrowLeft, Trophy } from 'lucide-react';
+import { ArrowLeft, Flame, Trophy } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
 import { StatBar } from '@/components/StatBar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCalendar } from '@/engine/calendar';
+import { activeFeudOf } from '@/engine/feudEngine';
 import { weeklyWage } from '@/engine/progressionEngine';
 import { titlesHeldBy } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
@@ -16,6 +17,7 @@ export function WrestlerProfilePage() {
   const wrestlers = useGameStore((s) => s.wrestlers);
   const chemistry = useGameStore((s) => s.chemistry);
   const titles = useGameStore((s) => s.titles);
+  const feuds = useGameStore((s) => s.feuds);
   const wrestler = wrestlers.find((w) => w.id === wrestlerId);
   const change = useGameStore((s) => (wrestlerId ? s.lastShowChanges[wrestlerId] : undefined));
   const contract = useGameStore((s) =>
@@ -35,6 +37,8 @@ export function WrestlerProfilePage() {
   const relations = chemistryFor(wrestler.id, chemistry);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
   const held = titlesHeldBy(wrestler.id, titles);
+  const feud = activeFeudOf(wrestler.id, feuds);
+  const rivalId = feud?.wrestlerIds.find((id) => id !== wrestler.id);
 
   return (
     <div className="space-y-6">
@@ -49,8 +53,16 @@ export function WrestlerProfilePage() {
         </span>
       </div>
 
-      {held.length > 0 && (
+      {(held.length > 0 || rivalId) && (
         <div className="flex flex-wrap gap-2">
+          {rivalId && feud && (
+            <Link
+              to="/feuds"
+              className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/40 bg-orange-500/10 px-3 py-1 text-sm font-medium text-orange-300 hover:bg-orange-500/20"
+            >
+              <Flame className="size-3.5" /> Feuding with {nameOf(rivalId)} · heat {feud.heat}
+            </Link>
+          )}
           {held.map((t) => (
             <Link
               key={t.id}
