@@ -25,8 +25,6 @@ export const AI = {
   /** Wrestlerii cu oboseală peste prag nu sunt programați în meciuri (se odihnesc o săptămână). */
   maxFatigue: 50,
   durations: { mainEvent: 15, coMainEvent: 12, undercard: 8, angle: 6 },
-  /** Câți wrestleri vrea să aibă o promoție AI; sub țintă semnează agenți liberi. */
-  rosterTarget: 8,
   /** Reînnoiește contractele cu atâtea săptămâni rămase (sau mai puține). */
   renewWithinWeeks: 4,
   /** Nu reînnoiește wrestlerii cu popularitate sub prag: îi lasă să plece. */
@@ -426,8 +424,8 @@ export interface AiSigningInput {
  * Promoțiile aleg în ordinea prestigiului (cea mai prestigioasă prima). Fiecare:
  * 1. reînnoiește contractele cu `<= renewWithinWeeks` rămase, dacă wrestlerul are popularitate
  *    `>= releaseBelowPopularity` și promoția își permite (`money >= cerere * affordMonths`);
- * 2. dacă rosterul e sub `rosterTarget`, semnează cel mai popular agent liber pe care și-l permite
- *    (cel mult unul pe săptămână).
+ * 2. semnează cel mai popular agent liber pe care și-l permite (cel mult unul pe săptămână), fără limită
+ *    de roster: „își permite” = `money >= (salariile lunare actuale + salariul nou) * affordMonths`.
  * Contractele sunt exclusive, pe 52 de săptămâni, la cererea wrestlerului (`askingWage`).
  */
 export function runAiSigning(input: AiSigningInput): { contracts: Contract[]; events: WorldEvent[] } {
@@ -460,14 +458,15 @@ export function runAiSigning(input: AiSigningInput): { contracts: Contract[]; ev
       events.push({ week, promotionId: promotion.id, wrestlerId: w.id, kind: 'renewed', wagePerMonth: offer.wagePerMonth });
     }
 
-    // 2. Un agent liber, dacă rosterul e sub țintă.
-    const rosterSize = contracts.filter((c) => c.promotionId === promotion.id).length;
-    if (rosterSize >= AI.rosterTarget) continue;
+    // 2. Un agent liber, fără limită de roster: doar dacă își permite tot statul de plată nou.
+    const payroll = contracts
+      .filter((c) => c.promotionId === promotion.id)
+      .reduce((sum, c) => sum + c.wagePerMonth, 0);
     const taken = contractedIds(contracts);
     const pick = wrestlers
       .filter((w) => !taken.has(w.id))
       .toSorted((a, b) => b.popularity - a.popularity)
-      .find((w) => affords(promotion, offerFor(w, promotion).wagePerMonth));
+      .find((w) => affords(promotion, payroll + offerFor(w, promotion).wagePerMonth));
     if (!pick) continue;
     const offer = offerFor(pick, promotion);
     contracts = signContract(contracts, pick.id, promotion.id, offer, week);

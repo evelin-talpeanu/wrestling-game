@@ -144,8 +144,9 @@ describe('runAiSigning', () => {
     expect(runAiSigning({ ...base, promotions: [poor], contracts: [soon, ...filler(7, 'ai')] }).events).toEqual([]);
   });
 
-  it('signs the most popular affordable free agent when below the roster target', () => {
-    const ai = promo('ai', 'AI', ASK * AI.affordMonths);
+  it('signs the most popular free agent it can afford on top of its current payroll', () => {
+    // 7 contracte × 1300 + ASK, pe affordMonths luni: exact cât trebuie.
+    const ai = promo('ai', 'AI', (7 * 1300 + ASK) * AI.affordMonths);
     const out = runAiSigning({
       week: 5,
       playerPromotionId: 'player',
@@ -162,9 +163,19 @@ describe('runAiSigning', () => {
     expect(out.events).toEqual([{ week: 5, promotionId: 'ai', wrestlerId: 'fa', kind: 'signed', wagePerMonth: ASK }]);
     expect(out.contracts.find((c) => c.wrestlerId === 'fa')?.promotionId).toBe('ai');
     expect(out.contracts.find((c) => c.wrestlerId === 'mine')?.promotionId).toBe('player');
+
+    // Un dolar mai puțin: nu-și mai permite salariul nou peste statul de plată.
+    const poorer = runAiSigning({
+      week: 5,
+      playerPromotionId: 'player',
+      promotions: [{ ...ai, money: ai.money - 1 }],
+      wrestlers: [...fillerWrestlers(7, 'ai'), w('fa', 'Midcard', 50)],
+      contracts: filler(7, 'ai'),
+    });
+    expect(poorer.events).toEqual([]);
   });
 
-  it('signs at most one free agent a week and none at the roster target', () => {
+  it('signs at most one free agent a week, with no roster limit', () => {
     const ai = promo('ai', 'AI', 1_000_000);
     const free = [w('a', 'Midcard', 60), w('b', 'Midcard', 55)];
     const short = runAiSigning({
@@ -176,14 +187,14 @@ describe('runAiSigning', () => {
     });
     expect(short.events.map((e) => e.wrestlerId)).toEqual(['a']);
 
-    const full = runAiSigning({
+    const big = runAiSigning({
       week: 5,
       playerPromotionId: 'player',
       promotions: [ai],
-      wrestlers: [...fillerWrestlers(AI.rosterTarget, 'ai'), ...free],
-      contracts: filler(AI.rosterTarget, 'ai'),
+      wrestlers: [...fillerWrestlers(20, 'ai'), ...free],
+      contracts: filler(20, 'ai'),
     });
-    expect(full.events).toEqual([]);
+    expect(big.events.map((e) => e.wrestlerId)).toEqual(['a']);
   });
 
   it('the more prestigious promotion gets first pick', () => {
