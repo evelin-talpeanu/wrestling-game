@@ -7,6 +7,7 @@ import { FeudsPage } from '@/pages/FeudsPage';
 import { FinancesPage } from '@/pages/FinancesPage';
 import { RosterPage } from '@/pages/RosterPage';
 import { SavePage } from '@/pages/SavePage';
+import { EditorPage } from '@/pages/EditorPage';
 import { ShowHistoryPage } from '@/pages/ShowHistoryPage';
 import { ShowResultsPage } from '@/pages/ShowResultsPage';
 import { TitlesPage } from '@/pages/TitlesPage';
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="broadcasting" element={<BroadcastingPage />} />
           <Route path="world" element={<WorldPage />} />
           <Route path="save" element={<SavePage />} />
+          <Route path="editor" element={<EditorPage />} />
           <Route path="*" element={<Navigate to="/roster" replace />} />
         </Route>
       </Routes>

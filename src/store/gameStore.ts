@@ -56,6 +56,7 @@ import {
 } from '@/engine/careerEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
 import type { DealMonths, Feud, MediaPartnerId, RegionId, Segment, Show, ShowSchedule, SponsorId, Title, VenueId } from '@/types/game';
+import type { DataPack } from '@/types/pack';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_STORAGE_KEY, SAVE_VERSION, serializeGame } from './saveGame';
 
@@ -110,6 +111,8 @@ interface GameActions {
   endFeud: (id: string) => void;
   /** Șterge salvarea și pornește un joc nou. */
   resetSave: () => void;
+  /** Faza 21: joc nou dintr-un pachet de date (șterge salvarea curentă). */
+  newGameFromPack: (pack: DataPack) => void;
   /** Încarcă un fișier de salvare. Aruncă eroare dacă e invalid. */
   importSave: (json: string) => void;
   exportSave: () => string;
@@ -162,21 +165,35 @@ function showNameFor(typed: string, day: number, ppvName: string | undefined): s
   return ppvName ?? (name || defaultShowName(day));
 }
 
-export function createInitialGameData(seed: number = randomSeed(), startDate: string = seedWorld.startDate): GameData {
+export function createInitialGameData(
+  seed: number = randomSeed(),
+  startDate: string = seedWorld.startDate,
+  pack?: DataPack,
+): GameData {
+  // Faza 21: un joc nou pornește dintr-un pachet de date (implicit: baza de date a jocului).
+  const world = pack ?? {
+    playerPromotionId: PLAYER_PROMOTION_ID,
+    wrestlers: seedWrestlers,
+    promotions: seedPromotions,
+    contracts: seedContracts,
+    titles: seedTitles,
+    tagTeams: seedTagTeams,
+    chemistry: seedChemistry,
+  };
   // Jocul pornește la data din baza de date; săptămânile din seed (ex. expirarea contractelor) sunt relative la start.
-  const startDay = dayOfDate(startDate);
+  const startDay = dayOfDate(pack?.startDate ?? startDate);
   const shift = weekOfDay(startDay) - 1;
   return {
     rngState: seed,
     currentDay: startDay,
-    playerPromotionId: PLAYER_PROMOTION_ID,
-    wrestlers: seedRegions(seedWrestlers, seedContracts, seedPromotions),
+    playerPromotionId: world.playerPromotionId,
+    wrestlers: seedRegions(structuredClone(world.wrestlers), world.contracts, world.promotions),
     // Faza 17: promoțiile AI pornesc cu cea mai bună rețea liberă și un sponsor.
-    promotions: aiBroadcastDeals(structuredClone(seedPromotions), PLAYER_PROMOTION_ID, weekOfDay(startDay)),
-    chemistry: structuredClone(seedChemistry),
-    contracts: seedContracts.map((c) => ({ ...c, expiresWeek: c.expiresWeek + shift })),
-    titles: structuredClone(seedTitles),
-    tagTeams: structuredClone(seedTagTeams),
+    promotions: aiBroadcastDeals(structuredClone(world.promotions), world.playerPromotionId, weekOfDay(startDay)),
+    chemistry: structuredClone(world.chemistry),
+    contracts: world.contracts.map((c) => ({ ...c, expiresWeek: c.expiresWeek + shift })),
+    titles: structuredClone(world.titles),
+    tagTeams: structuredClone(world.tagTeams),
     feuds: [],
     negotiationLocks: {},
     booking: { showName: defaultShowName(startDay), segments: [] },
@@ -865,6 +882,11 @@ export const useGameStore = create<GameState>()(
         resetSave: () => {
           useGameStore.persist.clearStorage();
           set(createInitialGameData());
+        },
+
+        newGameFromPack: (pack) => {
+          useGameStore.persist.clearStorage();
+          set(createInitialGameData(randomSeed(), pack.startDate, pack));
         },
 
         importSave: (json) => set(parseSaveGame(json)),

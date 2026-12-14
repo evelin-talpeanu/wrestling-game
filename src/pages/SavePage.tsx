@@ -3,7 +3,9 @@ import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDate, weekOfDay } from '@/engine/calendar';
+import { packErrors } from '@/data/pack';
 import { useGameStore } from '@/store/gameStore';
+import { usePackStore } from '@/store/packStore';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -13,6 +15,9 @@ export function SavePage() {
   const exportSave = useGameStore((s) => s.exportSave);
   const importSave = useGameStore((s) => s.importSave);
   const resetSave = useGameStore((s) => s.resetSave);
+  const newGameFromPack = useGameStore((s) => s.newGameFromPack);
+  const packs = usePackStore((s) => s.packs);
+  const [packId, setPackId] = useState('default');
   const fileInput = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<Status>(null);
 
@@ -38,7 +43,17 @@ export function SavePage() {
 
   function handleReset() {
     if (!window.confirm('Delete the current save and start a new game? This cannot be undone.')) return;
-    resetSave();
+    const pack = packs.find((p) => p.id === packId);
+    if (pack) {
+      const problems = packErrors(pack);
+      if (problems.length > 0) {
+        setStatus({ kind: 'error', text: `"${pack.name}" has problems: ${problems[0]} Fix it in the Editor.` });
+        return;
+      }
+      newGameFromPack(pack);
+    } else {
+      resetSave();
+    }
     setStatus({ kind: 'ok', text: 'Started a new game.' });
   }
 
@@ -79,10 +94,25 @@ export function SavePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Reset Save</CardTitle>
-          <CardDescription>Deletes the saved game and starts again from Week 1 with the original roster.</CardDescription>
+          <CardTitle>New game</CardTitle>
+          <CardDescription>
+            Deletes the saved game and starts again from a data pack: the default world or one you made in the Editor.
+          </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Data pack"
+            value={packId}
+            onChange={(e) => setPackId(e.target.value)}
+            className="h-9 rounded-lg border bg-background px-2 text-sm"
+          >
+            <option value="default">Default world</option>
+            {packs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
           <Button variant="destructive" onClick={handleReset}>
             <RotateCcw /> Reset Save
           </Button>
