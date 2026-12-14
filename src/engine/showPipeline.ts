@@ -5,6 +5,7 @@ import { applyAngleOutcomes } from './angleEngine';
 import { applyShowHeat } from './feudEngine';
 import { applyGimmickProgress, endBlownOffFeuds, evolveChemistry, gainTeamExperience } from './storylineEngine';
 import { applyShowInjuries } from './injuryEngine';
+import { learnFromShow } from './skillEngine';
 import { processShow } from './progressionEngine';
 import { runShow } from './showEngine';
 import { processTitleMatches } from './titleEngine';
@@ -19,7 +20,8 @@ import { globalize, homeRegion, localize } from './regionEngine';
  * 5. uzură și accidentări (un campion accidentat pe termen lung își lasă titlurile vacante);
  * 6. rezultatele angle-urilor: turn-uri (aliniere) și provocări (feud nou);
  * 7. storylines și echipe: blow-off-ul încheie feud-ul, gimmick-urile evoluează, chimia evoluează,
- *    tag team-urile câștigă experiență.
+ *    tag team-urile câștigă experiență;
+ * 8. învățarea: experiență și abilități de la adversari și parteneri mai buni (nu la house shows).
  * Faza 15: show-ul are loc într-o regiune (draft.region, implicit regiunea promoției). Toate calculele folosesc
  * popularitatea din regiunea aceea, iar schimbările de popularitate se aplică doar acolo (globalize).
  * O regulă nouă care ține de show se adaugă aici o singură dată. Funcție pură (cu `rng` opțional).
@@ -40,7 +42,7 @@ export function playShow(input: ShowPipelineInput, rng: Rng = Math.random): Show
   return {
     ...outcome,
     show: hurt.show,
-    wrestlers: globalize(input.wrestlers, applyGimmickProgress(hurt.show, angles.wrestlers), region),
+    wrestlers: globalize(input.wrestlers, learnFromShow(hurt.show, applyGimmickProgress(hurt.show, angles.wrestlers), rng).wrestlers, region),
     titles: hurt.titles,
     feuds: endBlownOffFeuds(hurt.show, angles.feuds),
     injuries: hurt.injuries,

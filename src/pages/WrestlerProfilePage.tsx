@@ -20,6 +20,7 @@ import { GIMMICK } from '@/engine/storylineEngine';
 import { PERSONALITY_HINTS, PERSONALITY_LABELS, personalityOf } from '@/engine/backstageEngine';
 import { popularityIn, regionName } from '@/engine/regionEngine';
 import { REGION_IDS, type Wrestler } from '@/types/game';
+import { ageLearningFactor, potentialOf, skillsOf } from '@/engine/skillEngine';
 
 const NO_MANAGER = 'none';
 
@@ -54,6 +55,7 @@ export function WrestlerProfilePage() {
   }
 
   const style = primaryStyle(wrestler);
+  const extra = skillsOf(wrestler);
   const relations = chemistryFor(wrestler.id, chemistry);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
   const held = titlesHeldBy(wrestler.id, titles);
@@ -201,6 +203,23 @@ export function WrestlerProfilePage() {
           </CardContent>
         </Card>
 
+        <Card>
+          <CardHeader>
+            <CardTitle>Career</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            <StatBar label="Basics" value={extra.basics} />
+            <StatBar label="Consistency" value={extra.consistency} />
+            <StatBar label="Safety" value={extra.safety} />
+            <StatBar label="Toughness" value={extra.toughness} />
+            <StatBar label="Acting" value={extra.acting} />
+            <StatBar label="Experience" value={extra.experience} />
+            <StatBar label="Respect" value={extra.respect} />
+            <p className="pt-1 text-xs text-muted-foreground">
+              Potential {potentialOf(wrestler)} · learns {ageLearningFactor(wrestler.age) >= 1.5 ? 'fast' : ageLearningFactor(wrestler.age) >= 1 ? 'normally' : 'slowly'} from better opponents
+            </p>
+          </CardContent>
+        </Card>
         <Card className="md:col-span-2 lg:col-span-3">
           <CardHeader>
             <CardTitle>Chemistry</CardTitle>

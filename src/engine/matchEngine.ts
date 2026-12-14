@@ -3,7 +3,8 @@ import type { InRingPerformance, Rng, SegmentResult, SimulationContext } from '@
 import { hasTeams, isNonFinish, sidesOf } from './sidesEngine';
 import { tagChemistryModifier } from './tagTeamEngine';
 import { average, clampRating, resolveParticipants, variance } from './utils';
-import { AIMS, FEATURED_SKILL_WEIGHT, MANAGER, MATCH, RUN_IN, STIPULATION_RULES, STORY, WEAR } from './balance';
+import { AIMS, FEATURED_SKILL_WEIGHT, MANAGER, MATCH, RUN_IN, SKILLS, STIPULATION_RULES, STORY, WEAR } from './balance';
+import { offNightChance, skillsOf } from './skillEngine';
 
 export { MATCH } from './balance';
 
@@ -27,6 +28,14 @@ export function calculateInRingPerformance(
     : best;
   let value =
     primarySkill * MATCH.primaryWeight + psychology * MATCH.psychologyWeight + selling * MATCH.sellingWeight;
+
+  // Abilități extinse: fundamentele slabe penalizează, experiența ajută (±2).
+  const extra = skillsOf(wrestler);
+  if (extra.basics < SKILLS.basicsThreshold) {
+    value -= (SKILLS.basicsThreshold - extra.basics) * SKILLS.basicsPenaltyPerPoint;
+    notes.push(`${wrestler.name} looked sloppy on the basics.`);
+  }
+  value += (extra.experience - SKILLS.experiencePivot) / SKILLS.experienceDivisor;
 
   if (wrestler.fatigue > MATCH.fatigueThreshold) {
     value -= (wrestler.fatigue - MATCH.fatigueThreshold) * MATCH.fatiguePenaltyPerPoint;
@@ -98,7 +107,14 @@ export function simulateMatch(segment: Segment, ctx: SimulationContext, rng: Rng
   const notes: string[] = [];
 
   // 1. Performanța fiecărui wrestler
-  const performances = participants.map((w) => calculateInRingPerformance(w, duration, segment.stipulation));
+  const performances = participants.map((w) => {
+    const p = calculateInRingPerformance(w, duration, segment.stipulation);
+    // Consistency: o seară proastă (un zar pe participant, în ordine).
+    if (rng() < offNightChance(w)) {
+      return { ...p, value: p.value - SKILLS.offNightPenalty, notes: [...p.notes, `${w.name} had an off night.`] };
+    }
+    return p;
+  });
   for (const p of performances) notes.push(...p.notes);
 
   // 2. Nota de bază

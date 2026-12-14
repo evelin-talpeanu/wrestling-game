@@ -1,3 +1,4 @@
+import { potentialOf, yearlyRespect } from './skillEngine';
 import type { RivalOffer } from '@/types/contract';
 import type { Contract, Feud, Promotion, Stable, Title, Wrestler } from '@/types/game';
 import type { Rng } from '@/types/simulation';
@@ -274,14 +275,20 @@ export function applyNewYear(wrestlers: readonly Wrestler[], rng: Rng = Math.ran
     if (w.retired) return w;
     const age = w.age + 1;
     const inRing = { ...w.inRing };
-    for (const skill of IN_RING) inRing[skill] = clampStat(inRing[skill] + develop(age, skill, rng));
+    // Creșterea nu trece de potențial (o abilitate deja peste el nu scade din cauza asta).
+    const cap = potentialOf(w);
+    for (const skill of IN_RING) {
+      const change = develop(age, skill, rng);
+      const grown = inRing[skill] + change;
+      inRing[skill] = clampStat(change > 0 && skill !== 'stamina' ? Math.min(grown, Math.max(cap, inRing[skill])) : grown);
+    }
     let retired = false;
     if (age >= AGING.retireAt) retired = true;
     else if (age >= AGING.retireFrom) {
       retired = rng() < (age - (AGING.retireFrom - 1)) * AGING.retirePerYear + (w.wear / 100) * AGING.retireWear;
     }
     if (retired) retiredIds.push(w.id);
-    return { ...w, age, inRing, ...(retired ? { retired: true } : {}) };
+    return { ...yearlyRespect(w), age, inRing, ...(retired ? { retired: true } : {}) };
   });
   return { wrestlers: next, retiredIds };
 }

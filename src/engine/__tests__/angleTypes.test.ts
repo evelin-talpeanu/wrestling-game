@@ -14,7 +14,9 @@ describe('angle types', () => {
   it('Promo keeps the §6.2 formula; each type weighs its own skills', () => {
     // mic 90, charisma 40, starQuality 50, popularity 50
     expect(promoScore(talker)).toBeCloseTo(90 * 0.4 + 40 * 0.3 + 50 * 0.15 + 50 * 0.15);
-    expect(promoScore(talker, 'Interview')).toBeCloseTo(90 * 0.3 + 40 * 0.4 + 50 * 0.15 + 50 * 0.15);
+    // Interview: charisma 0.25 + acting 0.15 (acting 50 în fixture).
+    expect(promoScore(talker, 'Interview')).toBeCloseTo(90 * 0.3 + 40 * 0.25 + 50 * 0.15 + 50 * 0.15 + 50 * 0.15);
+    expect(promoScore({ ...talker, skills: { ...talker.skills, acting: 90 } }, 'Interview')).toBeGreaterThan(promoScore(talker, 'Interview'));
     expect(promoScore(fighter, 'Brawl')).toBeCloseTo(90 * 0.4 + 60 * 0.3 + 50 * 0.15 + 50 * 0.15);
     expect(promoScore(fighter, 'Brawl')).toBeGreaterThan(promoScore(fighter, 'Promo'));
     expect(promoScore(talker, 'Brawl')).toBeLessThan(promoScore(talker, 'Promo'));

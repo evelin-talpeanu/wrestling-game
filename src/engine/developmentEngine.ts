@@ -2,6 +2,7 @@ import type { Contract, Promotion, Wrestler } from '@/types/game';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
 import { DEVELOPMENT } from './balance';
+import { potentialOf } from './skillEngine';
 
 export { DEVELOPMENT } from './balance';
 
@@ -76,7 +77,8 @@ export function developmentTraining(
     if (!atChild.has(w.id) || w.injury || w.retired) return w;
     const chance = w.age <= DEVELOPMENT.youngUntil ? DEVELOPMENT.youngChance : w.age <= DEVELOPMENT.midUntil ? DEVELOPMENT.midChance : 0;
     if (chance === 0 || rng() >= chance) return w;
-    const open = SKILLS.filter((s) => w.inRing[s] < DEVELOPMENT.trainingCap);
+    const cap = Math.min(DEVELOPMENT.trainingCap, potentialOf(w));
+    const open = SKILLS.filter((s) => s === 'stamina' ? w.inRing[s] < DEVELOPMENT.trainingCap : w.inRing[s] < cap);
     const skill = open[Math.floor(rng() * open.length)];
     if (skill === undefined) return w;
     improved.push(w.id);

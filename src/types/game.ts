@@ -60,7 +60,23 @@ export interface Wrestler {
   /** Faza 15: popularitatea pe regiuni; o regiune lipsă = `popularity`. `popularity` = media ponderată. */
   regionalPopularity?: Partial<Record<RegionId, number>>;
   retired?: boolean;    // Faza 18: s-a retras (nu mai poate fi semnat sau programat)
+  /** Abilități extinse (după TEW IX); o valoare lipsă se deduce (`skillsOf`). */
+  skills?: Partial<ExtraSkills>;
+  /** Plafonul abilităților de ring (0-100) până la care pot crește prin învățare; lipsă = dedus (`potentialOf`). */
+  potential?: number;
 }
+
+/** Abilitățile extinse (0-100). */
+export interface ExtraSkills {
+  basics: number;      // Fundamentele: sub 40 meciul arată neglijent
+  consistency: number; // Cât de rar are o seară proastă
+  safety: number;      // Cât de rar își accidentează adversarii
+  toughness: number;   // Rezistența la accidentări
+  acting: number;      // Angle-uri dramatice (Interview, Turn)
+  experience: number;  // Crește cu fiecare meci, nu scade
+  respect: number;     // Respectul din vestiar
+}
+export const EXTRA_SKILLS: readonly (keyof ExtraSkills)[] = ['basics', 'consistency', 'safety', 'toughness', 'acting', 'experience', 'respect'];
 
 /** Sălile în care se poate ține un show (Faza 16). */
 export type VenueId = 'Hall' | 'Theater' | 'Arena' | 'Stadium';

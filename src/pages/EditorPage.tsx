@@ -1,3 +1,4 @@
+import { potentialOf, skillsOf } from '@/engine/skillEngine';
 import { Copy, Download, Play, Plus, Save, Trash2, Upload } from 'lucide-react';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -365,6 +366,9 @@ function WrestlersTab({ pack, onChange }: TabProps) {
               onChange={(inRing) => update({ inRing })}
             />
             <StatGroup title="Entertainment" values={w.entertainment} onChange={(entertainment) => update({ entertainment })} />
+            {/* Abilitățile extinse: valorile afișate sunt cele salvate sau cele deduse; o editare le salvează pe toate. */}
+            <StatGroup title="Career" values={skillsOf(w)} onChange={(skills) => update({ skills })} />
+            <NumberField label="Potential" value={potentialOf(w)} onChange={(potential) => update({ potential })} />
             <div className="flex flex-wrap gap-3">
               <NumberField label="Popularity" value={w.popularity} onChange={(popularity) => update({ popularity })} />
               <NumberField label="Momentum" value={w.momentum} onChange={(momentum) => update({ momentum })} />

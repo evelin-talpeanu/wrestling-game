@@ -234,12 +234,12 @@ export const CROWD = {
  * sau popularitate. Promo = formula din §6.2.
  */
 export const ANGLE_WEIGHTS = {
-  Promo: { mic: 0.4, charisma: 0.3, starQuality: 0.15, popularity: 0.15, brawling: 0 },
-  Interview: { mic: 0.3, charisma: 0.4, starQuality: 0.15, popularity: 0.15, brawling: 0 },
-  Brawl: { mic: 0, charisma: 0.3, starQuality: 0.15, popularity: 0.15, brawling: 0.4 },
-  Attack: { mic: 0, charisma: 0.3, starQuality: 0.2, popularity: 0.2, brawling: 0.3 },
-  Challenge: { mic: 0.35, charisma: 0.25, starQuality: 0.2, popularity: 0.2, brawling: 0 },
-  Turn: { mic: 0.3, charisma: 0.4, starQuality: 0.15, popularity: 0.15, brawling: 0 },
+  Promo: { mic: 0.4, charisma: 0.3, starQuality: 0.15, popularity: 0.15, brawling: 0, acting: 0 },
+  Interview: { mic: 0.3, charisma: 0.25, starQuality: 0.15, popularity: 0.15, brawling: 0, acting: 0.15 },
+  Brawl: { mic: 0, charisma: 0.3, starQuality: 0.15, popularity: 0.15, brawling: 0.4, acting: 0 },
+  Attack: { mic: 0, charisma: 0.3, starQuality: 0.2, popularity: 0.2, brawling: 0.3, acting: 0 },
+  Challenge: { mic: 0.35, charisma: 0.25, starQuality: 0.2, popularity: 0.2, brawling: 0, acting: 0 },
+  Turn: { mic: 0.3, charisma: 0.25, starQuality: 0.15, popularity: 0.15, brawling: 0, acting: 0.15 },
 } as const;
 
 /** Rezultatele angle-urilor (Faza 10). */
@@ -466,4 +466,44 @@ export const DEVELOPMENT = {
   sendDownMaxAge: 25,
   sendDownPopularity: 30,
   childRosterTarget: 10,
+} as const;
+/** Abilități extinse și învățare (după TEW IX). */
+export const SKILLS = {
+  /** Fundamentele sub prag: `-(prag - basics) × 0.2` la performanța din meci. */
+  basicsThreshold: 40,
+  basicsPenaltyPerPoint: 0.2,
+  /** Experiența: `(experience - 50) / 25` la performanța din meci (±2). */
+  experiencePivot: 50,
+  experienceDivisor: 25,
+  /** O seară proastă: șansa `(100 - consistency) × 0.002` pe meci, `-8` la performanță. */
+  offNightChancePerPoint: 0.002,
+  offNightPenalty: 8,
+  /** Siguranța adversarilor: `+0.04%` risc de accidentare pe punct sub 50, pentru fiecare adversar. */
+  safetyThreshold: 50,
+  safetyChancePerPoint: 0.0004,
+  /** Duritatea înmulțește riscul de accidentare cu `1.2 - toughness / 250` (50 → 1, 100 → 0.8). */
+  toughnessBase: 1.2,
+  toughnessDivisor: 250,
+  /** Ponderea actoriei în angle-urile Interview și Turn (luată din charisma). */
+  actingWeight: 0.15,
+  /** Învățarea: un meci de cel puțin 5 minute aduce experiență (șansa 25%, 50% de la 10 minute). */
+  learnMinMinutes: 5,
+  learnLongMinutes: 10,
+  experienceChanceShort: 0.25,
+  experienceChanceLong: 0.5,
+  /** ...și, dacă un adversar e mai bun cu cel puțin 5 la o abilitate de ring, șansa de +1 la cea cu diferența cea mai mare. */
+  learnGap: 5,
+  learnChance: 0.15,
+  /** Un angle de cel puțin 3 minute cu un partener mai bun cu 5 la mic sau actorie: șansa de +1. */
+  angleMinMinutes: 3,
+  angleLearnChance: 0.08,
+  /** Vârsta înmulțește șansele de învățare. */
+  ageFactors: [
+    { maxAge: 25, factor: 1.5 },
+    { maxAge: 30, factor: 1 },
+    { maxAge: 34, factor: 0.5 },
+    { maxAge: 200, factor: 0.2 },
+  ],
+  /** Respectul se apropie la anul nou cu 3 puncte de `30 + experience × 0.3 + popularity × 0.3`. */
+  respectStep: 3,
 } as const;

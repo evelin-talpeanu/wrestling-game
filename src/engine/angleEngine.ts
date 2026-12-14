@@ -3,6 +3,7 @@ import type { Rng, SegmentResult, SimulationContext } from '@/types/simulation';
 import { activeFeudOf, createFeud } from './feudEngine';
 import { average, clampRating, resolveParticipants, variance } from './utils';
 import { ANGLE, ANGLE_OUTCOMES, ANGLE_WEIGHTS } from './balance';
+import { skillsOf } from './skillEngine';
 
 export { ANGLE } from './balance';
 
@@ -14,7 +15,8 @@ export function promoScore(w: Wrestler, type: AngleType = 'Promo'): number {
     w.entertainment.charisma * weights.charisma +
     w.entertainment.starQuality * weights.starQuality +
     w.popularity * weights.popularity +
-    w.inRing.brawling * weights.brawling
+    w.inRing.brawling * weights.brawling +
+    (weights.acting > 0 ? skillsOf(w).acting * weights.acting : 0)
   );
 }
 
@@ -30,11 +32,11 @@ export const ANGLE_TYPE_LABELS: Record<AngleType, string> = {
 /** Skill-urile care contează la fiecare tip, pentru Booker. */
 export const ANGLE_TYPE_HINTS: Record<AngleType, string> = {
   Promo: 'mic · charisma',
-  Interview: 'charisma · mic',
+  Interview: 'charisma · mic · acting',
   Brawl: 'brawling · charisma · winner gains momentum',
   Attack: 'brawling · charisma · winner gains momentum',
   Challenge: 'mic · starts a feud between 2',
-  Turn: 'charisma · flips Face / Heel',
+  Turn: 'charisma · acting · flips Face / Heel',
 };
 
 /** Ce tipuri de angle au un câștigător (cine iese deasupra). */

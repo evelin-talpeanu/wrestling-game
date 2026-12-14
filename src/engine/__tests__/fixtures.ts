@@ -37,6 +37,8 @@ export function makeWrestler(id: string, over: WrestlerOverrides = {}): Wrestler
       ...over.inRing,
     },
     entertainment: { mic: 50, charisma: 50, starQuality: 50, ...over.entertainment },
+    // Abilități extinse neutre: fără seri proaste, fără efect asupra performanței sau accidentărilor.
+    skills: { basics: 50, consistency: 100, safety: 100, toughness: 50, acting: 50, experience: 50, respect: 50, ...over.skills },
   };
 }
 

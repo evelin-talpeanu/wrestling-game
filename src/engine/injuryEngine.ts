@@ -2,7 +2,8 @@ import type { Contract, Segment, Show, Title, Wrestler } from '@/types/game';
 import type { NewInjury } from '@/types/progression';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
-import { AIMS, INJURY, STIPULATION_RULES, WEAR } from './balance';
+import { AIMS, INJURY, SKILLS, STIPULATION_RULES, WEAR } from './balance';
+import { skillsOf } from './skillEngine';
 import { vacateTitles } from './titleEngine';
 
 export { INJURY, WEAR } from './balance';
@@ -13,9 +14,10 @@ function clamp(value: number, min: number, max: number): number {
 
 /**
  * Șansa ca un wrestler să se accidenteze într-un meci (0-1):
- * bază + stipulație + AllOut + oboseală peste prag + uzură + vârstă.
+ * bază + stipulație + AllOut + oboseală peste prag + uzură + vârstă + adversari nesiguri (safety), totul
+ * înmulțit cu duritatea (toughness).
  */
-export function injuryChance(wrestler: Wrestler, segment: Segment): number {
+export function injuryChance(wrestler: Wrestler, segment: Segment, opponents: readonly Wrestler[] = []): number {
   let chance = INJURY.baseChance;
   if (segment.stipulation) chance += STIPULATION_RULES[segment.stipulation].injuryChance;
   if (segment.aim) chance += AIMS[segment.aim].injuryChance;
@@ -25,6 +27,10 @@ export function injuryChance(wrestler: Wrestler, segment: Segment): number {
   }
   chance += (wrestler.wear / 100) * INJURY.maxWearChance;
   if (wrestler.age > INJURY.ageThreshold) chance += (wrestler.age - INJURY.ageThreshold) * INJURY.ageChancePerYear;
+  for (const o of opponents) {
+    chance += Math.max(0, SKILLS.safetyThreshold - skillsOf(o).safety) * SKILLS.safetyChancePerPoint;
+  }
+  chance *= SKILLS.toughnessBase - skillsOf(wrestler).toughness / SKILLS.toughnessDivisor;
   return clamp(chance, 0, 1);
 }
 
@@ -61,7 +67,11 @@ export function applyShowInjuries(
       if (!w) continue;
       wear.set(id, (wear.get(id) ?? 0) + matchWear(segment));
       if (w.injury || injuries.some((i) => i.wrestlerId === id)) continue;
-      if (rng() < injuryChance(w, segment)) {
+      const opponents = segment.participantIds
+        .filter((o) => o !== id)
+        .map((o) => byId.get(o))
+        .filter((o): o is Wrestler => o !== undefined);
+      if (rng() < injuryChance(w, segment, opponents)) {
         const weeks = INJURY.minWeeks + Math.floor(rng() * (INJURY.maxWeeks - INJURY.minWeeks + 1));
         injuries.push({ wrestlerId: id, weeks, segmentId: segment.id });
         notes.push(`${w.name} was injured and will be out for ${weeks} week${weeks === 1 ? '' : 's'}.`);

@@ -15,6 +15,8 @@ import {
   type Gimmick,
   type Personality,
   PERSONALITIES,
+  EXTRA_SKILLS,
+  type ExtraSkills,
   TITLE_TIERS,
   SHOW_TYPES,
   REGION_IDS,
@@ -129,6 +131,14 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
   };
   if (o.managerId !== undefined) wrestler.managerId = str(o, 'managerId', path);
   if (o.retired === true) wrestler.retired = true;
+  if (o.potential !== undefined) wrestler.potential = stat(o, 'potential', path);
+  if (o.skills !== undefined) {
+    const skPath = `${path}.skills`;
+    const sk = obj(o.skills, skPath);
+    const skills: Partial<ExtraSkills> = {};
+    for (const key of EXTRA_SKILLS) if (sk[key] !== undefined) skills[key] = stat(sk, key, skPath);
+    wrestler.skills = skills;
+  }
   if (o.personality !== undefined) {
     const p = str(o, 'personality', path);
     if (!PERSONALITIES.includes(p as Personality)) fail(`.personality`, 'unknown personality');
