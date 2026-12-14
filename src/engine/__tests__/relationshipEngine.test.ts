@@ -71,7 +71,8 @@ describe('relationships', () => {
   });
 
   it('relationships drift with morale and new ones form between colleagues', () => {
-    const happy = [makeWrestler('a', { morale: 80 }), makeWrestler('b', { morale: 80 })];
+    // Peste 45 de ani: prietenia nu devine cuplu (vezi testul de cupluri).
+    const happy = [makeWrestler('a', { morale: 80, age: 50 }), makeWrestler('b', { morale: 80, age: 50 })];
     const contracts = [contract('a'), contract('b')];
     // rng 0: fiecare relație se schimbă, iar perechea nouă se formează (aici există deja).
     expect(evolveRelationships(happy, contracts, [personal('a', 'b', 1)], () => 0).relationships).toEqual([personal('a', 'b', 2)]);
@@ -84,6 +85,17 @@ describe('relationships', () => {
     const fresh = evolveRelationships(happy, contracts, [], () => 0);
     expect(fresh.formed).toEqual([personal('a', 'b', 1)]);
     expect(evolveRelationships(happy, contracts, [], () => 0.99).formed).toEqual([]);
+  });
+
+  it('close friends of the right age can become a couple', () => {
+    const pair = [makeWrestler('a', { morale: 50, age: 28 }), makeWrestler('b', { morale: 50, age: 30 })];
+    const contracts = [contract('a'), contract('b')];
+    const out = evolveRelationships(pair, contracts, [personal('a', 'b', 2)], () => 0);
+    expect(out.relationships[0]).toEqual({ aId: 'a', bId: 'b', type: 'Romance' });
+    expect(out.formed[0]?.type).toBe('Romance');
+    // Unul are deja un cuplu: nu se formează altul.
+    const taken: Relationship[] = [personal('a', 'b', 3), { aId: 'a', bId: 'z', type: 'Romance' }];
+    expect(evolveRelationships(pair, contracts, taken, () => 0).relationships.some((r) => r.type === 'Romance' && r.bId === 'b')).toBe(false);
   });
 
   it('cleans relationships with missing wrestlers', () => {

@@ -174,7 +174,23 @@ export function evolveRelationships(
     level = Math.max(-3, Math.min(3, level));
     if (level !== 0) out.push({ ...r, level });
   }
+  // Cupluri noi din prieteniile apropiate dintre colegi.
+  const inRomance = new Set(out.filter((r) => r.type === 'Romance').flatMap((r) => [r.aId, r.bId]));
+  const romanceAge = (w: Wrestler | undefined) => w !== undefined && w.age >= RELATIONSHIPS.romanceMinAge && w.age <= RELATIONSHIPS.romanceMaxAge;
   const formed: Relationship[] = [];
+  for (let i = 0; i < out.length; i++) {
+    const r = out[i] as Relationship;
+    if (r.type !== 'Personal' || (r.level ?? 0) < RELATIONSHIPS.romanceMinLevel || inRomance.has(r.aId) || inRomance.has(r.bId)) continue;
+    const a = byId.get(r.aId);
+    const b = byId.get(r.bId);
+    const together = a && b && promotionOf.get(a.id) !== undefined && promotionOf.get(a.id) === promotionOf.get(b.id);
+    if (!together || !romanceAge(a) || !romanceAge(b) || rng() >= RELATIONSHIPS.romanceChance) continue;
+    const romance: Relationship = { aId: r.aId, bId: r.bId, type: 'Romance' };
+    out[i] = romance;
+    formed.push(romance);
+    inRomance.add(r.aId);
+    inRomance.add(r.bId);
+  }
   const rosters = new Map<string, Wrestler[]>();
   for (const w of wrestlers) {
     const p = promotionOf.get(w.id);

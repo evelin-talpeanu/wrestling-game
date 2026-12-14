@@ -1,5 +1,6 @@
 import type { ContractLength, ContractOffer, ContractType, OfferOutcome } from '@/types/contract';
-import type { Contract, Promotion, Wrestler, ContractClauses } from '@/types/game';
+import type { Contract, Promotion, Show, Wrestler, ContractClauses } from '@/types/game';
+import { winnerIdsOf } from './sidesEngine';
 import { CLAUSES, CONTRACTS, MORALE, SIZE } from './balance';
 import { homeRegion, popularityIn } from './regionEngine';
 import { perceptionOf } from './sizeEngine';
@@ -146,12 +147,19 @@ export function clauseFactor(clauses: ContractClauses | undefined): number {
 /** Valoarea lunară a unei oferte: salariul plus prima de semnare împărțită pe lunile contractului (cu 10% în plus). */
 export function offerValue(offer: Pick<ContractOffer, 'wagePerMonth' | 'lengthWeeks' | 'clauses'>): number {
   const months = (offer.lengthWeeks * 12) / 52;
-  return offer.wagePerMonth + ((offer.clauses?.signingBonus ?? 0) * CLAUSES.signingBonusPremium) / months;
+  return (
+    offer.wagePerMonth +
+    ((offer.clauses?.signingBonus ?? 0) * CLAUSES.signingBonusPremium) / months +
+    (offer.clauses?.winBonus ?? 0) * CLAUSES.winBonusWinsPerMonth
+  );
 }
 
 /** Are contractul vreo clauză? */
 export function hasClauses(clauses: ContractClauses | undefined): clauses is ContractClauses {
-  return !!clauses && (clauses.creativeControl === true || clauses.ironClad === true || (clauses.signingBonus ?? 0) > 0);
+  return (
+    !!clauses &&
+    (clauses.creativeControl === true || clauses.ironClad === true || (clauses.signingBonus ?? 0) > 0 || (clauses.winBonus ?? 0) > 0)
+  );
 }
 
 /**
@@ -167,11 +175,33 @@ export function aiClausesFor(wrestler: Wrestler, promotion: Promotion): Contract
 
 /** O ofertă AI exclusivă: cererea × factorul clauzelor acordate, cu clauzele în contract. */
 export function aiOffer(wrestler: Wrestler, promotion: Promotion, lengthWeeks: ContractLength): ContractOffer {
-  const clauses = aiClausesFor(wrestler, promotion);
+  const base = aiClausesFor(wrestler, promotion);
+  const monthly = askingWage(wrestler, promotion, 'Exclusive', lengthWeeks) * clauseFactor(base);
+  // Prima de semnare (vedetele): 2 salarii lunare, iar salariul scade cu cât valorează prima pe lună.
+  const bonus = wrestler.popularity >= CLAUSES.aiBonusPopularity ? Math.round((monthly * CLAUSES.aiBonusMonths) / 100) * 100 : 0;
+  const clauses: ContractClauses = { ...base, ...(bonus > 0 ? { signingBonus: bonus } : {}) };
+  const months = (lengthWeeks * 12) / 52;
   return {
     type: 'Exclusive',
-    wagePerMonth: roundWage(askingWage(wrestler, promotion, 'Exclusive', lengthWeeks) * clauseFactor(clauses)),
+    wagePerMonth: roundWage(monthly - (bonus * CLAUSES.signingBonusPremium) / months),
     lengthWeeks,
-    ...(clauses ? { clauses } : {}),
+    ...(hasClauses(clauses) ? { clauses } : {}),
   };
+}
+
+/** Bonusurile pe victorii ale săptămânii: pentru fiecare meci câștigat în show-urile promoției (latura câștigătoare). */
+export function winBonuses(contracts: readonly Contract[], promotionId: string, shows: readonly Show[]): number {
+  const bonusOf = new Map(
+    contracts.filter((c) => c.promotionId === promotionId && (c.clauses?.winBonus ?? 0) > 0).map((c) => [c.wrestlerId, c.clauses?.winBonus ?? 0]),
+  );
+  if (bonusOf.size === 0) return 0;
+  let total = 0;
+  for (const show of shows) {
+    if (show.promotionId !== promotionId) continue;
+    for (const seg of show.segments) {
+      if (seg.type !== 'Match' || !seg.winnerId) continue;
+      for (const id of winnerIdsOf(seg)) total += bonusOf.get(id) ?? 0;
+    }
+  }
+  return total;
 }

@@ -1,4 +1,4 @@
-import { MERCH, merchChangeCost, merchLevelOf, onlineSales, topSellers } from '@/engine/merchEngine';
+import { MERCH, merchChangeCost, merchLevelOf, onlineSales, salesByWrestler, topSellers } from '@/engine/merchEngine';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -179,6 +179,15 @@ function MerchCard() {
           </TableBody>
         </Table>
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
+        {current >= 2 && sellers.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {salesByWrestler(current, promotion.prestige, sellers).map(({ wrestler, amount }) => (
+              <span key={wrestler.id} className="rounded-md border px-2 py-1 text-xs">
+                {wrestler.name} <span className="text-muted-foreground">{formatMoney(amount)}/wk · gimmick {wrestler.gimmick?.rating ?? 50}</span>
+              </span>
+            ))}
+          </div>
+        )}
         <p className="text-xs text-muted-foreground">
           Show sales multiply what fans buy at each show. Online sales come in every week from your {MERCH.topSellers} most popular
           wrestlers{sellers.length > 0 ? `: ${sellers.map((w) => w.name).join(', ')}` : ''}. Moving up costs {MERCH.setupWeeks} weeks of the new level to set up.

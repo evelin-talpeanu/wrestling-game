@@ -1,3 +1,4 @@
+import type { Rng } from '@/types/simulation';
 import type { Promotion, Segment, ShowCrew, ShowType, StaffMember, StaffRole } from '@/types/game';
 import type { Crew } from '@/types/simulation';
 import { STAFF } from './balance';
@@ -166,4 +167,24 @@ export function freeOrphans(staff: readonly StaffMember[], promotions: readonly 
     const { promotionId: _p, wagePerMonth: _w, ...free } = s;
     return free;
   });
+}
+
+/**
+ * Anul nou pentru personal: toți îmbătrânesc cu 1 an. Tinerii (până la 35) câștigă 0-2 puncte de skill, cei de la 55
+ * pierd 0-2. De la 62 de ani se retrag cu șansa `(vârsta - 60) × 10%` (la 75 sigur) și dispar din listă;
+ * AI-ul își angajează apoi înlocuitori (`aiHireStaff`). Funcție pură (cu `rng`).
+ */
+export function ageStaff(staff: readonly StaffMember[], rng: Rng = Math.random): { staff: StaffMember[]; retired: StaffMember[] } {
+  const retired: StaffMember[] = [];
+  const next: StaffMember[] = [];
+  for (const m of staff) {
+    const age = m.age + 1;
+    if (age >= STAFF.retireAt || (age >= STAFF.retireFrom && rng() < (age - 60) * STAFF.retirePerYear)) {
+      retired.push(m);
+      continue;
+    }
+    const change = age <= STAFF.growUntil ? Math.floor(rng() * 3) : age >= STAFF.declineFrom ? -Math.floor(rng() * 3) : 0;
+    next.push({ ...m, age, skill: Math.max(0, Math.min(100, m.skill + change)) });
+  }
+  return { staff: next, retired };
 }

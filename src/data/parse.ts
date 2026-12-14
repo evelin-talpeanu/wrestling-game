@@ -252,6 +252,7 @@ export function parseContract(raw: unknown, path = 'contract'): Contract {
     if (c.creativeControl === true) clauses.creativeControl = true;
     if (c.ironClad === true) clauses.ironClad = true;
     if (c.signingBonus !== undefined) clauses.signingBonus = num(c, 'signingBonus', cPath, 0, MAX_MONEY);
+    if (c.winBonus !== undefined) clauses.winBonus = num(c, 'winBonus', cPath, 0, MAX_MONEY);
     contract.clauses = clauses;
   }
   return contract;

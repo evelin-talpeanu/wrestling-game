@@ -433,7 +433,8 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Salvare:** câmpurile noi sunt opționale; versiunea rămâne 15.
 
 **Personal (după TEW IX, `staffEngine.ts`, `STAFF` în `balance.ts`)**
-- **Schemă:** `StaffMember { id, name, age, role, skill, respect, promotionId?, wagePerMonth? }`, rolurile `Referee`, `PlayByPlay`, `Colour`, `RoadAgent`. `GameData.staff`; contractele nu expiră (ca „ongoing” din TEW). Seed ficțional (`staff.json`): fiecare promoție (și filialele) are echipa ei, plus 6 liberi. Personalul nu îmbătrânește și nu se retrage (încă).
+- **Schemă:** `StaffMember { id, name, age, role, skill, respect, promotionId?, wagePerMonth? }`, rolurile `Referee`, `PlayByPlay`, `Colour`, `RoadAgent`. `GameData.staff`; contractele nu expiră (ca „ongoing” din TEW). Seed ficțional (`staff.json`): fiecare promoție (și filialele) are echipa ei, plus 6 liberi.
+- **Anul nou (`ageStaff`):** personalul îmbătrânește cu 1 an. Până la 35 de ani skill-ul crește cu 0-2, de la 55 scade cu 0-2. De la 62 de ani se retrag cu șansa `(vârsta - 60) × 10%`, la 75 sigur, și dispar; AI-ul își angajează apoi înlocuitori.
 - **Echipa unui show (`crewOf`):** cel mai bun angajat al promoției din fiecare rol; la road agents scorul e `skill + (respect - 50) / 5`. Se transmite prin `ShowPipelineInput.crew` → `SimulationContext.crew` (jucătorul, AI-ul, house shows, previziunea din Booker). Fără `crew` nu există niciun efect (teste).
 - **Efecte:** arbitrul aduce `(skill - 50) / 25` la fiecare meci (fără arbitru `-5`; sub 30, nota „botched the count”). Road agentul aduce `(scor - 50) / 25` la fiecare segment. Ambele se adaugă la finalul `simulateSegment`. Comentariul (doar TV / PPV, în `runShow` după nota show-ului): calitate = media play-by-play și colour (fără colour: play-by-play × 0.8), nota primește `(calitate - 50) / 10`; fără play-by-play nota scade cu 20%. `Show.crew` păstrează cine a lucrat și efectul comentariului (pagina de rezultate îl arată).
 - **Bani:** salariul cerut `300 + skill × 30` pe lună (rotunjit la $50). La final de săptămână fiecare promoție își plătește personalul (`payStaff`, înaintea decontării filialelor; la jucător registru `Wages`, „Staff wages”). Concedierea costă 4 săptămâni de salariu.
@@ -471,7 +472,9 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Evoluție (`evolveRelationships`, la final de săptămână):** fiecare relație personală dintre colegi are 3% șansă să se schimbe cu 1: în sus dacă amândoi au moral `>= 60`, în jos dacă unul are sub 35 (la 0 dispare). În fiecare promoție, o pereche nouă de colegi are 10% șansă să devină prieteni (moral mediu `>= 50`) sau să nu se placă. Familia, cuplurile și mentoratul nu se schimbă.
 - **Profil:** cardul Relationships (relațiile, alegerea și încheierea mentoratului).
 - **Editor:** tab-ul Relationships (wrestler, tip, nivel, wrestler). Un pachet fără relații arată relațiile din seed dintre wrestlerii lui; prima modificare le copiază în pachet. Validarea cere doi wrestleri diferiți, existenți.
-- **Nu există încă:** cupluri sau familii noi apărute în joc, incidente legate de dușmani.
+- **Cupluri noi:** o prietenie de nivel 2+ între doi colegi de 20-45 de ani, niciunul într-un cuplu, are 1% șansă pe săptămână să devină cuplu.
+- **Rude noi:** un absolvent are 10% șansă să fie ruda unui wrestler activ: îi ia numele de familie și primesc o relație Family.
+- **Nu există încă:** incidente legate de dușmani.
 - **Salvare și pachete:** o salvare sau un pachet fără relații le primește pe cele din seed; relațiile cu wrestleri care lipsesc se scot (`cleanRelationships`). Versiunea rămâne 15.
 
 **Clauze de contract (după TEW IX, `contractEngine.ts`, `CLAUSES` în `balance.ts`)**
@@ -482,8 +485,8 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Iron clad:** concedierea costă tot salariul săptămânal rămas, nu cel mult 4 săptămâni.
 - **Moral:** „salariul corect” (Faza 12) se înmulțește cu `clauseFactor`, ca un contract cu clauze să nu pară prost plătit.
 - **UI:** pagina Contracts are în negociere prima de semnare și bifele Creative control și Iron clad; contractele din roster arată `CC` și `IC`.
-- **AI (`aiClausesFor`, `aiOffer`):** dă creative control unui Major Star (percepția față de promoție) și iron clad unui wrestler cu popularitate `>= 70`. La reînnoiri, salariul e cererea × `clauseFactor`; la licitațiile câștigate, clauzele se adaugă la salariul licitat. Semnările la expirare cu oferta rivală (`signExpiringWithRivals`) rămân fără clauze. AI-ul nu dă prime de semnare.
-- **Nu există încă:** bonusuri pe victorii, clauze de travel sau de house shows.
+- **AI (`aiClausesFor`, `aiOffer`):** dă creative control unui Major Star (percepția față de promoție) și iron clad unui wrestler cu popularitate `>= 70`. La reînnoiri, salariul e cererea × `clauseFactor`; la licitațiile câștigate, clauzele se adaugă la salariul licitat. Semnările la expirare cu oferta rivală (`signExpiringWithRivals`) rămân fără clauze. La reînnoiri, un wrestler cu popularitate `>= 60` primește o primă de semnare de 2 salarii lunare, iar salariul lunar scade cu cât valorează prima. Primele contractelor AI noi se plătesc din banii promoției (filialele: ai mamei) la final de săptămână (`chargeSigningBonuses`).
+- **Bonus pe victorii (`ContractClauses.winBonus`):** suma plătită pentru fiecare meci câștigat (latura câștigătoare) în show-urile promoției, inclusiv house show-ul. În negociere valorează `winBonus × 1.5` pe lună. Jucătorul îl plătește la final de săptămână (`winBonuses`, registru `Wages`, 
 - **Salvare:** câmpurile noi sunt opționale; versiunea rămâne 15.
 
 **Merchandising pe niveluri (după TEW IX, `merchEngine.ts`, `MERCH` în `balance.ts`)**
@@ -502,7 +505,7 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Schimbarea nivelului (`changeMerchLevel`):** urcarea cere prestigiul minim și costă 2 săptămâni din costul noului nivel; coborârea e gratuită. Nivelul nu scade singur dacă prestigiul scade.
 - **AI (`aiMerchMoves`, după `weeklyMerch`):** urcă la cel mai mare nivel permis la care vânzările online acoperă singure costul, dacă are de 3 ori costul de pornire. Coboară un nivel când online-ul nu mai acoperă costul (nu sub Basic).
 - **Pagina Finances:** cardul Merchandise arată nivelurile, cât ar aduce online fiecare acum, costurile, vedetele care vând și schimbarea nivelului.
-- **Nu există încă:** vânzări pe fiecare wrestler (tricouri cu numele lui) sau efecte ale gimmick-ului asupra vânzărilor.
+- **Pe wrestler (`sellerPull`, `salesByWrestler`):** fiecare vedetă vinde după `popularitate × (0.8 + gimmick / 250)`; online-ul folosește media acestor valori și se împarte între vedete. Cardul Merchandise arată vânzările fiecăreia.
 - **Salvare:** câmpul e opțional; versiunea rămâne 15.
 
 **Relații între companii (după TEW IX, `companyEngine.ts`, `COMPANIES` în `balance.ts`)**
@@ -518,5 +521,7 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Împrumuturi AI (`aiLoans`, la final de săptămână, înaintea show-urilor AI):** o promoție AI (nu filialele) cu mai puțin de 6 wrestleri sănătoși împrumută cel mult 2 wrestleri, cei mai populari, de la cea mai prietenoasă companie AI (Friendly sau mai bine, niciodată de la jucător sau de la filialele lui). Compania care împrumută trebuie să aibă ea însăși cel puțin 8 wrestleri sănătoși. Taxa e aceeași. `TalentLoan.borrowerId` = cine a împrumutat (lipsă = jucătorul). Știre `loan`.
 - **Card AI:** în `runAiWeek`, un wrestler împrumutat altcuiva în acea săptămână (inclusiv jucătorului) lipsește de pe cardul companiei lui, iar cei împrumutați de ea intră pe card.
 - **Diplomație AI (`aiDiplomacy`, după `weeklyRelations`):** fiecare relație dintre companii-mamă cu nivelul `<= -45` (încă nu război) are 10% șansă pe săptămână să devină război (-70). Una `>= 45` (încă nu alianță) are aceeași șansă să devină alianță (70). Când una dintre companii e a jucătorului, declară cealaltă. Știri `war` / `alliance`.
-- **Nu există încă:** schimburi de wrestleri; AI-ul nu face gesturi de bunăvoință.
+- **Bunăvoință AI (în `aiDiplomacy`):** o relație între -45 și 0 are 5% șansă pe săptămână de un gest de bunăvoință (+10, costă $10,000) din partea unei companii AI cu cel puțin $100,000. Jucătorul nu plătește niciodată. Știre `goodwill`.
+- **Schimburi (`tradeWrestlers`, cardul Trade din profilul unui wrestler exclusiv al altei companii):** jucătorul oferă unul dintre wrestlerii lui exclusivi. Valoarea (`tradeValue`) = `popularity + potențial / 4 + max(0, 30 - vârsta) / 2`. Compania acceptă (`evaluateTrade`) dacă relația e peste -20 și valoarea oferită `>= valoarea cerută × (1 - relație / 400)`. Fiecare preia contractul celuilalt, cu aceleași condiții (`swapContracts`); plecările curăță titlurile, storyline-urile, facțiunile și cardul; relația crește cu 5. Știri `traded`. AI-ul nu propune schimburi.
+- **Nu există încă:** schimburi propuse de AI.
 - **Salvare:** câmpurile noi sunt opționale; o salvare fără relații primește relațiile din seed. Versiunea rămâne 15.

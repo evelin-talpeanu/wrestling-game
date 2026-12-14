@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Contract, Promotion } from '@/types/game';
 import { aiFillRoster } from '../careerEngine';
-import { aiDiplomacy, aiLoans, relationKey } from '../companyEngine';
-import { aiClausesFor, aiOffer, askingWage } from '../contractEngine';
+import { aiDiplomacy, aiLoans, chargeSigningBonuses, evaluateTrade, relationKey, swapContracts, tradeValue } from '../companyEngine';
+import { aiClausesFor, aiOffer, askingWage, winBonuses } from '../contractEngine';
+import { ageStaff } from '../staffEngine';
+import { salesByWrestler, sellerPull } from '../merchEngine';
+import type { Show, StaffMember } from '@/types/game';
 import { makePromotion, makeWrestler } from './fixtures';
 
 const promo = (id: string, extra: Partial<Promotion> = {}): Promotion => ({ ...makePromotion(0.5), id, prestige: 40, money: 1_000_000, ...extra });
@@ -22,7 +25,7 @@ describe('AI uses clauses', () => {
     expect(aiClausesFor(star, p)).toEqual({ creativeControl: true, ironClad: true });
     expect(aiClausesFor(makeWrestler('n', { popularity: 30 }), p)).toBeUndefined();
     const offer = aiOffer(star, p, 52);
-    expect(offer.clauses).toEqual({ creativeControl: true, ironClad: true });
+    expect(offer.clauses).toMatchObject({ creativeControl: true, ironClad: true });
     expect(offer.wagePerMonth).toBeLessThan(askingWage(star, p, 'Exclusive', 52));
   });
 });
@@ -72,5 +75,66 @@ describe('AI loans and diplomacy', () => {
       ['alliance', 'c', 'a'],
     ]);
     expect(aiDiplomacy(relations, promotions, 'a', 9, () => 0.99).events).toEqual([]);
+  });
+});
+
+describe('the rest of the gaps', () => {
+  it('AI stars get a signing bonus that lowers the monthly wage; new AI bonuses are charged', () => {
+    const p = promo('p');
+    const star = makeWrestler('s', { popularity: 80 });
+    const offer = aiOffer(star, p, 52);
+    expect(offer.clauses?.signingBonus).toBeGreaterThan(0);
+    const contracts = [{ ...contract('s', 'p'), clauses: offer.clauses }];
+    const charged = chargeSigningBonuses([], contracts, [p, promo('me')], 'me');
+    expect(charged[0]?.money).toBe(1_000_000 - (offer.clauses?.signingBonus ?? 0));
+    expect(chargeSigningBonuses(contracts, contracts, [p], 'me')[0]?.money).toBe(1_000_000);
+  });
+
+  it('AI goodwill warms a cold relation and costs the AI company', () => {
+    const promotions = [promo('a'), promo('b')];
+    const out = aiDiplomacy({ [relationKey('a', 'b')]: -20 }, promotions, 'a', 3, () => 0);
+    expect(out.relations[relationKey('a', 'b')]).toBe(-10);
+    expect(out.events[0]).toMatchObject({ kind: 'goodwill', promotionId: 'b' });
+    expect(out.promotions.find((p) => p.id === 'b')?.money).toBeLessThan(1_000_000);
+  });
+
+  it('win bonuses pay per match won in the promotion shows', () => {
+    const contracts = [{ ...contract('w', 'p'), clauses: { winBonus: 500 } }];
+    const seg = { id: 's1', type: 'Match', participantIds: ['w', 'x'], winnerId: 'w' };
+    const show = { promotionId: 'p', segments: [seg, { ...seg, id: 's2', winnerId: 'x' }] } as unknown as Show;
+    expect(winBonuses(contracts, 'p', [show])).toBe(500);
+    expect(winBonuses(contracts, 'other', [show])).toBe(0);
+  });
+
+  it('trades: fair value is accepted, a hostile company refuses, contracts swap', () => {
+    const star = makeWrestler('a', { popularity: 80, age: 30 });
+    const scrub = makeWrestler('b', { popularity: 20, age: 30 });
+    expect(evaluateTrade(star, scrub, 0).accepted).toBe(true);
+    expect(evaluateTrade(scrub, star, 50).accepted).toBe(false);
+    expect(evaluateTrade(star, scrub, -50).accepted).toBe(false);
+    expect(tradeValue(star)).toBeGreaterThan(tradeValue(scrub));
+    const ca = contract('a', 'me');
+    const cb = contract('b', 'them');
+    const out = swapContracts([ca, cb], ca, cb, 7);
+    expect(out.map((c) => [c.wrestlerId, c.promotionId])).toEqual([
+      ['a', 'them'],
+      ['b', 'me'],
+    ]);
+  });
+
+  it('merch pulls more with a better gimmick and splits sales per wrestler', () => {
+    const good = makeWrestler('g', { popularity: 60, gimmick: { name: 'G', rating: 100 } } as never);
+    const bad = makeWrestler('b', { popularity: 60, gimmick: { name: 'B', rating: 0 } } as never);
+    expect(sellerPull(good)).toBeGreaterThan(sellerPull(bad));
+    const split = salesByWrestler(3, 50, [good, bad]);
+    expect(split[0]?.amount).toBeGreaterThan(split[1]?.amount ?? 0);
+  });
+
+  it('staff age every year, the old retire', () => {
+    const young: StaffMember = { id: 'y', name: 'Y', age: 25, role: 'Referee', skill: 50, respect: 50 };
+    const old: StaffMember = { ...young, id: 'o', age: 74 };
+    const out = ageStaff([young, old], () => 0.99);
+    expect(out.staff).toEqual([{ ...young, age: 26, skill: 52 }]);
+    expect(out.retired.map((m) => m.id)).toEqual(['o']);
   });
 });

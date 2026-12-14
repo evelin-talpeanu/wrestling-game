@@ -27,6 +27,7 @@ import {
   isLocked,
   signContract,
   signedIds,
+  winBonuses,
 } from '@/engine/contractEngine';
 import {
   createFeud,
@@ -45,14 +46,14 @@ import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from
 import { titleInactivity } from '@/engine/titleEngine';
 import { applyRosterMinimum } from '@/engine/sizeEngine';
 import { COMPANIES, SCHOOLS } from '@/engine/balance';
-import { adjustRelation, aiDiplomacy, aiLoans, loanedIds, loanQuote, relationKey, warRival, weeklyRelations } from '@/engine/companyEngine';
+import { adjustRelation, aiDiplomacy, aiLoans, chargeSigningBonuses, evaluateTrade, relationOf, swapContracts, loanedIds, loanQuote, relationKey, warRival, weeklyRelations } from '@/engine/companyEngine';
 
 const relationKeyOf = (a: string, b: string, promotions: readonly { id: string; parentId?: string }[]) =>
   relationKey(promotions.find((p) => p.id === a)?.parentId ?? a, promotions.find((p) => p.id === b)?.parentId ?? b);
 import { aiMerchMoves, changeMerchLevel, merchInfo, weeklyMerch } from '@/engine/merchEngine';
 import { canMentor, cleanRelationships, evolveRelationships, mentorTraining, setMentor } from '@/engine/relationshipEngine';
 import { cleanSchools, graduateYear, newDojo, paySchools, pruneFirstRefusal, reservedFor, setAffiliation } from '@/engine/schoolEngine';
-import { aiHireStaff, crewOf, fireStaff, freeOrphans, hireStaff, payStaff } from '@/engine/staffEngine';
+import { ageStaff, aiHireStaff, crewOf, fireStaff, freeOrphans, hireStaff, payStaff } from '@/engine/staffEngine';
 import { aiDevelopmentMoves, developmentTraining, familyContract, moveContract, settleChildFinances } from '@/engine/developmentEngine';
 import { plannedAiShows, rivalShow, rumourNews, showNews } from '@/engine/worldEngine';
 import {
@@ -123,6 +124,8 @@ interface GameActions {
   releaseWrestler: (wrestlerId: string) => number;
   /** Developmental: trimite un wrestler la o filială a jucătorului sau îl aduce în rosterul principal (	o = promoția). */
   moveDevelopmental: (wrestlerId: string, to: string) => string | null;
+  /** Schimb: un wrestler exclusiv al jucătorului pentru unul exclusiv al altei companii (dacă acceptă). */
+  tradeWrestlers: (myId: string, theirId: string) => string | null;
   /** Personalul: angajează un membru liber pentru promoția jucătorului sau o filială a lui (eroare sau null). */
   hireStaffMember: (staffId: string, promotionId: string) => string | null;
   /** Școli: afiliere (25% din costuri, drept de prim refuz) sau încheierea ei. */
@@ -133,7 +136,7 @@ interface GameActions {
   setMerchLevel: (level: number) => string | null;
   /** Relații între companii: împrumută un wrestler pentru show-urile săptămânii (taxa merge la compania lui). */
   borrowWrestler: (wrestlerId: string) => string | null;
-  /** Un gest de bunăvoință: ,000 pentru +10 la relație. */
+  /** Un gest de bunăvoință: 10.000 de dolari pentru +10 la relație. */
   companyGoodwill: (otherId: string) => string | null;
   /** Relația coboară la război (-60). */
   declareWar: (otherId: string) => void;
@@ -772,13 +775,22 @@ export const useGameStore = create<GameState>()(
           const staffWages = Object.entries(staffPaid.paid).reduce((sum, [id, amount]) => (playerFamilyIds.has(id) ? sum + amount : sum), 0);
           // Școlile: dojo-urile și afilierile se plătesc săptămânal.
           const schoolPaid = paySchools(staffPaid.promotions, s.schools ?? []);
+          // Clauze: bonusurile pe victorii ale jucătorului, pentru toate show-urile săptămânii (inclusiv house show).
+          const winPay = winBonuses(s.contracts, promotion.id, [...weekShows, ...(house ? [house.show] : [])]);
           const schoolCost = Object.entries(schoolPaid.paid).reduce((sum, [id, amount]) => (playerFamilyIds.has(id) ? sum + amount : sum), 0);
           // Merchandising: vânzările online minus costul nivelului; AI-ul își alege apoi nivelul.
-          const merch = weeklyMerch(schoolPaid.promotions, outcome.wrestlers, s.contracts);
+          const merch = weeklyMerch(
+            schoolPaid.promotions.map((p) => (p.id === promotion.id && winPay > 0 ? { ...p, money: p.money - winPay } : p)),
+            outcome.wrestlers,
+            s.contracts,
+          );
           const playerMerch = merch.results[promotion.id];
           const merchPromotions = aiMerchMoves(merch.promotions, s.playerPromotionId, outcome.wrestlers, s.contracts);
           const settled = settleChildFinances(aiBroadcastDeals(merchPromotions, s.playerPromotionId, nextWeek));
-          const staff = aiHireStaff(settled.promotions, s.staff ?? [], s.playerPromotionId);
+          // Personalul îmbătrânește la anul nou (cei retrași dispar), apoi AI-ul își completează rolurile.
+          const yearTurns = dateOfDay(firstDayOfWeek(nextWeek)).year !== dateOfDay(firstDayOfWeek(finishedWeek)).year;
+          const agedStaff = yearTurns ? ageStaff(s.staff ?? [], rng.next).staff : (s.staff ?? []);
+          const staff = aiHireStaff(settled.promotions, agedStaff, s.playerPromotionId);
           // Mărimea companiei: sub rosterul minim, prestigiul scade cu 1.
           const promotions = applyRosterMinimum(settled.promotions, rivals.contracts, outcome.wrestlers).promotions;
           const devIncome = settled.transfers[promotion.id] ?? 0;
@@ -897,14 +909,15 @@ export const useGameStore = create<GameState>()(
             currentDay: outcome.currentDay,
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
             wrestlers: releaseManagersByContract(worldWrestlers, contracts),
-            promotions,
+            // Bunăvoința AI și primele de semnare ale contractelor AI noi ies din banii promoțiilor.
+            promotions: chargeSigningBonuses(s.contracts, contracts, diplomacy.promotions, s.playerPromotionId),
             worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
             worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),
             contracts,
             rivalOffers: filled.offers,
             staff,
             schools: graduation?.schools ?? s.schools ?? [],
-            relationships,
+            relationships: [...relationships, ...(graduation?.relationships ?? [])],
             companyRelations,
             // Împrumuturile țin doar o săptămână.
             loans: [],
@@ -928,6 +941,7 @@ export const useGameStore = create<GameState>()(
               ...(playerMerch && playerMerch.cost > 0
                 ? [{ day: s.currentDay, category: 'Merchandise' as const, amount: -playerMerch.cost, label: 'Merchandise line' }]
                 : []),
+              ...(winPay > 0 ? [{ day: s.currentDay, category: 'Wages' as const, amount: -winPay, label: 'Win bonuses' }] : []),
               ...(schoolCost !== 0
                 ? [{ day: s.currentDay, category: 'Training' as const, amount: -schoolCost, label: 'Training schools' }]
                 : []),
@@ -1166,6 +1180,48 @@ export const useGameStore = create<GameState>()(
                 : (s.ledger ?? []),
           });
           return out.severance;
+        },
+
+        tradeWrestlers: (myId, theirId) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          if (!promotion) return 'No promotion.';
+          const week = selectCurrentWeek(s);
+          const mine = s.contracts.find((c) => c.wrestlerId === myId && c.promotionId === promotion.id && c.type === 'Exclusive');
+          const theirs = s.contracts.find((c) => c.wrestlerId === theirId && c.type === 'Exclusive' && c.promotionId !== promotion.id);
+          if (!mine) return 'Offer one of your own exclusive wrestlers.';
+          if (!theirs) return 'Only exclusive wrestlers of another company can be traded for.';
+          if (s.promotions.find((p) => p.id === theirs.promotionId)?.parentId === promotion.id) return 'They are already yours (developmental).';
+          const offered = s.wrestlers.find((w) => w.id === myId);
+          const requested = s.wrestlers.find((w) => w.id === theirId);
+          if (!offered || !requested) return 'Unknown wrestler.';
+          const relation = relationOf(s.companyRelations, s.promotions, promotion.id, theirs.promotionId);
+          const verdict = evaluateTrade(offered, requested, relation);
+          if (!verdict.accepted) return verdict.reason ?? 'Rejected.';
+          const contracts = swapContracts(s.contracts, mine, theirs, week);
+          const departures = [
+            { wrestlerId: myId, promotionId: promotion.id },
+            { wrestlerId: theirId, promotionId: theirs.promotionId },
+          ];
+          set({
+            contracts,
+            titles: vacateDeparted(s.titles, departures, week),
+            feuds: endDepartedFeuds(s.feuds, departures, week),
+            stables: pruneStablesByContract(s.stables, contracts),
+            wrestlers: releaseManagersByContract(s.wrestlers, contracts),
+            booking: {
+              ...s.booking,
+              segments: s.booking.segments.filter((seg) => !seg.participantIds.includes(myId) && seg.runInId !== myId),
+            },
+            companyRelations: adjustRelation(s.companyRelations, s.promotions, promotion.id, theirs.promotionId, COMPANIES.tradeGain),
+            rivalOffers: (s.rivalOffers ?? []).filter((o) => o.wrestlerId !== myId && o.wrestlerId !== theirId),
+            worldNews: [
+              ...s.worldNews,
+              { week, promotionId: promotion.id, wrestlerId: theirId, kind: 'traded' as const, otherPromotionId: theirs.promotionId },
+              { week, promotionId: theirs.promotionId, wrestlerId: myId, kind: 'traded' as const, otherPromotionId: promotion.id },
+            ].slice(-WORLD_NEWS_KEPT),
+          });
+          return null;
         },
 
         moveDevelopmental: (wrestlerId, to) => {

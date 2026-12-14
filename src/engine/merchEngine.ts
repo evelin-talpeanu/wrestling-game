@@ -33,7 +33,8 @@ export function topSellers(promotionId: string, wrestlers: readonly Wrestler[], 
 export function onlineSales(level: number, prestige: number, sellers: readonly Wrestler[]): number {
   const info = merchInfo(level);
   if (info.online === 0 || sellers.length === 0) return 0;
-  const avg = sellers.reduce((sum, w) => sum + w.popularity, 0) / sellers.length;
+  // Fiecare vedetă vinde după popularitate × gimmick (rating 0-100 → ×0.8..×1.2).
+  const avg = sellers.reduce((sum, w) => sum + sellerPull(w), 0) / sellers.length;
   return Math.round(avg * prestige * info.online);
 }
 
@@ -104,4 +105,16 @@ export function aiMerchMoves(
     if (target === current) return p;
     return { ...p, merchLevel: target, money: p.money - merchChangeCost(current, target) };
   });
+}
+
+/** Cât „trage” un wrestler la vânzări: popularitatea × factorul gimmick-ului (rating 50 = ×1). */
+export function sellerPull(w: Wrestler): number {
+  return w.popularity * (MERCH.gimmickBase + (w.gimmick?.rating ?? 50) / MERCH.gimmickDivisor);
+}
+
+/** Vânzările online ale săptămânii, pe fiecare vedetă (împărțite după cât trage fiecare). */
+export function salesByWrestler(level: number, prestige: number, sellers: readonly Wrestler[]): { wrestler: Wrestler; amount: number }[] {
+  const total = onlineSales(level, prestige, sellers);
+  const pull = sellers.reduce((sum, w) => sum + sellerPull(w), 0);
+  return sellers.map((w) => ({ wrestler: w, amount: pull > 0 ? Math.round((total * sellerPull(w)) / pull) : 0 }));
 }

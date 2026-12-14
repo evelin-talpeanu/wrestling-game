@@ -3,6 +3,7 @@ import type { WorldEvent } from '@/types/world';
 import type { Rng } from '@/types/simulation';
 import { COMPANIES } from './balance';
 import { weeklyWage } from './progressionEngine';
+import { potentialOf } from './skillEngine';
 
 export { COMPANIES } from './balance';
 
@@ -203,7 +204,8 @@ export function aiDiplomacy(
   playerPromotionId: string,
   week: number,
   rng: Rng = Math.random,
-): { relations: CompanyRelations; events: WorldEvent[] } {
+): { relations: CompanyRelations; events: WorldEvent[]; promotions: Promotion[] } {
+  const money = new Map(promotions.map((p) => [p.id, p.money]));
   const roots = promotions.filter((p) => !p.parentId).map((p) => p.id).sort();
   const out: CompanyRelations = { ...relations };
   const events: WorldEvent[] = [];
@@ -213,6 +215,14 @@ export function aiDiplomacy(
       const b = roots[j] as string;
       const key = relationKey(a, b);
       const level = out[key] ?? 0;
+      // Bunăvoință: o relație rece (dar nu de război) se poate repara; plătește compania AI (nu jucătorul) dacă are bani.
+      const payer = [a, b].find((id) => id !== playerPromotionId && (money.get(id) ?? 0) >= COMPANIES.aiGoodwillMinMoney);
+      if (level > COMPANIES.aiWarBelow && level < 0 && payer && rng() < COMPANIES.aiGoodwillChance) {
+        out[key] = Math.min(100, level + COMPANIES.goodwillGain);
+        money.set(payer, (money.get(payer) ?? 0) - COMPANIES.goodwillCost);
+        events.push({ week, promotionId: payer, wrestlerId: '', kind: 'goodwill', otherPromotionId: payer === a ? b : a });
+        continue;
+      }
       const war = level <= COMPANIES.aiWarBelow && level > COMPANIES.war;
       const alliance = level >= COMPANIES.aiAllianceAbove && level < COMPANIES.alliance;
       if (!war && !alliance) continue;
@@ -224,5 +234,51 @@ export function aiDiplomacy(
       events.push({ week, promotionId: by, wrestlerId: '', kind: war ? 'war' : 'alliance', otherPromotionId: other });
     }
   }
-  return { relations: out, events };
+  return { relations: out, events, promotions: promotions.map((p) => (money.get(p.id) !== p.money ? { ...p, money: money.get(p.id) ?? p.money } : p)) };
+}
+
+/**
+ * Primele de semnare ale contractelor noi (AI): un contract care n-a existat înainte și are `signingBonus`
+ * se plătește din banii promoției lui (filialele: din banii mamei). Contractele jucătorului se plătesc la negociere.
+ */
+export function chargeSigningBonuses(
+  before: readonly Contract[],
+  after: readonly Contract[],
+  promotions: readonly Promotion[],
+  playerPromotionId: string,
+): Promotion[] {
+  const old = new Set(before.map((c) => c.id));
+  const due = new Map<string, number>();
+  for (const c of after) {
+    const bonus = c.clauses?.signingBonus ?? 0;
+    if (bonus <= 0 || old.has(c.id)) continue;
+    const payer = rootOf(promotions, c.promotionId);
+    if (payer === playerPromotionId) continue;
+    due.set(payer, (due.get(payer) ?? 0) + bonus);
+  }
+  return promotions.map((p) => (due.has(p.id) ? { ...p, money: p.money - (due.get(p.id) ?? 0) } : p));
+}
+
+// ─── Schimburi de wrestleri ─────────────────────────────────────────────────
+
+/** Cât valorează un wrestler într-un schimb: popularitate, potențial și tinerețe. */
+export function tradeValue(w: Wrestler): number {
+  return w.popularity + potentialOf(w) / 4 + Math.max(0, 30 - w.age) / 2;
+}
+
+/** AI-ul acceptă schimbul? (relația peste Hostile, iar ce primește valorează destul față de ce dă). */
+export function evaluateTrade(offered: Wrestler, requested: Wrestler, relation: number): { accepted: boolean; reason?: string } {
+  if (relation <= COMPANIES.hostile) return { accepted: false, reason: 'They will not deal with you.' };
+  const needed = tradeValue(requested) * (1 - relation / 400);
+  if (tradeValue(offered) < needed) return { accepted: false, reason: 'They want more in return.' };
+  return { accepted: true };
+}
+
+/** Schimbul: fiecare wrestler preia locul celuilalt, cu propriul contract (aceleași condiții) la noua promoție. */
+export function swapContracts(contracts: readonly Contract[], a: Contract, b: Contract, week: number): Contract[] {
+  return contracts.map((c) => {
+    if (c.id === a.id) return { ...c, id: `c-${c.wrestlerId}-${week}-t`, promotionId: b.promotionId };
+    if (c.id === b.id) return { ...c, id: `c-${c.wrestlerId}-${week}-t`, promotionId: a.promotionId };
+    return c;
+  });
 }

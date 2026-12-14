@@ -1,7 +1,7 @@
-import { ALIGNMENTS, REGION_IDS, type Contract, type Promotion, type RegionId, type TrainingSchool, type Wrestler } from '@/types/game';
+import { ALIGNMENTS, REGION_IDS, type Contract, type Promotion, type RegionId, type Relationship, type TrainingSchool, type Wrestler } from '@/types/game';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
-import { SCHOOLS } from './balance';
+import { RELATIONSHIPS, SCHOOLS } from './balance';
 import { askingWage, signContract } from './contractEngine';
 import { overallPopularity } from './regionEngine';
 
@@ -99,6 +99,8 @@ export interface GraduationOutcome {
   contracts: Contract[];
   firstRefusal: Record<string, { promotionId: string; untilWeek: number }>;
   events: WorldEvent[];
+  /** Rude noi: absolvenții care au un părinte sau frate în lume (relații Family). */
+  relationships: Relationship[];
 }
 
 /**
@@ -115,6 +117,7 @@ export function graduateYear(input: GraduationInput, rng: Rng = Math.random): Gr
   const added: Wrestler[] = [];
   const events: WorldEvent[] = [];
   const firstRefusal: GraduationOutcome['firstRefusal'] = {};
+  const relationships: Relationship[] = [];
   const ids = new Set(input.wrestlers.map((w) => w.id));
   const destination = (promotionId: string) => promotions.find((p) => p.parentId === promotionId)?.id ?? promotionId;
 
@@ -125,7 +128,12 @@ export function graduateYear(input: GraduationInput, rng: Rng = Math.random): Gr
       let id = `w-grad-${year}-${school.id.replace(/^sch-/, '')}-${i}`;
       while (ids.has(id)) id += 'x';
       ids.add(id);
-      const w = generateGraduate(school, id, week, rng);
+      const generated = generateGraduate(school, id, week, rng);
+      // Rude noi: uneori absolventul e ruda unui wrestler activ și îi poartă numele de familie.
+      const veterans = input.wrestlers.filter((x) => !x.retired && x.name.includes(' '));
+      const relative = veterans.length > 0 && rng() < RELATIONSHIPS.graduateFamilyChance ? veterans[Math.floor(rng() * veterans.length)] : undefined;
+      const w = relative ? { ...generated, name: `${generated.name.split(' ')[0]} ${relative.name.split(' ').slice(1).join(' ')}` } : generated;
+      if (relative) relationships.push({ aId: relative.id, bId: w.id, type: 'Family' });
       added.push(w);
       const playerHas = school.ownerId === playerPromotionId || (school.affiliateIds ?? []).includes(playerPromotionId);
       const aiOwner = school.ownerId !== undefined && school.ownerId !== playerPromotionId ? school.ownerId : undefined;
@@ -146,7 +154,7 @@ export function graduateYear(input: GraduationInput, rng: Rng = Math.random): Gr
     }
     return { ...school, lastGraduationYear: year };
   });
-  return { schools, wrestlers: [...input.wrestlers, ...added], contracts, firstRefusal, events };
+  return { schools, wrestlers: [...input.wrestlers, ...added], contracts, firstRefusal, events, relationships };
 }
 
 /** Absolvenții rezervați jucătorului în săptămâna dată (dreptul de prim refuz încă valabil). */

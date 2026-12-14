@@ -1,3 +1,4 @@
+import { tradeValue } from '@/engine/companyEngine';
 import { canMentor, otherOf, relationsOf, relationshipLabel, relationValue } from '@/engine/relationshipEngine';
 import { ArrowLeft, Flame, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -235,6 +236,7 @@ export function WrestlerProfilePage() {
           </CardContent>
         </Card>
         <RelationshipsCard wrestler={wrestler} ours={ours} />
+        {contract && !ours && contract.type === 'Exclusive' && <TradeCard wrestler={wrestler} />}
         <Card className="md:col-span-2 lg:col-span-3">
           <CardHeader>
             <CardTitle>Chemistry</CardTitle>
@@ -385,6 +387,54 @@ function RelationshipsCard({ wrestler, ours }: { wrestler: Wrestler; ours: boole
         <p className="text-xs text-muted-foreground">
           Friends and family in the same company lift morale and work well as partners; enemies do the opposite. A mentor teaches a young wrestler every week.
         </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Schimb: propune unul dintre wrestlerii tăi exclusivi pentru acest wrestler al altei companii. */
+function TradeCard({ wrestler }: { wrestler: Wrestler }) {
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const contracts = useGameStore((s) => s.contracts);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const trade = useGameStore((s) => s.tradeWrestlers);
+  const [pick, setPick] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const mine = useMemo(
+    () =>
+      wrestlers
+        .filter((w) => contracts.some((c) => c.wrestlerId === w.id && c.promotionId === playerPromotionId && c.type === 'Exclusive'))
+        .toSorted((a, b) => tradeValue(b) - tradeValue(a)),
+    [wrestlers, contracts, playerPromotionId],
+  );
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Trade</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        <p className="text-muted-foreground">
+          Trade value {Math.round(tradeValue(wrestler))}. They take a wrestler worth as much (a little less if they like you).
+        </p>
+        <select aria-label="Offer in trade" value={pick} onChange={(e) => setPick(e.target.value)} className="h-8 w-full rounded-lg border bg-background px-2 text-sm">
+          <option value="">Offer one of yours…</option>
+          {mine.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.name} (value {Math.round(tradeValue(w))})
+            </option>
+          ))}
+        </select>
+        <Button
+          size="sm"
+          disabled={!pick}
+          onClick={() => {
+            if (!window.confirm('Propose this trade? If they accept, it happens right away.')) return;
+            setMessage(trade(pick, wrestler.id) ?? `${wrestler.name} is now yours.`);
+          }}
+        >
+          Propose trade
+        </Button>
+        {message && <p className="text-xs text-muted-foreground">{message}</p>}
       </CardContent>
     </Card>
   );

@@ -279,10 +279,12 @@ function NegotiationPanel({
   const [creativeControl, setCreativeControl] = useState(current?.clauses?.creativeControl ?? false);
   const [ironClad, setIronClad] = useState(current?.clauses?.ironClad ?? false);
   const [bonus, setBonus] = useState(0);
+  const [winBonus, setWinBonus] = useState(current?.clauses?.winBonus ?? 0);
   const clauses: ContractClauses = {
     ...(creativeControl ? { creativeControl: true } : {}),
     ...(ironClad ? { ironClad: true } : {}),
     ...(Number.isFinite(bonus) && bonus > 0 ? { signingBonus: Math.round(bonus) } : {}),
+    ...(Number.isFinite(winBonus) && winBonus > 0 ? { winBonus: Math.round(winBonus) } : {}),
   };
 
   if (!promotion) return null;
@@ -384,6 +386,19 @@ function NegotiationPanel({
                   onChange={(e) => setBonus(e.target.valueAsNumber)}
                   className="w-32"
                   aria-label="Signing bonus"
+                />
+              </label>
+              <label className="space-y-1.5">
+                <div className="text-sm font-medium">Win bonus ($)</div>
+                <Input
+                  type="number"
+                  min={0}
+                  step={100}
+                  value={Number.isFinite(winBonus) ? winBonus : ''}
+                  onChange={(e) => setWinBonus(e.target.valueAsNumber)}
+                  className="w-28"
+                  aria-label="Win bonus"
+                  title="Paid at the end of the week for every match won"
                 />
               </label>
               <div className="space-y-1.5 text-sm">

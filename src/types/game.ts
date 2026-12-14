@@ -271,6 +271,7 @@ export interface ContractClauses {
   creativeControl?: boolean; // Refuză să piardă în fața celor mai puțin populari: altfel -5 moral
   ironClad?: boolean;        // Concedierea costă tot salariul rămas
   signingBonus?: number;     // Plătită o dată, la semnare
+  winBonus?: number;         // Plătit la final de săptămână pentru fiecare victorie în show-urile promoției
 }
 
 export interface Chemistry {

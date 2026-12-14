@@ -511,6 +511,12 @@ export const SKILLS = {
 } as const;
 /** Personalul (după TEW IX). */
 export const STAFF = {
+  /** Anul nou: personalul îmbătrânește; până la 35 de ani skill +0..2, de la 55 -0..2; de la 62 de ani se retrage cu șansa `(vârsta - 60) × 10%`, la 75 sigur. */
+  growUntil: 35,
+  declineFrom: 55,
+  retireFrom: 62,
+  retirePerYear: 0.1,
+  retireAt: 75,
   /** Arbitrul: `(skill - 50) / 25` la fiecare meci (±2); fără arbitru `-5`. Sub 30 apare o notă. */
   refereeDivisor: 25,
   noReferee: -5,
@@ -608,6 +614,13 @@ export const RELATIONSHIPS = {
   driftChance: 0.03,
   goodMorale: 60,
   badMorale: 35,
+  /** Cupluri noi: o prietenie de nivel 2+ între doi colegi de 20-45 de ani, fără alt cuplu, are 1% șansă pe săptămână să devină cuplu. */
+  romanceChance: 0.01,
+  romanceMinLevel: 2,
+  romanceMinAge: 20,
+  romanceMaxAge: 45,
+  /** Rude noi: un absolvent are 10% șansă să fie ruda unui wrestler activ (îi ia numele de familie). */
+  graduateFamilyChance: 0.1,
 } as const;
 /** Clauze de contract (după TEW IX). */
 export const CLAUSES = {
@@ -620,6 +633,11 @@ export const CLAUSES = {
   signingBonusPremium: 1.1,
   /** AI: iron clad pentru wrestlerii cu popularitate de cel puțin 70; creative control pentru un Major Star. */
   aiIronCladPopularity: 70,
+  /** AI: prima de semnare = 2 salarii lunare pentru wrestlerii cu popularitate de cel puțin 60 (salariul lunar scade cu cât valorează). */
+  aiBonusPopularity: 60,
+  aiBonusMonths: 2,
+  /** Bonus pe victorii: în negociere, fiecare dolar pe victorie valorează 1.5 dolari pe lună (cam 1.5 victorii pe lună). */
+  winBonusWinsPerMonth: 1.5,
 } as const;
 /**
  * Merchandising pe niveluri (după TEW IX). Fiecare nivel înmulțește vânzările de la show-uri, are un cost săptămânal,
@@ -639,6 +657,9 @@ export const MERCH = {
   setupWeeks: 2,
   /** AI-ul urcă doar dacă are de 3 ori costul de pornire. */
   aiMoneyCover: 3,
+  /** Gimmick-ul contează la vânzări:  .8 + rating / 250 (rating 0 → ×0.8, 50 → ×1, 100 → ×1.2). */
+  gimmickBase: 0.8,
+  gimmickDivisor: 250,
 } as const;
 /** Relațiile dintre companii (după TEW IX). Nivel -100..100. */
 export const COMPANIES = {
@@ -675,4 +696,9 @@ export const COMPANIES = {
   aiDiplomacyChance: 0.1,
   warLevel: -70,
   allianceLevel: 70,
+  /** AI: o relație între -45 și 0 are 5% șansă pe săptămână de un gest de bunăvoință (+10) din partea unei companii AI cu cel puțin ,000. */
+  aiGoodwillChance: 0.05,
+  aiGoodwillMinMoney: 100_000,
+  /** Schimburi: AI-ul acceptă dacă relația e peste Hostile și valoarea primită >= valoarea dată × (1 - relație / 400); după schimb, +5. */
+  tradeGain: 5,
 } as const;
