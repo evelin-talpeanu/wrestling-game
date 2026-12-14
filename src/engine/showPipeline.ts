@@ -1,3 +1,4 @@
+import type { Segment } from '@/types/game';
 import type { ShowPipelineInput, ShowPipelineOutcome } from '@/types/progression';
 import type { Rng } from '@/types/simulation';
 import { applyAngleOutcomes } from './angleEngine';
@@ -46,4 +47,66 @@ export function playShow(input: ShowPipelineInput, rng: Rng = Math.random): Show
     chemistry: evolveChemistry(hurt.show, chemistry),
     tagTeams: gainTeamExperience(hurt.show, tagTeams),
   };
+}
+
+/** Previziunea unui card (Faza 20): nota fiecărui segment valid și nota show-ului, fără hazard și fără efecte. */
+export interface CardPreview {
+  segments: Record<string, number>; // segmentId → nota estimată
+  overall?: number; // Doar dacă tot cardul e valid
+}
+
+/**
+ * Previziunea cardului din Booker: rulează `runShow` cu varianța la mijloc (`rng = 0.5`) pe segmentele valide,
+ * cu popularitatea din regiunea show-ului. Nu schimbă nimic (fără titluri, progresie sau bani).
+ */
+export function previewCard(
+  input: Omit<ShowPipelineInput, 'contracts'>,
+  validIds: ReadonlySet<string>,
+): CardPreview {
+  const region = input.draft.region ?? homeRegion(input.promotion);
+  const segments = input.draft.segments.filter((s) => validIds.has(s.id));
+  if (segments.length === 0) return { segments: {} };
+  const rated = runShow(
+    { ...input.draft, region, segments },
+    {
+      wrestlers: localize(input.wrestlers, region),
+      promotion: input.promotion,
+      chemistry: input.chemistry,
+      titles: input.titles,
+      feuds: input.feuds,
+      recentShows: input.recentShows,
+      tagTeams: input.tagTeams ?? [],
+      stables: input.stables ?? [],
+    },
+    () => 0.5,
+  );
+  const all = segments.length === input.draft.segments.length;
+  return {
+    segments: Object.fromEntries(rated.segments.map((s) => [s.id, s.rating ?? 0])),
+    ...(all && rated.overallRating !== undefined ? { overall: rated.overallRating } : {}),
+  };
+}
+
+/**
+ * Copierea unui card (Faza 20): segmentele unui show vechi, cu id-uri noi și fără rezultate (notă, note, heat).
+ * Segmentele cu cineva care nu mai e disponibil (`available` = id-urile care pot fi programate) se omit, la fel
+ * titlurile care nu mai există și run-in-urile indisponibile.
+ */
+export function copyCard(
+  segments: readonly Segment[],
+  available: ReadonlySet<string>,
+  titleIds: ReadonlySet<string>,
+  newId: () => string,
+): Segment[] {
+  return segments
+    .filter((s) => s.participantIds.every((id) => available.has(id)))
+    .map((s) => {
+      const { rating: _r, notes: _n, crowdHeat: _h, titleId, runInId, ...rest } = s;
+      return {
+        ...rest,
+        id: newId(),
+        ...(titleId !== undefined && titleIds.has(titleId) ? { titleId } : {}),
+        ...(runInId !== undefined && available.has(runInId) ? { runInId } : {}),
+      };
+    });
 }

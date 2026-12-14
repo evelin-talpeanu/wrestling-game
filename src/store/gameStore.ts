@@ -35,7 +35,7 @@ import {
 import { injuryNews, returnNews } from '@/engine/injuryEngine';
 import { advanceDay as advanceDayEngine, appearedIds, calculateWeeklyPayroll } from '@/engine/progressionEngine';
 import { randomSeed, seededRng } from '@/engine/rng';
-import { playShow } from '@/engine/showPipeline';
+import { copyCard, playShow } from '@/engine/showPipeline';
 import { homeRegion, seedRegions } from '@/engine/regionEngine';
 import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
 import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from '@/engine/broadcastEngine';
@@ -92,6 +92,8 @@ interface GameActions {
   removeSegment: (id: string) => void;
   moveSegment: (id: string, direction: -1 | 1) => void;
   clearCard: () => void;
+  /** Faza 20: copiază cardul ultimului show al jucătorului; returnează câte segmente au intrat. */
+  copyLastCard: () => number;
   /** Simulează cardul, aplică progresia și venitul. Returnează show-ul sau null dacă nu se poate rula. */
   runShow: () => Show | null;
   /**
@@ -825,6 +827,18 @@ export const useGameStore = create<GameState>()(
                 : (s.ledger ?? []),
           });
           return out.severance;
+        },
+
+        copyLastCard: () => {
+          const s = get();
+          const last = s.showHistory.findLast((x) => x.promotionId === s.playerPromotionId && x.type !== 'House');
+          if (!last) return 0;
+          const signed = signedIds(s.contracts, s.playerPromotionId);
+          const available = new Set(s.wrestlers.filter((w) => signed.has(w.id) && !w.injury).map((w) => w.id));
+          const titleIds = new Set(playerTitlesOf(s).map((t) => t.id));
+          const segments = copyCard(last.segments, available, titleIds, () => crypto.randomUUID());
+          set({ booking: { ...s.booking, segments } });
+          return segments.length;
         },
 
         startFeud: (wrestlerIds) => {

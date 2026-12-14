@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Chemistry, Wrestler } from '@/types/game';
-import { chemistryFor, DEFAULT_FILTER, filterAndSortRoster, primaryStyle } from '../roster';
+import { chemistryFor, DEFAULT_FILTER, filterAndSortRoster, isFiltered, matchesFilter, primaryStyle } from '../roster';
 
 function makeWrestler(over: Partial<Wrestler> & Pick<Wrestler, 'id' | 'name'>): Wrestler {
   return {
@@ -67,5 +67,32 @@ describe('chemistryFor', () => {
       { partnerId: 'b', type: 'Opponent', modifier: 5 },
       { partnerId: 'c', type: 'TagTeam', modifier: -4 },
     ]);
+  });
+});
+
+describe('advanced filters (Faza 20)', () => {
+  const young = makeWrestler({ id: 'y', name: 'Young', age: 22, popularity: 40, regionalPopularity: { Europe: 80 } });
+  const old = makeWrestler({ id: 'o', name: 'Old', age: 41, popularity: 70, injury: { weeksLeft: 2, weeks: 3, sinceWeek: 1 } });
+  const statusOf = (id: string) => (id === 'y' ? ('Free' as const) : ('Mine' as const));
+
+  it('filters by age range, popularity (global or regional), contract and injury', () => {
+    expect(matchesFilter(young, { ...DEFAULT_FILTER, ageMax: 25 })).toBe(true);
+    expect(matchesFilter(old, { ...DEFAULT_FILTER, ageMax: 25 })).toBe(false);
+    expect(matchesFilter(young, { ...DEFAULT_FILTER, ageMin: 30 })).toBe(false);
+    expect(matchesFilter(young, { ...DEFAULT_FILTER, popMin: 60 })).toBe(false);
+    expect(matchesFilter(young, { ...DEFAULT_FILTER, popMin: 60, region: 'Europe' })).toBe(true);
+    expect(matchesFilter(young, { ...DEFAULT_FILTER, contract: 'Free' }, { statusOf })).toBe(true);
+    expect(matchesFilter(old, { ...DEFAULT_FILTER, contract: 'Free' }, { statusOf })).toBe(false);
+    expect(matchesFilter(old, { ...DEFAULT_FILTER, injury: 'Injured' })).toBe(true);
+    expect(matchesFilter(old, { ...DEFAULT_FILTER, injury: 'Healthy' })).toBe(false);
+    expect(isFiltered(DEFAULT_FILTER)).toBe(false);
+    expect(isFiltered({ ...DEFAULT_FILTER, injury: 'Healthy' })).toBe(true);
+  });
+
+  it('sorts by regional popularity and by weeks left on the contract', () => {
+    const byRegion = filterAndSortRoster([old, young], { ...DEFAULT_FILTER, region: 'Europe' }, 'regionPop', 'desc');
+    expect(byRegion.map((w) => w.id)).toEqual(['y', 'o']);
+    const weeks = { weeksLeftOf: (id: string) => (id === 'o' ? 3 : undefined) };
+    expect(filterAndSortRoster([young, old], DEFAULT_FILTER, 'contract', 'asc', weeks).map((w) => w.id)).toEqual(['o', 'y']);
   });
 });

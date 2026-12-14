@@ -1,5 +1,7 @@
-import { Megaphone, Play, Plus, Swords } from 'lucide-react';
-import { regionName } from '@/engine/regionEngine';
+import { Copy, Megaphone, Play, Plus, Swords } from 'lucide-react';
+import { RatingBadge } from '@/components/RatingBadge';
+import { homeRegion, regionName } from '@/engine/regionEngine';
+import { previewCard } from '@/engine/showPipeline';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { SegmentEditor } from '@/components/SegmentEditor';
@@ -10,7 +12,7 @@ import { signedIds } from '@/engine/contractEngine';
 import { formatDate, nextShow } from '@/engine/calendar';
 import { ScheduleCard } from '@/components/ScheduleCard';
 import { VenueCard } from '@/components/VenueCard';
-import { playerTitlesOf, selectSchedule, selectTodayShow, useGameStore } from '@/store/gameStore';
+import { playerTitlesOf, selectPlayerPromotion, selectSchedule, selectTodayShow, useGameStore } from '@/store/gameStore';
 
 export function BookerPage() {
   const navigate = useNavigate();
@@ -24,7 +26,14 @@ export function BookerPage() {
   const addSegment = useGameStore((s) => s.addSegment);
   const clearCard = useGameStore((s) => s.clearCard);
   const runShow = useGameStore((s) => s.runShow);
-
+  const copyLastCard = useGameStore((s) => s.copyLastCard);
+  const hasLastShow = useGameStore((s) => s.showHistory.some((x) => x.promotionId === s.playerPromotionId && x.type !== 'House'));
+  const promotion = useGameStore(selectPlayerPromotion);
+  const chemistry = useGameStore((s) => s.chemistry);
+  const feuds = useGameStore((s) => s.feuds);
+  const showHistory = useGameStore((s) => s.showHistory);
+  const tagTeams = useGameStore((s) => s.tagTeams);
+  const stables = useGameStore((s) => s.stables);
   const { segments } = booking;
   const allTitles = useGameStore((s) => s.titles);
   const contracts = useGameStore((s) => s.contracts);
@@ -38,6 +47,33 @@ export function BookerPage() {
   const invalidCount = Object.keys(segmentErrors).length;
   const cardValid = cardErrors.length === 0 && invalidCount === 0;
   const showToday = next?.daysLeft === 0;
+  // Faza 20: previziunea notelor (varianța la mijloc), pentru show-ul următor din program.
+  const preview = useMemo(() => {
+    if (!promotion || segments.length === 0) return undefined;
+    const valid = new Set(segments.filter((s) => !segmentErrors[s.id]).map((s) => s.id));
+    return previewCard(
+      {
+        draft: {
+          id: 'preview',
+          name: booking.showName,
+          week: 0,
+          promotionId: promotion.id,
+          segments,
+          type: next?.type ?? 'TV',
+          region: next?.ppv?.region ?? homeRegion(promotion),
+        },
+        wrestlers,
+        promotion,
+        chemistry,
+        titles: allTitles,
+        feuds,
+        recentShows: showHistory,
+        tagTeams,
+        stables,
+      },
+      valid,
+    );
+  }, [promotion, segments, segmentErrors, booking.showName, next, wrestlers, chemistry, allTitles, feuds, showHistory, tagTeams, stables]);
   const nextIsPpv = next?.type === 'PPV';
   const canRun = cardValid && showToday;
 
@@ -90,6 +126,17 @@ export function BookerPage() {
                 : 'No show on the schedule'}
             </span>
           )}
+          {hasLastShow && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (segments.length > 0 && !window.confirm('Replace the current card with the last show\'s card?')) return;
+                copyLastCard();
+              }}
+            >
+              <Copy /> Copy last card
+            </Button>
+          )}
           {segments.length > 0 && (
             <Button variant="ghost" onClick={clearCard}>
               Clear card
@@ -118,7 +165,24 @@ export function BookerPage() {
       </label>
 
       <div className="space-y-3">
+        {preview && Object.keys(preview.segments).length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            Estimated ratings (no luck either way)
+            {preview.overall !== undefined && (
+              <>
+                {' '}
+                · show <RatingBadge rating={preview.overall} />
+              </>
+            )}
+          </p>
+        )}
         {segments.map((seg, i) => (
+          <div key={seg.id} className="space-y-1">
+          {preview?.segments[seg.id] !== undefined && (
+            <div className="text-xs text-muted-foreground">
+              Estimate: <RatingBadge rating={preview.segments[seg.id] ?? 0} />
+            </div>
+          )}
           <SegmentEditor
             key={seg.id}
             segment={seg}
@@ -127,6 +191,7 @@ export function BookerPage() {
             errors={segmentErrors[seg.id] ?? []}
             bookedElsewhere={bookedElsewhere.get(seg.id) ?? new Set()}
           />
+          </div>
         ))}
 
         {segments.length === 0 && (
