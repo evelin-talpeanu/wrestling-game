@@ -1,3 +1,4 @@
+import { assistantBook as assistantBookEngine, type AssistantMode } from '@/engine/assistantEngine';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
 import {
@@ -13,7 +14,9 @@ import {
   seedTitles,
   seedWrestlers,
 } from '@/data';
-import { aiDepartures, playHouseShow, runAiSigning, runAiWeek } from '@/engine/aiEngine';
+import { aiDepartures, playHouseShow, runAiSigning, runAiWeek, tagTitleOf, titlesOfPromotion } from '@/engine/aiEngine';
+import { isActive } from '@/engine/feudEngine';
+import { activeTagTeams } from '@/engine/tagTeamEngine';
 import { angleHasWinner } from '@/engine/angleEngine';
 import { applyWeeklyMorale } from '@/engine/backstageEngine';
 import { newGimmick, validateNewStable } from '@/engine/storylineEngine';
@@ -55,9 +58,9 @@ const relationKeyOf = (a: string, b: string, promotions: readonly { id: string; 
 import { aiMerchMoves, changeMerchLevel, merchInfo, weeklyMerch } from '@/engine/merchEngine';
 import { canMentor, cleanRelationships, evolveRelationships, mentorTraining, setMentor } from '@/engine/relationshipEngine';
 import { cleanSchools, graduateYear, newDojo, paySchools, pruneFirstRefusal, reservedFor, setAffiliation } from '@/engine/schoolEngine';
-import { ageStaff, aiHireStaff, crewOf, fireStaff, freeOrphans, hireStaff, payStaff } from '@/engine/staffEngine';
+import { ageStaff, aiHireStaff, bestIn, crewOf, fireStaff, freeOrphans, hireStaff, payStaff } from '@/engine/staffEngine';
 import { aiDevelopmentMoves, developmentTraining, familyContract, moveContract, settleChildFinances } from '@/engine/developmentEngine';
-import { plannedAiShows, rivalShow, rumourNews, showNews } from '@/engine/worldEngine';
+import { bookingStyleOf, plannedAiShows, rivalShow, rumourNews, showNews } from '@/engine/worldEngine';
 import {
   applyNewYear,
   availability,
@@ -73,7 +76,7 @@ import {
   vacateDeparted,
 } from '@/engine/careerEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
-import type { DealMonths, Feud, MediaPartnerId, RegionId, Segment, Show, ShowSchedule, SponsorId, Title, VenueId } from '@/types/game';
+import type { DealMonths, Feud, MediaPartnerId, RegionId, Segment, Show, ShowSchedule, ShowType, SponsorId, Title, VenueId } from '@/types/game';
 import type { DataPack } from '@/types/pack';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_STORAGE_KEY, SAVE_VERSION, serializeGame } from './saveGame';
@@ -113,6 +116,8 @@ interface GameActions {
   clearCard: () => void;
   /** Faza 20: copiază cardul ultimului show al jucătorului; returnează câte segmente au intrat. */
   copyLastCard: () => number;
+  /** Assistant bookerul face tot cardul, îl completează sau adaugă un meci / un angle (eroare sau null). */
+  assistantBook: (mode: AssistantMode, type: ShowType) => string | null;
   /** Simulează cardul, aplică progresia și venitul. Returnează show-ul sau null dacă nu se poate rula. */
   runShow: () => Show | null;
   /**
@@ -1318,6 +1323,31 @@ export const useGameStore = create<GameState>()(
           const segments = copyCard(last.segments, available, titleIds, () => crypto.randomUUID());
           set({ booking: { ...s.booking, segments } });
           return segments.length;
+        },
+
+        assistantBook: (mode, type) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          if (!promotion) return 'No promotion.';
+          const bookable = signedIdsOf(s);
+          const booker = bestIn(s.staff ?? [], promotion.id, 'Booker');
+          const titles = [...titlesOfPromotion(s.titles, promotion.id), ...(tagTitleOf(s.titles, promotion.id) ? [tagTitleOf(s.titles, promotion.id) as Title] : [])];
+          const feud = s.feuds.find((f) => f.promotionId === promotion.id && isActive(f));
+          const out = assistantBookEngine({
+            mode,
+            booker,
+            roster: s.wrestlers.filter((w) => bookable.has(w.id) && !w.injury),
+            existing: s.booking.segments,
+            titles,
+            ...(feud ? { feud } : {}),
+            tagTeams: activeTagTeams(s.tagTeams, s.contracts, promotion.id),
+            style: bookingStyleOf(promotion),
+            type,
+            idPrefix: `asst-${crypto.randomUUID()}`,
+          });
+          if (!out.ok) return out.error;
+          set({ booking: { ...s.booking, segments: out.segments } });
+          return null;
         },
 
         startFeud: (wrestlerIds) => {

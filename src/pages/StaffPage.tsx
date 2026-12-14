@@ -15,6 +15,7 @@ const ROLE_EFFECT: Record<StaffRole, string> = {
   RoadAgent: `±${50 / STAFF.agentDivisor} on every segment; respect counts`,
   PlayByPlay: `with colour: ±${50 / STAFF.commentaryDivisor} on TV and PPV ratings; nobody: −20%`,
   Colour: 'averaged with play-by-play',
+  Booker: 'books cards in the Booker; skill decides how much he uses storylines and style',
 };
 
 /** Personalul (după TEW IX): arbitri, comentatori și road agents. */

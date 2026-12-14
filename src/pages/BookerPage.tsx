@@ -1,9 +1,12 @@
+import { assistantReach } from '@/engine/assistantEngine';
+import { bestIn } from '@/engine/staffEngine';
 import { crewOf } from '@/engine/staffEngine';
-import { Copy, Megaphone, Play, Plus, Swords } from 'lucide-react';
+import { Copy, Megaphone, Play, Plus, Sparkles, Swords } from 'lucide-react';
 import { RatingBadge } from '@/components/RatingBadge';
 import { homeRegion, regionName } from '@/engine/regionEngine';
 import { previewCard } from '@/engine/showPipeline';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router';
 import { SegmentEditor } from '@/components/SegmentEditor';
 import { Button } from '@/components/ui/button';
@@ -28,6 +31,9 @@ export function BookerPage() {
   const clearCard = useGameStore((s) => s.clearCard);
   const runShow = useGameStore((s) => s.runShow);
   const copyLastCard = useGameStore((s) => s.copyLastCard);
+  const assistantBook = useGameStore((s) => s.assistantBook);
+  const booker = useGameStore((s) => bestIn(s.staff ?? [], s.playerPromotionId, 'Booker'));
+  const [assistantMessage, setAssistantMessage] = useState<string | null>(null);
   const hasLastShow = useGameStore((s) => s.showHistory.some((x) => x.promotionId === s.playerPromotionId && x.type !== 'House'));
   const promotion = useGameStore(selectPlayerPromotion);
   const chemistry = useGameStore((s) => s.chemistry);
@@ -154,6 +160,47 @@ export function BookerPage() {
           </Button>
         </div>
       </div>
+
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-2 text-sm">
+          <Sparkles className="size-4 text-muted-foreground" />
+          {booker ? (
+            <span>
+              Assistant booker <span className="font-medium">{booker.name}</span>{' '}
+              <span className="text-muted-foreground">
+                (skill {booker.skill}
+                {assistantReach(booker.skill).style ? ': storylines and house style' : assistantReach(booker.skill).storylines ? ': uses storylines' : ': only the top title'})
+              </span>
+            </span>
+          ) : (
+            <span className="text-muted-foreground">No assistant booker: hire one on the Staff page.</span>
+          )}
+          <div className="ml-auto flex flex-wrap gap-1">
+            {(
+              [
+                ['card', 'Book whole card'],
+                ['fill', 'Fill the card'],
+                ['match', 'Add a match'],
+                ['angle', 'Add an angle'],
+              ] as const
+            ).map(([mode, label]) => (
+              <Button
+                key={mode}
+                size="sm"
+                variant="outline"
+                disabled={!booker}
+                onClick={() => {
+                  if (mode === 'card' && segments.length > 0 && !window.confirm('Replace the current card with the assistant\'s card?')) return;
+                  setAssistantMessage(assistantBook(mode, nextIsPpv ? 'PPV' : 'TV'));
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          {assistantMessage && <p className="w-full text-xs text-red-400">{assistantMessage}</p>}
+        </CardContent>
+      </Card>
 
       {nextIsPpv && (
         <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">

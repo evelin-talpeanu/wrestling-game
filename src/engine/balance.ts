@@ -712,3 +712,9 @@ export const COMPANIES = {
   aiTradeChance: 0.03,
   aiTradeMaxGap: 10,
 } as const;
+
+/** Assistant booker (după TEW IX): de la ce skill folosește storyline-urile (feud, titluri secundare, tag) și stilul promoției. */
+export const ASSISTANT = {
+  storylineSkill: 40,
+  styleSkill: 70,
+} as const;

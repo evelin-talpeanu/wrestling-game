@@ -10,10 +10,11 @@ export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   PlayByPlay: 'Play-by-play',
   Colour: 'Colour commentator',
   RoadAgent: 'Road agent',
+  Booker: 'Assistant booker',
 };
 
 /** Cel mai bun membru al personalului unei promoții într-un rol (după scorul rolului). */
-function bestIn(staff: readonly StaffMember[], promotionId: string, role: StaffRole): StaffMember | undefined {
+export function bestIn(staff: readonly StaffMember[], promotionId: string, role: StaffRole): StaffMember | undefined {
   return staff
     .filter((s) => s.promotionId === promotionId && s.role === role)
     .toSorted((a, b) => roleScore(b) - roleScore(a) || a.id.localeCompare(b.id))[0];

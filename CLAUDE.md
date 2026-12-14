@@ -442,6 +442,14 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Pagina Staff:** personalul jucătorului și al filialelor lui (cine lucrează show-urile, rolurile lipsă, salariul săptămânal, concediere) și cei liberi (angajare pentru promoția aleasă).
 - **Salvare și pachete:** o salvare sau un pachet fără personal primește personalul din seed; membrii unei promoții care lipsește devin liberi (`freeOrphans`). Pachetele îl păstrează și îl validează (id-uri unice, promoții existente). Editorul are tab-ul Staff (nume, rol, vârstă, skill, respect, promoție).
 
+**Assistant booker (după TEW IX, `assistantEngine.ts`, `ASSISTANT` în `balance.ts`)**
+- **Rol de personal:** `StaffRole` `Booker` („Assistant booker”), angajat ca restul personalului (pagina Staff, salariu după skill). Seed: Lena Voss la CHW (58) și doi liberi (Marcus Hale 76, Toby Reyes 38). AI-ul nu angajează bookeri (își face singur cardurile).
+- **Ce face (`assistantBook`, butoanele din Booker):** folosește booking-ul AI (`bookAiCard`) pe rosterul jucătorului (cu contract sau împrumutați, neaccidentați):
+  - Book whole card: un card nou în locul celui în lucru (cu confirmare);
+  - Fill the card: cardul lui cu wrestlerii care nu sunt deja pe card, pus înaintea segmentelor jucătorului (care rămân Main Event);
+  - Add a match / Add an angle: cel mai important meci, respectiv angle-ul, din cardul lui, adăugat la începutul cardului.
+- **Skill:** sub 40 pune în joc doar titlul principal; de la 40 folosește și feud-ul activ, titlul secundar, titlul tag și echipele; de la 70 aplică și stilul promoției (`styleAiCard`: aims, durate, stipulația de la PPV). Titlurile deja puse în joc pe card și cele ai căror campioni nu sunt liberi nu se folosesc. Segmentele rămân editabile.
+- **Limite:** ca la AI, cel mult 6 wrestleri în meciuri pe card; nu creează storyline-uri, aliați, run-in-uri sau turn-uri.
 **Mărimea companiei și percepția (după TEW IX, `sizeEngine.ts`, `SIZE` în `balance.ts`)**
 - **Mărime (`companySize`, derivată din prestigiu, nu se salvează):** Insignificant (< 10), Tiny (10), Small (20), Medium (35), Big (50), Huge (65), Titanic (80). În TEW mărimea vine din popularitatea regională; aici prestigiul ține locul ei. Seed: CHW Medium, Apex Huge, Undertow Small, CHW Proving Ground Tiny, Apex Next Small.
 - **Producție:** costul de producție al fiecărui show se înmulțește cu mărimea (Insignificant 0.3, Tiny 0.5, Small 0.75, Medium 1, Big 1.5, Huge 2, Titanic 3), în `calculateShowFinance`.

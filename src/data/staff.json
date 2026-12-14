@@ -226,5 +226,31 @@
     "role": "RoadAgent",
     "skill": 68,
     "respect": 65
+  },
+  {
+    "id": "s-lena-voss",
+    "name": "Lena Voss",
+    "age": 44,
+    "role": "Booker",
+    "skill": 58,
+    "respect": 60,
+    "promotionId": "p-crimson-harbor",
+    "wagePerMonth": 2050
+  },
+  {
+    "id": "s-marcus-hale",
+    "name": "Marcus Hale",
+    "age": 52,
+    "role": "Booker",
+    "skill": 76,
+    "respect": 72
+  },
+  {
+    "id": "s-toby-reyes",
+    "name": "Toby Reyes",
+    "age": 31,
+    "role": "Booker",
+    "skill": 38,
+    "respect": 35
   }
 ]
