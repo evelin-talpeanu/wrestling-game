@@ -15,6 +15,7 @@ import { MIGRATIONS, parseSaveGame, SAVE_VERSION, serializeGame } from '../saveG
 function sampleData(): GameData {
   return {
     rngState: 2026,
+    startWeek: 6,
     staff: [],
     schools: [],
     relationships: [],

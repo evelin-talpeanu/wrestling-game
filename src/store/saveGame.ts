@@ -382,6 +382,12 @@ function validateGameData(d: RawData): GameData {
     data.companyRelations = { ...COMPANIES.seed };
   }
   if (d.history !== undefined) data.history = parseHistory(d.history);
+  // Săptămâna de start: din salvare sau, la una veche, cel mai vechi show cunoscut (altfel săptămâna curentă).
+  if (typeof d.startWeek === 'number' && Number.isFinite(d.startWeek)) data.startWeek = d.startWeek;
+  else {
+    const weeks = [...data.showHistory, ...data.worldShows].map((x) => x.week);
+    data.startWeek = weeks.length > 0 ? Math.min(...weeks) : weekOfDay(data.currentDay);
+  }
   if (d.loans !== undefined) {
     if (!Array.isArray(d.loans)) throw new Error('Invalid save: loans');
     data.loans = d.loans.map((l, i) => {

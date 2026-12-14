@@ -17,7 +17,7 @@ import { activeTagTeams } from '@/engine/tagTeamEngine';
 import { reignLength } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
+import { selectCurrentWeek, selectStartWeek, useGameStore } from '@/store/gameStore';
 import { bookingStyleOf, ratingsWar } from '@/engine/worldEngine';
 import type { BookingStyle, Promotion, Show } from '@/types/game';
 import type { WorldEvent } from '@/types/world';
@@ -304,6 +304,7 @@ const STYLE_LABEL: Record<BookingStyle, string> = {
 };
 
 function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }) {
+  const startWeek = useGameStore(selectStartWeek);
   const wrestlers = useGameStore((s) => s.wrestlers);
   const promotions = useGameStore((s) => s.promotions);
   const contracts = useGameStore((s) => s.contracts);
@@ -360,7 +361,7 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
                 <span className="font-medium">{title.name}</span>
                 <span className="text-amber-300/80">
                   {title.holderIds.length > 0
-                    ? `· ${title.holderIds.map(nameOf).join(' & ')}${reign ? `, ${reignLength(reign, currentWeek)} wk, ${reign.defenses} def.` : ''}`
+                    ? `· ${title.holderIds.map(nameOf).join(' & ')}${reign ? `, ${reignLength(reign, currentWeek, startWeek)} wk, ${reign.defenses} def.` : ''}`
                     : '· Vacant'}{' '}
                   · prestige {title.prestige}
                 </span>

@@ -160,8 +160,10 @@ export function titleInactivity(titles: readonly Title[], promotionsWithShow: Re
 }
 
 /** Durata unei domnii în săptămâni (până la `currentWeek` dacă e în curs). */
-export function reignLength(reign: TitleReign, currentWeek: number): number {
-  return Math.max(0, (reign.lostWeek ?? currentWeek) - reign.wonWeek);
+export function reignLength(reign: TitleReign, currentWeek: number, startWeek = 0): number {
+  // O domnie de dinainte de start (`wonWeek 0`) se numără de la săptămâna în care a început jocul.
+  const from = reign.wonWeek > 0 ? reign.wonWeek : startWeek;
+  return Math.max(0, (reign.lostWeek ?? currentWeek) - from);
 }
 
 /** Titlurile deținute de wrestlerii care au plecat devin vacante (domnia se încheie în `week`). */
@@ -189,9 +191,9 @@ export interface TitleStats {
 }
 
 /** Statisticile de campion ale unui wrestler, din toate titlurile date (domnii, săptămâni, apărări). */
-export function titleStats(wrestlerId: string, titles: readonly Title[], currentWeek: number): TitleStats {
+export function titleStats(wrestlerId: string, titles: readonly Title[], currentWeek: number, startWeek = 0): TitleStats {
   const reigns = titles.flatMap((t) => t.history.filter((r) => r.holderIds.includes(wrestlerId)));
-  const lengths = reigns.map((r) => reignLength(r, currentWeek));
+  const lengths = reigns.map((r) => reignLength(r, currentWeek, startWeek));
   return {
     reigns: reigns.length,
     weeks: lengths.reduce((a, b) => a + b, 0),

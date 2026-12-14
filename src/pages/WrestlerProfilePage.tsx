@@ -16,7 +16,7 @@ import { weeklyWage } from '@/engine/progressionEngine';
 import { titlesHeldBy, titleStats } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import { chemistryFor, primaryStyle } from '@/lib/roster';
-import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
+import { selectCurrentWeek, selectStartWeek, useGameStore } from '@/store/gameStore';
 import { Button } from '@/components/ui/button';
 import { GIMMICK } from '@/engine/storylineEngine';
 import { PERSONALITY_HINTS, PERSONALITY_LABELS, personalityOf } from '@/engine/backstageEngine';
@@ -34,6 +34,7 @@ export function WrestlerProfilePage() {
   const titles = useGameStore((s) => s.titles);
   const feuds = useGameStore((s) => s.feuds);
   const currentWeek = useGameStore(selectCurrentWeek);
+  const startWeek = useGameStore(selectStartWeek);
   const wrestler = wrestlers.find((w) => w.id === wrestlerId);
   const change = useGameStore((s) => (wrestlerId ? s.lastShowChanges[wrestlerId] : undefined));
   const contract = useGameStore((s) => s.contracts.find((c) => c.wrestlerId === wrestlerId));
@@ -65,7 +66,7 @@ export function WrestlerProfilePage() {
   const relations = chemistryFor(wrestler.id, chemistry);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
   const held = titlesHeldBy(wrestler.id, titles);
-  const stats = titleStats(wrestler.id, titles, currentWeek);
+  const stats = titleStats(wrestler.id, titles, currentWeek, startWeek);
   const feud = activeFeudOf(wrestler.id, feuds);
   const rivalId = feud?.wrestlerIds.find((id) => id !== wrestler.id);
 

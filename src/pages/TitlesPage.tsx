@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { formatCalendar } from '@/engine/calendar';
 import { byTier, isVacant, reignLength, TIER_LABELS, TITLES_II, titleMatchModifier } from '@/engine/titleEngine';
 import { cn } from '@/lib/utils';
-import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
+import { selectCurrentWeek, selectStartWeek, useGameStore } from '@/store/gameStore';
 import type { Title, TitleReign } from '@/types/game';
 
 function weeks(n: number): string {
@@ -61,8 +61,8 @@ function Holders({ ids }: { ids: readonly string[] }) {
 }
 
 /** Cel mai lung domn și cel mai des campion din istoria unui titlu. */
-function lineageRecords(history: readonly TitleReign[], currentWeek: number) {
-  const longest = history.toSorted((a, b) => reignLength(b, currentWeek) - reignLength(a, currentWeek))[0];
+function lineageRecords(history: readonly TitleReign[], currentWeek: number, startWeek: number) {
+  const longest = history.toSorted((a, b) => reignLength(b, currentWeek, startWeek) - reignLength(a, currentWeek, startWeek))[0];
   const counts = new Map<string, number>();
   for (const r of history) counts.set(r.holderIds.join('|'), (counts.get(r.holderIds.join('|')) ?? 0) + 1);
   const [mostKey, mostCount] = [...counts.entries()].toSorted((a, b) => b[1] - a[1])[0] ?? [];
@@ -71,10 +71,11 @@ function lineageRecords(history: readonly TitleReign[], currentWeek: number) {
 
 function TitleCard({ title }: { title: Title }) {
   const currentWeek = useGameStore(selectCurrentWeek);
+  const startWeek = useGameStore(selectStartWeek);
   const current = isVacant(title) ? undefined : title.history.at(-1);
   const modifier = Math.round(titleMatchModifier(title));
   const lineage = title.history.toReversed();
-  const records = lineageRecords(title.history, currentWeek);
+  const records = lineageRecords(title.history, currentWeek, startWeek);
 
   return (
     <Card>
@@ -90,7 +91,7 @@ function TitleCard({ title }: { title: Title }) {
                 Champion{title.holderIds.length > 1 ? 's' : ''}: <Holders ids={title.holderIds} />
                 <span className="text-muted-foreground">
                   {' '}
-                  · {weeks(reignLength(current, currentWeek))} · {current.defenses} defense
+                  · {weeks(reignLength(current, currentWeek, startWeek))} · {current.defenses} defense
                   {current.defenses === 1 ? '' : 's'}
                 </span>
               </p>
@@ -100,7 +101,7 @@ function TitleCard({ title }: { title: Title }) {
             {title.history.length > 1 && records.longest && (
               <p className="text-xs text-muted-foreground">
                 {title.history.length} reigns · longest: <Holders ids={records.longest.holderIds} /> (
-                {weeks(reignLength(records.longest, currentWeek))})
+                {weeks(reignLength(records.longest, currentWeek, startWeek))})
                 {records.most && (
                   <>
                     {' '}
@@ -147,7 +148,7 @@ function TitleCard({ title }: { title: Title }) {
                         formatCalendar(reign.lostWeek)
                       )}
                     </td>
-                    <td className="py-1.5 pr-4 text-right tabular-nums">{weeks(reignLength(reign, currentWeek))}</td>
+                    <td className="py-1.5 pr-4 text-right tabular-nums">{weeks(reignLength(reign, currentWeek, startWeek))}</td>
                     <td className="py-1.5 text-right tabular-nums">{reign.defenses}</td>
                   </tr>
                 ))}

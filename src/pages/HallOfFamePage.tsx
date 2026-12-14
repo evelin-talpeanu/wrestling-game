@@ -8,7 +8,7 @@ import { emptyHistory, HISTORY, legendScore } from '@/engine/historyEngine';
 import { reignLength } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import type { TitleReign } from '@/types/game';
-import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
+import { selectCurrentWeek, selectStartWeek, useGameStore } from '@/store/gameStore';
 
 /** Faza W1: istoria fiecărei promoții (legende, campioni, storyline-uri, meciuri și show-uri record). */
 export function HallOfFamePage() {
@@ -19,6 +19,7 @@ export function HallOfFamePage() {
   const titles = useGameStore((s) => s.titles);
   const contracts = useGameStore((s) => s.contracts);
   const week = useGameStore(selectCurrentWeek);
+  const startWeek = useGameStore(selectStartWeek);
   const [promotionId, setPromotionId] = useState(playerPromotionId);
 
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
@@ -36,14 +37,14 @@ export function HallOfFamePage() {
       for (const r of t.history) {
         for (const id of r.holderIds) {
           const cur = totals.get(id) ?? { weeks: 0, reigns: 0 };
-          totals.set(id, { weeks: cur.weeks + savedWeeks(r, week), reigns: cur.reigns + 1 });
+          totals.set(id, { weeks: cur.weeks + savedWeeks(r, week, startWeek), reigns: cur.reigns + 1 });
         }
       }
     }
     return [...totals.entries()].toSorted((a, b) => b[1].weeks - a[1].weeks).slice(0, 8);
-  }, [titles, promotionId, week]);
+  }, [titles, promotionId, week, startWeek]);
   const longest = own
-    .flatMap((t) => t.history.map((r) => ({ title: t, reign: r, weeks: savedWeeks(r, week) })))
+    .flatMap((t) => t.history.map((r) => ({ title: t, reign: r, weeks: savedWeeks(r, week, startWeek) })))
     .toSorted((a, b) => b.weeks - a.weeks)
     .slice(0, 5);
 
@@ -195,8 +196,8 @@ export function HallOfFamePage() {
 }
 
 /** Săptămânile unei domnii în această salvare (domniile de dinainte de start nu au o lungime cunoscută). */
-function savedWeeks(r: TitleReign, week: number): number {
-  return r.wonWeek === 0 ? 0 : reignLength(r, week);
+function savedWeeks(r: TitleReign, week: number, startWeek: number): number {
+  return reignLength(r, week, startWeek);
 }
 
 function Section({ title, empty, children }: { title: string; empty: string; children: ReactNode }) {

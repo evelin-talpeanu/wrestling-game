@@ -167,6 +167,9 @@ describe('reignLength', () => {
     expect(reignLength({ holderIds: ['a'], wonWeek: 3, lostWeek: 10, defenses: 1 }, 20)).toBe(7);
     expect(reignLength({ holderIds: ['a'], wonWeek: 3, defenses: 1 }, 20)).toBe(17);
     expect(reignLength({ holderIds: ['a'], wonWeek: 5, defenses: 0 }, 5)).toBe(0);
+    // O domnie de dinainte de start se numără de la săptămâna de start a jocului.
+    expect(reignLength({ holderIds: ['a'], wonWeek: 0, defenses: 0 }, 1930, 1925)).toBe(5);
+    expect(reignLength({ holderIds: ['a'], wonWeek: 0, lostWeek: 1927, defenses: 0 }, 1930, 1925)).toBe(2);
   });
 });
 

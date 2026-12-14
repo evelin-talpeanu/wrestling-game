@@ -234,6 +234,7 @@ export function createInitialGameData(
   const startDay = dayOfDate(pack?.startDate ?? startDate);
   const shift = weekOfDay(startDay) - 1;
   return {
+    startWeek: weekOfDay(startDay),
     rngState: seed,
     currentDay: startDay,
     playerPromotionId: world.playerPromotionId,
@@ -290,6 +291,7 @@ export function pickGameData(s: GameData): GameData {
     ...(s.schools ? { schools: s.schools } : {}),
     ...(s.relationships ? { relationships: s.relationships } : {}),
     ...(s.history ? { history: s.history } : {}),
+    ...(s.startWeek !== undefined ? { startWeek: s.startWeek } : {}),
     ...(s.companyRelations ? { companyRelations: s.companyRelations } : {}),
     ...(s.loans ? { loans: s.loans } : {}),
     ...(s.firstRefusal ? { firstRefusal: s.firstRefusal } : {}),
@@ -346,6 +348,11 @@ export function selectBookableIds(s: GameData): string[] {
   if (loanCache && loanCache.loans === s.loans && loanCache.week === week) return loanCache.ids;
   loanCache = { loans: s.loans, week, ids: [...loanedIds(s.loans, week)] };
   return loanCache.ids;
+}
+
+/** Săptămâna de start a jocului (domniile de dinainte de start se numără de aici). */
+export function selectStartWeek(s: GameData): number {
+  return s.startWeek ?? 0;
 }
 
 /** Titlurile promoției jucătorului. Listă nouă la fiecare apel: în componente, folosește cu useMemo. */
