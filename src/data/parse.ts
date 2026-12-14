@@ -17,6 +17,9 @@ import {
   PERSONALITIES,
   STAFF_ROLES,
   type StaffMember,
+  RELATIONSHIP_TYPES,
+  type Relationship,
+  type RelationshipType,
   type TrainingSchool,
   type SchoolKind,
   type ShowCrew,
@@ -563,4 +566,21 @@ export function parseSchool(raw: unknown, path: string): TrainingSchool {
   }
   if (o.lastGraduationYear !== undefined) school.lastGraduationYear = num(o, 'lastGraduationYear', path, 1900, 3000);
   return school;
+}
+
+/** O relație între doi wrestleri. */
+export function parseRelationship(raw: unknown, path: string): Relationship {
+  const o = obj(raw, path);
+  const rel: Relationship = {
+    aId: str(o, 'aId', path),
+    bId: str(o, 'bId', path),
+    type: oneOf<RelationshipType>(o, 'type', RELATIONSHIP_TYPES, path),
+  };
+  if (rel.aId === rel.bId) fail(path, 'a relationship needs two different wrestlers');
+  if (rel.type === 'Personal') {
+    const level = num(o, 'level', path, -3, 3);
+    if (level === 0 || !Number.isInteger(level)) fail(`${path}.level`, 'must be -3..-1 or 1..3');
+    rel.level = level;
+  }
+  return rel;
 }

@@ -6,6 +6,7 @@ import {
   seedContracts,
   seedStaff,
   seedSchools,
+  seedRelationships,
   seedWorld,
   seedPromotions,
   seedTagTeams,
@@ -44,6 +45,7 @@ import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from
 import { titleInactivity } from '@/engine/titleEngine';
 import { applyRosterMinimum } from '@/engine/sizeEngine';
 import { SCHOOLS } from '@/engine/balance';
+import { canMentor, cleanRelationships, evolveRelationships, mentorTraining, setMentor } from '@/engine/relationshipEngine';
 import { cleanSchools, graduateYear, newDojo, paySchools, pruneFirstRefusal, reservedFor, setAffiliation } from '@/engine/schoolEngine';
 import { aiHireStaff, crewOf, fireStaff, freeOrphans, hireStaff, payStaff } from '@/engine/staffEngine';
 import { aiDevelopmentMoves, developmentTraining, familyContract, moveContract, settleChildFinances } from '@/engine/developmentEngine';
@@ -119,6 +121,8 @@ interface GameActions {
   hireStaffMember: (staffId: string, promotionId: string) => string | null;
   /** Școli: afiliere (25% din costuri, drept de prim refuz) sau încheierea ei. */
   setSchoolAffiliation: (schoolId: string, on: boolean) => string | null;
+  /** Relații: un mentor pentru un tânăr din roster (sau încheierea mentoratului). */
+  setMentorship: (mentorId: string, protegeId: string, on: boolean) => string | null;
   /** Școli: un dojo propriu (unul singur). */
   buildDojo: (region: RegionId, name: string) => string | null;
   upgradeDojo: (schoolId: string, what: 'facility' | 'training') => string | null;
@@ -228,6 +232,7 @@ export function createInitialGameData(
     staff: freeOrphans(structuredClone(pack?.staff ?? seedStaff), world.promotions),
     schools: cleanSchools(structuredClone(pack?.schools ?? seedSchools), world.promotions),
     firstRefusal: {},
+    relationships: cleanRelationships(structuredClone(pack?.relationships ?? seedRelationships), world.wrestlers),
   };
 }
 
@@ -254,6 +259,7 @@ export function pickGameData(s: GameData): GameData {
     ...(s.rivalOffers ? { rivalOffers: s.rivalOffers } : {}),
     ...(s.staff ? { staff: s.staff } : {}),
     ...(s.schools ? { schools: s.schools } : {}),
+    ...(s.relationships ? { relationships: s.relationships } : {}),
     ...(s.firstRefusal ? { firstRefusal: s.firstRefusal } : {}),
     rngState: s.rngState,
   };
@@ -576,6 +582,7 @@ export const useGameStore = create<GameState>()(
               tagTeams: s.tagTeams,
               stables: s.stables,
               crew: crewOf(s.staff ?? [], promotion.id),
+              relationships: s.relationships ?? [],
             },
             rng.next,
           );
@@ -634,6 +641,7 @@ export const useGameStore = create<GameState>()(
                     stables: s.stables,
                     recentShows: s.showHistory,
                     staff: s.staff ?? [],
+                    relationships: s.relationships ?? [],
                   },
                   rng.next,
                 )
@@ -659,6 +667,7 @@ export const useGameStore = create<GameState>()(
                   recentShows: s.worldShows,
                   otherShows: weekShowsOf(s),
                   staff: s.staff ?? [],
+                  relationships: s.relationships ?? [],
                 },
                 rng.next,
               )
@@ -673,6 +682,7 @@ export const useGameStore = create<GameState>()(
                   contracts: s.contracts,
                   promotions: ai.promotions,
                   shows: [...weekShows, ...(house ? [house.show] : []), ...ai.shows],
+                  relationships: s.relationships ?? [],
                 },
                 rng.next,
               )
@@ -723,7 +733,10 @@ export const useGameStore = create<GameState>()(
           const promotions = applyRosterMinimum(settled.promotions, rivals.contracts, outcome.wrestlers).promotions;
           const devIncome = settled.transfers[promotion.id] ?? 0;
           // Developmental: antrenamentul săptămânal al wrestlerilor de la filiale.
-          const trained = developmentTraining(outcome.wrestlers, rivals.contracts, promotions, rng.next).wrestlers;
+          const developed = developmentTraining(outcome.wrestlers, rivals.contracts, promotions, rng.next).wrestlers;
+          // Relațiile: mentorii își învață protejații, apoi relațiile dintre colegi evoluează.
+          const trained = mentorTraining(developed, rivals.contracts, s.relationships ?? [], rng.next).wrestlers;
+          const relationships = evolveRelationships(trained, rivals.contracts, s.relationships ?? [], rng.next).relationships;
           // Promoțiile AI reînnoiesc (și concediază când sunt pe minus) la începutul săptămânii noi, după expirări.
           const signing = runAiSigning({
             week: nextWeek,
@@ -812,6 +825,7 @@ export const useGameStore = create<GameState>()(
             rivalOffers: bidding.offers,
             staff,
             schools: graduation?.schools ?? s.schools ?? [],
+            relationships,
             firstRefusal,
             chemistry: ai?.chemistry ?? base.chemistry,
             tagTeams: ai?.tagTeams ?? base.tagTeams,
@@ -888,6 +902,21 @@ export const useGameStore = create<GameState>()(
             });
           }
           return outcome;
+        },
+
+        setMentorship: (mentorId, protegeId, on) => {
+          const s = get();
+          const mentor = s.wrestlers.find((w) => w.id === mentorId);
+          const protege = s.wrestlers.find((w) => w.id === protegeId);
+          if (!mentor || !protege) return 'Unknown wrestler.';
+          if (on) {
+            const mine = new Set(s.contracts.filter((c) => c.promotionId === s.playerPromotionId).map((c) => c.wrestlerId));
+            if (!mine.has(mentorId) || !mine.has(protegeId)) return 'Both need a contract with you.';
+            const why = canMentor(mentor, protege, s.relationships ?? []);
+            if (why) return why;
+          }
+          set({ relationships: setMentor(s.relationships ?? [], mentorId, protegeId, on) });
+          return null;
         },
 
         setSchoolAffiliation: (schoolId, on) => {

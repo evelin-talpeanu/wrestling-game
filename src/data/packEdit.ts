@@ -76,6 +76,7 @@ export function removeWrestler(pack: DataPack, wrestlerId: string): DataPack {
   const contracts = pack.contracts.filter((c) => c.wrestlerId !== wrestlerId);
   return {
     ...pack,
+    ...(pack.relationships ? { relationships: pack.relationships.filter((r) => r.aId !== wrestlerId && r.bId !== wrestlerId) } : {}),
     wrestlers: pack.wrestlers
       .filter((w) => w.id !== wrestlerId)
       .map((w) => {

@@ -1,0 +1,16 @@
+[
+  { "aId": "w-oren-pike", "bId": "w-jonah-pike", "type": "Family" },
+  { "aId": "w-oren-pike", "bId": "w-darius-pike", "type": "Family" },
+  { "aId": "w-jonah-pike", "bId": "w-darius-pike", "type": "Family" },
+  { "aId": "w-lily-crane", "bId": "w-tessa-crane", "type": "Family" },
+  { "aId": "w-dante-moreau", "bId": "w-silas-crowe", "type": "Personal", "level": -2 },
+  { "aId": "w-marisol-vega", "bId": "w-nova-sinclair", "type": "Personal", "level": 2 },
+  { "aId": "w-kenji-arakawa", "bId": "w-ren-takeda", "type": "Personal", "level": 3 },
+  { "aId": "w-titan-cross", "bId": "w-dex-monroe", "type": "Personal", "level": -1 },
+  { "aId": "w-ansel-krieger", "bId": "w-hollis-grey", "type": "Personal", "level": 1 },
+  { "aId": "w-mags-malloy", "bId": "w-brutus-okafor", "type": "Personal", "level": 1 },
+  { "aId": "w-lazlo-grimm", "bId": "w-wes-calloway", "type": "Personal", "level": -1 },
+  { "aId": "w-valentina-reyes", "bId": "w-kai-sterling", "type": "Romance" },
+  { "aId": "w-gideon-thorne", "bId": "w-tobias-wren", "type": "Mentor" },
+  { "aId": "w-hollis-grey", "bId": "w-colt-maddox", "type": "Mentor" }
+]

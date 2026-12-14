@@ -13,6 +13,7 @@ import type {
   Title,
   StaffMember,
   Wrestler,
+  Relationship,
 } from '@/types/game';
 import type { ShowPipelineOutcome } from '@/types/progression';
 import type { Rng } from '@/types/simulation';
@@ -329,6 +330,7 @@ export interface AiWeekInput {
   recentShows?: readonly Show[]; // Show-urile AI anterioare (burnout)
   otherShows?: readonly Show[]; // Faza 19: show-urile jucătorului din săptămână (concurență)
   staff?: readonly StaffMember[]; // Personalul fiecărei promoții (lipsă = fără efect)
+  relationships?: readonly Relationship[]; // Relațiile dintre wrestleri (lipsă = fără efect)
 }
 
 export interface AiWeekOutcome {
@@ -437,7 +439,7 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       };
       const titlesBefore = titles;
       const outcome = playShow(
-        { draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows: input.recentShows, tagTeams, stables: input.stables, ...(input.staff ? { crew: crewOf(input.staff, promotion.id) } : {}) },
+        { draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows: input.recentShows, tagTeams, stables: input.stables, ...(input.staff ? { crew: crewOf(input.staff, promotion.id) } : {}), ...(input.relationships ? { relationships: input.relationships } : {}) },
         rng,
       );
       chemistry = outcome.chemistry;
@@ -549,6 +551,7 @@ export interface HouseShowInput {
   stables?: readonly Stable[];
   recentShows?: readonly Show[];
   staff?: readonly StaffMember[]; // Personalul: arbitru și road agent (house shows fără comentariu)
+  relationships?: readonly Relationship[];
 }
 
 /**
@@ -575,7 +578,7 @@ export function playHouseShow(input: HouseShowInput, rng: Rng = Math.random): Sh
       recentShows: input.recentShows,
       tagTeams: input.tagTeams,
       stables: input.stables,
-      ...(input.staff ? { crew: crewOf(input.staff, promotion.id) } : {}),
+      ...(input.staff ? { crew: crewOf(input.staff, promotion.id) } : {}), ...(input.relationships ? { relationships: input.relationships } : {}),
     },
     rng,
   );

@@ -7,6 +7,7 @@ import wrestlersJson from './wrestlers.json';
 import worldJson from './world.json';
 import staffJson from './staff.json';
 import schoolsJson from './schools.json';
+import relationshipsJson from './relationships.json';
 import {
   parseChemistry,
   parseContract,
@@ -18,6 +19,7 @@ import {
   parseWorld,
   parseStaffMember,
   parseSchool,
+  parseRelationship,
 } from './parse';
 
 export const seedWrestlers = parseList(wrestlersJson, parseWrestler, 'wrestlers');
@@ -32,6 +34,8 @@ export const seedTagTeams = parseList(tagTeamsJson, parseTagTeam, 'tagTeams');
 export const seedStaff = parseList(staffJson, parseStaffMember, 'staff');
 /** Școlile de antrenament, ficționale. */
 export const seedSchools = parseList(schoolsJson, parseSchool, 'schools');
+/** Relațiile dintre wrestlerii din seed (ficționale). */
+export const seedRelationships = parseList(relationshipsJson, parseRelationship, 'relationships');
 
 /** Promoția controlată de jucător la începutul unui joc nou. */
 export const PLAYER_PROMOTION_ID = 'p-crimson-harbor';

@@ -40,6 +40,7 @@ export function BookerPage() {
   const contracts = useGameStore((s) => s.contracts);
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
   const staff = useGameStore((s) => s.staff);
+  const relationships = useGameStore((s) => s.relationships);
   const titles = useMemo(() => playerTitlesOf({ titles: allTitles, playerPromotionId }), [allTitles, playerPromotionId]);
   const signed = useMemo(() => signedIds(contracts, playerPromotionId), [contracts, playerPromotionId]);
   const { cardErrors, segmentErrors } = useMemo(
@@ -73,6 +74,7 @@ export function BookerPage() {
         tagTeams,
         stables,
         crew: crewOf(staff ?? [], promotion.id),
+        relationships: relationships ?? [],
       },
       valid,
     );

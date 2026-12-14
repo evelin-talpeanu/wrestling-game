@@ -1,3 +1,4 @@
+import { partnersModifier } from './relationshipEngine';
 import { mainEventPerceptionModifier } from './sizeEngine';
 import { applyCommentary, crewSegmentModifier } from './staffEngine';
 import type { Segment, Show } from '@/types/game';
@@ -105,6 +106,10 @@ export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: R
   const crew = crewSegmentModifier(segment, ctx.crew);
   rating += crew.modifier;
   notes.push(...crew.notes);
+  // Relațiile: partenerii care se plac (sau nu) pe aceeași latură.
+  const partners = partnersModifier(segment, ctx.relationships);
+  rating += partners.modifier;
+  notes.push(...partners.notes);
 
   return { rating: clampRating(rating), notes };
 }

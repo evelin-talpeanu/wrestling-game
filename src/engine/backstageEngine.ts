@@ -1,7 +1,8 @@
+import { relationshipMorale } from './relationshipEngine';
 import { perceptionOf } from './sizeEngine';
 import { homeRegion, popularityIn } from './regionEngine';
 import { SIZE } from './balance';
-import type { Contract, Personality, Promotion, Show, Wrestler } from '@/types/game';
+import type { Contract, Personality, Promotion, Show, Wrestler, Relationship } from '@/types/game';
 import { INCIDENT_TYPES, type WorldEvent } from '@/types/world';
 import { MORALE } from './balance';
 import { askingWage } from './contractEngine';
@@ -56,6 +57,7 @@ export interface WeeklyMoraleInput {
   contracts: readonly Contract[];
   promotions: readonly Promotion[];
   shows: readonly Show[]; // Show-urile săptămânii (jucător și AI)
+  relationships?: readonly Relationship[]; // Relațiile cu colegii din aceeași promoție
 }
 
 export interface WeeklyMoraleOutcome {
@@ -117,7 +119,11 @@ export function applyWeeklyMorale(input: WeeklyMoraleInput, rng: Rng = Math.rand
     const promotion = input.promotions.find((p) => p.id === contract?.promotionId);
     if (!contract || !promotion) return w;
     const show = input.shows.find((s) => s.promotionId === promotion.id);
-    let delta = moraleCauses(w, contract, promotion, show) + atmosphere(promotion.id, w.id);
+    const colleagues = new Set((byPromotion.get(promotion.id) ?? []).map((x) => x.id));
+    let delta =
+      moraleCauses(w, contract, promotion, show) +
+      atmosphere(promotion.id, w.id) +
+      (input.relationships ? relationshipMorale(w.id, colleagues, input.relationships) : 0);
     let momentum = w.momentum;
 
     const personality = personalityOf(w);

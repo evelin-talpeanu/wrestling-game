@@ -34,7 +34,7 @@ export function playShow(input: ShowPipelineInput, rng: Rng = Math.random): Show
   const tagTeams = input.tagTeams ?? [];
   const stables = input.stables ?? [];
   const crew = input.crew;
-  const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds, recentShows, tagTeams, stables, ...(crew ? { crew } : {}) }, rng);
+  const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds, recentShows, tagTeams, stables, ...(crew ? { crew } : {}), ...(input.relationships ? { relationships: input.relationships } : {}) }, rng);
   const withTitles = processTitleMatches(rated, titles, wrestlers);
   const withHeat = applyShowHeat(withTitles.show, feuds, wrestlers);
   const outcome = processShow({ show: withHeat.show, wrestlers, promotion, contracts });
@@ -81,6 +81,7 @@ export function previewCard(
       tagTeams: input.tagTeams ?? [],
       stables: input.stables ?? [],
       ...(input.crew ? { crew: input.crew } : {}),
+      ...(input.relationships ? { relationships: input.relationships } : {}),
     },
     () => 0.5,
   );

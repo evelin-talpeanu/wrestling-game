@@ -1,5 +1,5 @@
 import type { Crew } from './simulation';
-import type { Chemistry, Contract, Feud, Promotion, Show, Stable, TagTeam, Title, Wrestler } from './game';
+import type { Chemistry, Contract, Feud, Promotion, Show, Stable, TagTeam, Title, Wrestler, Relationship } from './game';
 
 /** Diferența aplicată atributelor unui wrestler (după clamp). */
 export interface StatChange {
@@ -66,6 +66,7 @@ export interface ShowPipelineInput {
   tagTeams?: readonly TagTeam[]; // Experiența echipelor (Faza 11)
   stables?: readonly Stable[];   // Bonusul facțiunilor (Faza 11)
   crew?: Crew;                   // Personalul show-ului (arbitru, road agent, comentatori); lipsă = fără efect
+  relationships?: readonly Relationship[]; // Relațiile dintre wrestleri; lipsă = fără efect
 }
 
 /** O accidentare nouă dintr-un show. */

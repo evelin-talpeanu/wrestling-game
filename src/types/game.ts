@@ -435,3 +435,19 @@ export interface TrainingSchool {
   /** Anul calendaristic al ultimei promoții de absolvenți. */
   lastGraduationYear?: number;
 }
+
+/**
+ * Relațiile dintre wrestleri (după TEW IX):
+ * - Family: rude (static);
+ * - Personal: nivel -3..3 (Hatred, Hostility, Strong Dislike / Friendship, Deep Friendship, Like Family), fără 0;
+ * - Romance: un cuplu;
+ * - Mentor: `aId` e mentorul, `bId` protejatul (un protejat are un singur mentor).
+ */
+export type RelationshipType = 'Family' | 'Personal' | 'Romance' | 'Mentor';
+export const RELATIONSHIP_TYPES: readonly RelationshipType[] = ['Family', 'Personal', 'Romance', 'Mentor'];
+export interface Relationship {
+  aId: string;
+  bId: string;
+  type: RelationshipType;
+  level?: number; // Doar la Personal: -3..3, fără 0
+}

@@ -1,3 +1,4 @@
+import { cleanRelationships } from '@/engine/relationshipEngine';
 import { isoOfDay, parseIsoDate, weekOfDay } from '@/engine/calendar';
 import type { Contract, Title } from '@/types/game';
 import { type DataPack, PACK_FORMAT, PACK_VERSION } from '@/types/pack';
@@ -7,6 +8,7 @@ import {
   seedChemistry,
   seedStaff,
   seedSchools,
+  seedRelationships,
   seedContracts,
   seedPromotions,
   seedTagTeams,
@@ -14,7 +16,7 @@ import {
   seedWorld,
   seedWrestlers,
 } from './index';
-import { parseChemistry, parseContract, parseList, parsePromotion, parseSchool, parseStaffMember, parseTagTeam, parseTitle, parseWrestler } from './parse';
+import { parseChemistry, parseContract, parseList, parsePromotion, parseRelationship, parseSchool, parseStaffMember, parseTagTeam, parseTitle, parseWrestler } from './parse';
 
 /** Id-ul pachetului implicit (datele din seed, ficționale). */
 export const DEFAULT_PACK_ID = 'default';
@@ -37,6 +39,7 @@ export function seedPack(): DataPack {
     chemistry: seedChemistry,
     staff: seedStaff,
     schools: seedSchools,
+    relationships: seedRelationships,
   });
 }
 
@@ -69,6 +72,7 @@ export function parsePack(raw: unknown): DataPack {
     chemistry: parseList(raw.chemistry ?? [], parseChemistry, 'chemistry'),
     ...(raw.staff !== undefined ? { staff: parseList(raw.staff, parseStaffMember, 'staff') } : {}),
     ...(raw.schools !== undefined ? { schools: parseList(raw.schools, parseSchool, 'schools') } : {}),
+    ...(raw.relationships !== undefined ? { relationships: parseList(raw.relationships, parseRelationship, 'relationships') } : {}),
   };
 }
 
@@ -155,6 +159,9 @@ export function packErrors(pack: DataPack): string[] {
       errors.push(`${s.name} works for a promotion that is not in the pack.`);
     }
   }
+  for (const r of pack.relationships ?? []) {
+    if (!wrestlerIds.has(r.aId) || !wrestlerIds.has(r.bId)) errors.push(`A relationship (${r.aId} – ${r.bId}) names a wrestler that is not in the pack.`);
+  }
   for (const s of pack.schools ?? []) {
     if (s.ownerId !== undefined && !promotionIds.has(s.ownerId)) errors.push(`${s.name} belongs to a promotion that is not in the pack.`);
     if ((s.affiliateIds ?? []).some((a) => !promotionIds.has(a))) errors.push(`${s.name} has an affiliate that is not in the pack.`);
@@ -201,5 +208,6 @@ export function packFromGame(data: GameData, id: string, name: string): DataPack
     chemistry: data.chemistry.filter((c) => kept.has(c.wrestlerAId) && kept.has(c.wrestlerBId)),
     ...(data.staff ? { staff: structuredClone(data.staff) } : {}),
     ...(data.schools ? { schools: structuredClone(data.schools) } : {}),
+    ...(data.relationships ? { relationships: cleanRelationships(structuredClone(data.relationships), wrestlers) } : {}),
   });
 }

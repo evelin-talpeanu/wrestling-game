@@ -582,3 +582,28 @@ export const SCHOOLS = {
   maxFacility: 6,
   maxTraining: 5,
 } as const;
+/** Relațiile dintre wrestleri (după TEW IX). */
+export const RELATIONSHIPS = {
+  /** Moral săptămânal, cu oamenii din aceeași promoție: fiecare relație bună +1 (cel mult +2), fiecare rea `level` (cel mult -3). */
+  moralePositiveMax: 2,
+  moraleNegativeMax: -3,
+  /** Izolare: 2+ relații rele și niciuna bună în promoție → încă -2. */
+  isolationMinNegative: 2,
+  isolationPenalty: -2,
+  /** Parteneri pe aceeași latură: prieteni / familie / cuplu +1, antipatie -2 (cel mult ±2 pe segment). */
+  partnersGood: 1,
+  partnersBad: -2,
+  segmentMax: 2,
+  /** Mentorat săptămânal (aceeași promoție): șansa `12% × factorul de vârstă` de +1 la abilitatea unde mentorul îl întrece cel mai mult. */
+  mentorChance: 0.12,
+  /** Un mentor trebuie să aibă cel puțin 30 de ani și experiență 60; protejatul cel mult 25 de ani. */
+  mentorMinAge: 30,
+  mentorMinExperience: 60,
+  protegeMaxAge: 25,
+  /** Evoluție săptămânală: o pereche nouă la întâmplare per promoție (10% șansă să devină prieteni sau să nu se placă),
+   *  iar fiecare relație personală are 3% șansă să se schimbe cu 1 după moralul celor doi. */
+  newPairChance: 0.1,
+  driftChance: 0.03,
+  goodMorale: 60,
+  badMorale: 35,
+} as const;

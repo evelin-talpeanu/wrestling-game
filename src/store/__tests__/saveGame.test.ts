@@ -17,6 +17,7 @@ function sampleData(): GameData {
     rngState: 2026,
     staff: [],
     schools: [],
+    relationships: [],
     currentDay: 47, // Friday, Week 7
     playerPromotionId: PLAYER_PROMOTION_ID,
     wrestlers: structuredClone(seedWrestlers),

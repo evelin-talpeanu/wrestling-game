@@ -1,3 +1,4 @@
+import { canMentor, otherOf, relationsOf, relationshipLabel, relationValue } from '@/engine/relationshipEngine';
 import { ArrowLeft, Flame, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -233,6 +234,7 @@ export function WrestlerProfilePage() {
             </p>
           </CardContent>
         </Card>
+        <RelationshipsCard wrestler={wrestler} ours={ours} />
         <Card className="md:col-span-2 lg:col-span-3">
           <CardHeader>
             <CardTitle>Chemistry</CardTitle>
@@ -314,5 +316,76 @@ function GimmickRow({ wrestler, editable }: { wrestler: Wrestler; editable: bool
         </div>
       )}
     </div>
+  );
+}
+
+/** Relațiile wrestlerului (familie, prieteni și dușmani, cuplu, mentor) și alegerea unui mentor. */
+function RelationshipsCard({ wrestler, ours }: { wrestler: Wrestler; ours: boolean }) {
+  const relationships = useGameStore((s) => s.relationships);
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const contracts = useGameStore((s) => s.contracts);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const setMentorship = useGameStore((s) => s.setMentorship);
+  const [message, setMessage] = useState<string | null>(null);
+  const mine = relationsOf(relationships ?? [], wrestler.id);
+  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+  const hasMentor = mine.some((r) => r.type === 'Mentor' && r.bId === wrestler.id);
+  const mentors = useMemo(() => {
+    if (!ours || hasMentor) return [];
+    const signed = signedIds(contracts, playerPromotionId);
+    return wrestlers.filter((m) => signed.has(m.id) && canMentor(m, wrestler, relationships ?? []) === null);
+  }, [ours, hasMentor, contracts, playerPromotionId, wrestlers, wrestler, relationships]);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Relationships</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {mine.length === 0 ? (
+          <p className="text-muted-foreground">No close friends or enemies.</p>
+        ) : (
+          <ul className="space-y-1">
+            {mine.map((r) => {
+              const other = otherOf(r, wrestler.id);
+              const v = relationValue(r);
+              return (
+                <li key={`${r.type}-${r.aId}-${r.bId}`} className="flex items-center justify-between gap-2">
+                  <span>
+                    <span className={v < 0 ? 'text-red-400' : 'text-emerald-400'}>{relationshipLabel(r, wrestler.id)}</span>{' '}
+                    <Link to={`/roster/${other}`} className="hover:underline">
+                      {nameOf(other)}
+                    </Link>
+                  </span>
+                  {r.type === 'Mentor' && ours && (
+                    <Button size="sm" variant="ghost" onClick={() => setMessage(setMentorship(r.aId, r.bId, false) ?? 'Mentorship ended.')}>
+                      End
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {mentors.length > 0 && (
+          <select
+            aria-label="Mentor"
+            value=""
+            onChange={(e) => e.target.value && setMessage(setMentorship(e.target.value, wrestler.id, true) ?? 'Mentor assigned.')}
+            className="h-8 w-full rounded-lg border bg-background px-2 text-sm"
+          >
+            <option value="">Assign a mentor…</option>
+            {mentors.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} ({m.age})
+              </option>
+            ))}
+          </select>
+        )}
+        {message && <p className="text-xs text-muted-foreground">{message}</p>}
+        <p className="text-xs text-muted-foreground">
+          Friends and family in the same company lift morale and work well as partners; enemies do the opposite. A mentor teaches a young wrestler every week.
+        </p>
+      </CardContent>
+    </Card>
   );
 }

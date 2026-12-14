@@ -11,13 +11,15 @@ import {
   parseStable,
   parseStaffMember,
   parseSchool,
+  parseRelationship,
   parseTagTeam,
   parseTitle,
   parseWrestler,
 } from '@/data/parse';
-import { seedChemistry, seedContracts, seedSchools, seedStaff, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
+import { seedChemistry, seedContracts, seedRelationships, seedSchools, seedStaff, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
 import { freeOrphans } from '@/engine/staffEngine';
 import { cleanSchools } from '@/engine/schoolEngine';
+import { cleanRelationships } from '@/engine/relationshipEngine';
 import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
 import { isRngState, randomSeed } from '@/engine/rng';
 import { VENUE_IDS, type Chemistry, type Contract, type Title, type TitleTier, type VenueId, type Wrestler } from '@/types/game';
@@ -359,6 +361,11 @@ function validateGameData(d: RawData): GameData {
   data.staff = freeOrphans(
     d.staff !== undefined ? parseList(d.staff, parseStaffMember, 'staff') : structuredClone(seedStaff),
     data.promotions,
+  );
+  // Relațiile: o salvare fără ele primește relațiile din seed (doar cele dintre wrestleri existenți).
+  data.relationships = cleanRelationships(
+    d.relationships !== undefined ? parseList(d.relationships, parseRelationship, 'relationships') : structuredClone(seedRelationships),
+    data.wrestlers,
   );
   // Școlile: o salvare fără ele primește școlile din seed.
   data.schools = cleanSchools(
