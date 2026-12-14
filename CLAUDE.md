@@ -470,3 +470,14 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Profil:** cardul Relationships (relațiile, alegerea și încheierea mentoratului).
 - **Nu există încă:** cupluri sau familii noi apărute în joc, incidente legate de dușmani, editarea relațiilor în editor.
 - **Salvare și pachete:** o salvare sau un pachet fără relații le primește pe cele din seed; relațiile cu wrestleri care lipsesc se scot (`cleanRelationships`). Versiunea rămâne 15.
+
+**Clauze de contract (după TEW IX, `contractEngine.ts`, `CLAUSES` în `balance.ts`)**
+- **Schemă:** `Contract.clauses?` și `ContractOffer.clauses?`: `ContractClauses { creativeControl?, ironClad?, signingBonus? }`. `signContract` le păstrează doar dacă există măcar una (`hasClauses`).
+- **Negociere (`evaluateOffer`):** cererea se înmulțește cu `clauseFactor` (creative control ×0.85, iron clad ×0.9), apoi se compară cu `offerValue` = salariul lunar + prima de semnare × 1.1 / lunile contractului. O ofertă rivală rămâne pragul minim. Intervalul auzit de jucător ține cont de clauze și de primă.
+- **Prima de semnare:** se plătește la semnare din banii promoției (registru `Wages`, „Signing bonus”). Fără bani, negocierea răspunde `cantAfford`.
+- **Creative control (`creativeControlMorale`, în `applyWeeklyMorale`):** un wrestler care pierde în show-ul săptămânii un meci în fața unei laturi al cărei cel mai popular membru e mai puțin popular decât el pierde 5 moral.
+- **Iron clad:** concedierea costă tot salariul săptămânal rămas, nu cel mult 4 săptămâni.
+- **Moral:** „salariul corect” (Faza 12) se înmulțește cu `clauseFactor`, ca un contract cu clauze să nu pară prost plătit.
+- **UI:** pagina Contracts are în negociere prima de semnare și bifele Creative control și Iron clad; contractele din roster arată `CC` și `IC`.
+- **AI:** nu folosește clauze. Nu există încă bonusuri pe victorii, clauze de travel sau de house shows, sau ofertele AI cu clauze.
+- **Salvare:** câmpurile noi sunt opționale; versiunea rămâne 15.

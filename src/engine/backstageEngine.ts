@@ -4,8 +4,8 @@ import { homeRegion, popularityIn } from './regionEngine';
 import { SIZE } from './balance';
 import type { Contract, Personality, Promotion, Show, Wrestler, Relationship } from '@/types/game';
 import { INCIDENT_TYPES, type WorldEvent } from '@/types/world';
-import { MORALE } from './balance';
-import { askingWage } from './contractEngine';
+import { CLAUSES, MORALE } from './balance';
+import { askingWage, clauseFactor } from './contractEngine';
 import type { Rng } from '@/types/simulation';
 import { personalityOf } from './personality';
 import { winnerIdsOf } from './sidesEngine';
@@ -89,8 +89,10 @@ export function moraleCauses(w: Wrestler, contract: Contract, promotion: Promoti
   }
   // Banii: comparat cu cererea unui wrestler cu moral neutru, ca moralul să nu se hrănească singur.
   const fair = askingWage({ ...w, morale: 60 }, promotion, contract.type, 52);
-  if (contract.wagePerMonth < fair * MORALE.underpaidRatio) delta += MORALE.underpaid * (personality === 'MoneyDriven' ? 2 : 1);
-  else if (contract.wagePerMonth >= fair * MORALE.overpaidRatio) delta += MORALE.overpaid;
+  // Clauzele valorează bani: un contract cu clauze e corect la un salariu mai mic.
+  const fairWithClauses = fair * clauseFactor(contract.clauses);
+  if (contract.wagePerMonth < fairWithClauses * MORALE.underpaidRatio) delta += MORALE.underpaid * (personality === 'MoneyDriven' ? 2 : 1);
+  else if (contract.wagePerMonth >= fairWithClauses * MORALE.overpaidRatio) delta += MORALE.overpaid;
   return delta;
 }
 
@@ -123,7 +125,8 @@ export function applyWeeklyMorale(input: WeeklyMoraleInput, rng: Rng = Math.rand
     let delta =
       moraleCauses(w, contract, promotion, show) +
       atmosphere(promotion.id, w.id) +
-      (input.relationships ? relationshipMorale(w.id, colleagues, input.relationships) : 0);
+      (input.relationships ? relationshipMorale(w.id, colleagues, input.relationships) : 0) +
+      (contract.clauses?.creativeControl && show ? creativeControlMorale(w, show, input.wrestlers) : 0);
     let momentum = w.momentum;
 
     const personality = personalityOf(w);
@@ -142,4 +145,19 @@ export function applyWeeklyMorale(input: WeeklyMoraleInput, rng: Rng = Math.rand
     return morale === w.morale && momentum === w.momentum ? w : { ...w, morale, momentum };
   });
   return { wrestlers, news };
+}
+
+/**
+ * Creative control: un wrestler care a pierdut în show un meci în fața cuiva mai puțin popular
+ * (cel mai popular de pe latura câștigătoare) pierde 5 moral, o dată pe săptămână.
+ */
+export function creativeControlMorale(w: Wrestler, show: Show, wrestlers: readonly Wrestler[]): number {
+  const popularity = (id: string) => wrestlers.find((x) => x.id === id)?.popularity ?? 0;
+  const upset = show.segments.some((seg) => {
+    if (seg.type !== 'Match' || !seg.winnerId || !seg.participantIds.includes(w.id)) return false;
+    const winners = winnerIdsOf(seg);
+    if (winners.includes(w.id)) return false;
+    return Math.max(...winners.map(popularity)) < w.popularity;
+  });
+  return upset ? CLAUSES.creativeControlMorale : 0;
 }

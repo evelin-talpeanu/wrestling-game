@@ -116,7 +116,8 @@ export function releaseContract(
   if (!released) return { contracts: [...contracts], severance: 0 };
   const severance =
     released.type === 'Exclusive'
-      ? weeklyWage(released) * Math.min(CONTRACTS_II.severanceWeeks, weeksRemaining(released, week))
+      ? // Iron clad: tot salariul rămas.
+        weeklyWage(released) * (released.clauses?.ironClad ? weeksRemaining(released, week) : Math.min(CONTRACTS_II.severanceWeeks, weeksRemaining(released, week)))
       : 0;
   return { contracts: contracts.filter((c) => c !== released), severance, released };
 }

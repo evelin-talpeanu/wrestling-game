@@ -261,6 +261,14 @@ export interface Contract {
   type: 'Exclusive' | 'PayPerAppearance';
   wagePerMonth: number;
   expiresWeek: number;
+  clauses?: ContractClauses; // Clauzele negociate (după TEW IX); lipsă = niciuna
+}
+
+/** Clauze de contract: creative control, iron clad (nu poate fi concediat ieftin), prima de semnare. */
+export interface ContractClauses {
+  creativeControl?: boolean; // Refuză să piardă în fața celor mai puțin populari: altfel -5 moral
+  ironClad?: boolean;        // Concedierea costă tot salariul rămas
+  signingBonus?: number;     // Plătită o dată, la semnare
 }
 
 export interface Chemistry {

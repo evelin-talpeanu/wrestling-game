@@ -14,6 +14,9 @@ import {
   isLocked,
   rumouredRange,
   weeksRemaining,
+  clauseFactor,
+  hasClauses,
+  offerValue,
 } from '@/engine/contractEngine';
 import { weeklyWage } from '@/engine/progressionEngine';
 import { formatMoney } from '@/lib/format';
@@ -25,7 +28,7 @@ import {
   useGameStore,
 } from '@/store/gameStore';
 import { CONTRACT_LENGTHS, type ContractLength, type ContractType } from '@/types/contract';
-import type { Contract, Wrestler } from '@/types/game';
+import type { Contract, ContractClauses, Wrestler } from '@/types/game';
 
 const TYPE_LABEL: Record<ContractType, string> = { Exclusive: 'Exclusive', PayPerAppearance: 'Per appearance' };
 
@@ -137,6 +140,8 @@ export function ContractsPage() {
                     </TableCell>
                     <TableCell>
                       {TYPE_LABEL[c.type]}
+                      {c.clauses?.creativeControl && <span className="ml-1 text-xs text-amber-300" title="Creative control">CC</span>}
+                      {c.clauses?.ironClad && <span className="ml-1 text-xs text-sky-300" title="Iron clad">IC</span>}
                       {c.promotionId !== playerPromotionId && (
                         <div className="text-xs text-sky-300">At {promoName(c.promotionId)}</div>
                       )}
@@ -270,14 +275,25 @@ function NegotiationPanel({
     return promotion ? rumouredRange(askingWage(wrestler, promotion, 'Exclusive', 26))[0] : CONTRACTS.minWage;
   });
   const [result, setResult] = useState<NegotiationResult | null>(null);
+  // Clauzele (după TEW IX): fiecare scade cererea; prima de semnare se plătește la semnare.
+  const [creativeControl, setCreativeControl] = useState(current?.clauses?.creativeControl ?? false);
+  const [ironClad, setIronClad] = useState(current?.clauses?.ironClad ?? false);
+  const [bonus, setBonus] = useState(0);
+  const clauses: ContractClauses = {
+    ...(creativeControl ? { creativeControl: true } : {}),
+    ...(ironClad ? { ironClad: true } : {}),
+    ...(Number.isFinite(bonus) && bonus > 0 ? { signingBonus: Math.round(bonus) } : {}),
+  };
 
   if (!promotion) return null;
   const locked = isLocked(lockedUntil, currentWeek);
-  const [low, high] = rumouredRange(askingWage(wrestler, promotion, type, length));
+  // Intervalul auzit ține cont de clauze: cererea scade cu ele, iar prima de semnare acoperă o parte din salariu.
+  const bonusPerMonth = offerValue({ wagePerMonth: 0, lengthWeeks: length, clauses });
+  const [low, high] = rumouredRange(askingWage(wrestler, promotion, type, length) * clauseFactor(clauses)).map((x) => Math.max(0, Math.round((x - bonusPerMonth) / 50) * 50)) as [number, number];
   const signedNow = result?.kind === 'accepted';
 
   function offer(wagePerMonth: number) {
-    setResult(negotiate(wrestler.id, { type, wagePerMonth, lengthWeeks: length }));
+    setResult(negotiate(wrestler.id, { type, wagePerMonth, lengthWeeks: length, ...(hasClauses(clauses) ? { clauses } : {}) }));
   }
 
   return (
@@ -358,6 +374,29 @@ function NegotiationPanel({
                   className="w-36"
                 />
               </label>
+              <label className="space-y-1.5">
+                <div className="text-sm font-medium">Signing bonus ($)</div>
+                <Input
+                  type="number"
+                  min={0}
+                  step={500}
+                  value={Number.isFinite(bonus) ? bonus : ''}
+                  onChange={(e) => setBonus(e.target.valueAsNumber)}
+                  className="w-32"
+                  aria-label="Signing bonus"
+                />
+              </label>
+              <div className="space-y-1.5 text-sm">
+                <div className="font-medium">Clauses</div>
+                <label className="flex items-center gap-2" title="Upset if beaten by someone less popular (-5 morale); asks 15% less">
+                  <input type="checkbox" checked={creativeControl} onChange={(e) => setCreativeControl(e.target.checked)} />
+                  Creative control
+                </label>
+                <label className="flex items-center gap-2" title="Releasing costs the whole remaining wage; asks 10% less">
+                  <input type="checkbox" checked={ironClad} onChange={(e) => setIronClad(e.target.checked)} />
+                  Iron clad
+                </label>
+              </div>
               <Button disabled={!Number.isFinite(wage) || wage <= 0} onClick={() => offer(wage)}>
                 Make offer
               </Button>
@@ -412,6 +451,8 @@ function ResultMessage({
       return <p className="text-sm text-red-400">{name} is under contract with another promotion.</p>;
     case 'ppaOnly':
       return <p className="text-sm text-red-400">{name} works per appearance elsewhere: offer a per-appearance deal.</p>;
+    case 'cantAfford':
+      return <p className="text-sm text-red-400">You don't have the money for that signing bonus.</p>;
   }
 }
 

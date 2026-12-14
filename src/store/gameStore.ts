@@ -148,7 +148,8 @@ export type NegotiationResult =
   | OfferOutcome
   | { kind: 'locked'; lockedUntilWeek: number }
   | { kind: 'unavailable' } // Are contract exclusiv cu altă promoție (sau s-a retras)
-  | { kind: 'ppaOnly' }; // Are contract per apariție în altă parte: acceptă doar tot per apariție
+  | { kind: 'ppaOnly' } // Are contract per apariție în altă parte: acceptă doar tot per apariție
+  | { kind: 'cantAfford' }; // Prima de semnare e mai mare decât banii promoției
 
 export interface AdvanceDayResult {
   weekEnded: boolean;
@@ -880,6 +881,8 @@ export const useGameStore = create<GameState>()(
           const open = availability(wrestler, s.contracts, at);
           if (!open.available) return { kind: 'unavailable' };
           if (open.ppaOnly && offer.type !== 'PayPerAppearance') return { kind: 'ppaOnly' };
+          const bonus = Math.max(0, Math.round(offer.clauses?.signingBonus ?? 0));
+          if (bonus > promotion.money) return { kind: 'cantAfford' };
           const lockedUntil = s.negotiationLocks[wrestlerId];
           if (lockedUntil !== undefined && isLocked(lockedUntil, week)) {
             return { kind: 'locked', lockedUntilWeek: lockedUntil };
@@ -892,6 +895,16 @@ export const useGameStore = create<GameState>()(
               contracts: signContract(s.contracts, wrestlerId, at, offer, week),
               // A semnat: ofertele rivale pentru el dispar.
               rivalOffers: (s.rivalOffers ?? []).filter((o) => o.wrestlerId !== wrestlerId),
+              // Clauze: prima de semnare se plătește pe loc.
+              ...(bonus > 0
+                ? {
+                    promotions: s.promotions.map((p) => (p.id === promotion.id ? { ...p, money: p.money - bonus } : p)),
+                    ledger: [
+                      ...(s.ledger ?? []),
+                      { day: s.currentDay, category: 'Wages' as const, amount: -bonus, label: `Signing bonus: ${wrestler.name}` },
+                    ].slice(-ECONOMY.ledgerKept),
+                  }
+                : {}),
             });
           } else if (outcome.kind === 'insulted') {
             set({

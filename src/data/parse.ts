@@ -17,6 +17,7 @@ import {
   PERSONALITIES,
   STAFF_ROLES,
   type StaffMember,
+  type ContractClauses,
   RELATIONSHIP_TYPES,
   type Relationship,
   type RelationshipType,
@@ -235,7 +236,7 @@ function strList(v: unknown, path: string): string[] {
 
 export function parseContract(raw: unknown, path = 'contract'): Contract {
   const o = obj(raw, path);
-  return {
+  const contract: Contract = {
     id: str(o, 'id', path),
     wrestlerId: str(o, 'wrestlerId', path),
     promotionId: str(o, 'promotionId', path),
@@ -243,6 +244,16 @@ export function parseContract(raw: unknown, path = 'contract'): Contract {
     wagePerMonth: num(o, 'wagePerMonth', path, 0, MAX_MONEY),
     expiresWeek: num(o, 'expiresWeek', path, 0, 100_000),
   };
+  if (o.clauses !== undefined) {
+    const cPath = path + '.clauses';
+    const c = obj(o.clauses, cPath);
+    const clauses: ContractClauses = {};
+    if (c.creativeControl === true) clauses.creativeControl = true;
+    if (c.ironClad === true) clauses.ironClad = true;
+    if (c.signingBonus !== undefined) clauses.signingBonus = num(c, 'signingBonus', cPath, 0, MAX_MONEY);
+    contract.clauses = clauses;
+  }
+  return contract;
 }
 
 export function parseSegment(raw: unknown, path = 'segment'): Segment {

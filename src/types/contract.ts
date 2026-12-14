@@ -1,4 +1,4 @@
-import type { Contract } from './game';
+import type { Contract, ContractClauses } from './game';
 
 export type ContractType = Contract['type'];
 
@@ -10,6 +10,7 @@ export interface ContractOffer {
   type: ContractType;
   wagePerMonth: number;
   lengthWeeks: ContractLength;
+  clauses?: ContractClauses;
 }
 
 export type OfferOutcome =

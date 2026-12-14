@@ -1,6 +1,6 @@
 import type { ContractLength, ContractOffer, ContractType, OfferOutcome } from '@/types/contract';
-import type { Contract, Promotion, Wrestler } from '@/types/game';
-import { CONTRACTS, MORALE, SIZE } from './balance';
+import type { Contract, Promotion, Wrestler, ContractClauses } from '@/types/game';
+import { CLAUSES, CONTRACTS, MORALE, SIZE } from './balance';
 import { homeRegion, popularityIn } from './regionEngine';
 import { perceptionOf } from './sizeEngine';
 import { personalityOf } from './personality';
@@ -52,8 +52,9 @@ export function evaluateOffer(
   rivalWage = 0,
 ): OfferOutcome {
   // Faza 18: o ofertă rivală (licitație) ridică cererea cel puțin la nivelul ei.
-  const asking = Math.max(askingWage(wrestler, promotion, offer.type, offer.lengthWeeks), rivalWage);
-  const ratio = offer.wagePerMonth / asking;
+  // Clauzele: wrestlerul cere mai puțin în schimbul lor; prima de semnare intră în valoarea ofertei.
+  const asking = Math.max(Math.round(askingWage(wrestler, promotion, offer.type, offer.lengthWeeks) * clauseFactor(offer.clauses)), rivalWage);
+  const ratio = offerValue(offer) / asking;
   if (ratio >= 1) return { kind: 'accepted', asking };
   if (ratio >= CONTRACTS.counterRatio) return { kind: 'countered', asking, counterWage: asking };
   if (ratio >= CONTRACTS.insultRatio) return { kind: 'rejected', asking };
@@ -83,6 +84,7 @@ export function signContract(
     type: offer.type,
     wagePerMonth: offer.wagePerMonth,
     expiresWeek: currentWeek + offer.lengthWeeks - 1,
+    ...(hasClauses(offer.clauses) ? { clauses: { ...offer.clauses } } : {}),
   };
   return [...contracts.filter((c) => !(c.wrestlerId === wrestlerId && c.promotionId === promotionId)), contract];
 }
@@ -132,4 +134,22 @@ export function releaseManagers(wrestlers: readonly Wrestler[], contracts: reado
     const { managerId: _released, ...rest } = w;
     return rest;
   });
+}
+
+// ─── Clauze (după TEW IX) ────────────────────────────────────────────────────
+
+/** Cât reduce clauzele cererea salarială: creative control ×0.85, iron clad ×0.9. */
+export function clauseFactor(clauses: ContractClauses | undefined): number {
+  return (clauses?.creativeControl ? CLAUSES.creativeControlFactor : 1) * (clauses?.ironClad ? CLAUSES.ironCladFactor : 1);
+}
+
+/** Valoarea lunară a unei oferte: salariul plus prima de semnare împărțită pe lunile contractului (cu 10% în plus). */
+export function offerValue(offer: Pick<ContractOffer, 'wagePerMonth' | 'lengthWeeks' | 'clauses'>): number {
+  const months = (offer.lengthWeeks * 12) / 52;
+  return offer.wagePerMonth + ((offer.clauses?.signingBonus ?? 0) * CLAUSES.signingBonusPremium) / months;
+}
+
+/** Are contractul vreo clauză? */
+export function hasClauses(clauses: ContractClauses | undefined): clauses is ContractClauses {
+  return !!clauses && (clauses.creativeControl === true || clauses.ironClad === true || (clauses.signingBonus ?? 0) > 0);
 }

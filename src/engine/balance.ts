@@ -607,3 +607,13 @@ export const RELATIONSHIPS = {
   goodMorale: 60,
   badMorale: 35,
 } as const;
+/** Clauze de contract (după TEW IX). */
+export const CLAUSES = {
+  /** Cererea salarială se înmulțește cu factorul fiecărei clauze acordate (wrestlerul cere mai puțin în schimbul ei). */
+  creativeControlFactor: 0.85,
+  ironCladFactor: 0.9,
+  /** Creative control: o înfrângere în fața unui adversar mai puțin popular (pe latura câștigătoare) costă 5 moral. */
+  creativeControlMorale: -5,
+  /** Prima de semnare se împarte pe lunile contractului și se adaugă la valoarea ofertei, cu 10% în plus (banii acum valorează mai mult). */
+  signingBonusPremium: 1.1,
+} as const;
