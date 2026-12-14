@@ -1,3 +1,4 @@
+import { crewOf } from '@/engine/staffEngine';
 import { Copy, Megaphone, Play, Plus, Swords } from 'lucide-react';
 import { RatingBadge } from '@/components/RatingBadge';
 import { homeRegion, regionName } from '@/engine/regionEngine';
@@ -38,6 +39,7 @@ export function BookerPage() {
   const allTitles = useGameStore((s) => s.titles);
   const contracts = useGameStore((s) => s.contracts);
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const staff = useGameStore((s) => s.staff);
   const titles = useMemo(() => playerTitlesOf({ titles: allTitles, playerPromotionId }), [allTitles, playerPromotionId]);
   const signed = useMemo(() => signedIds(contracts, playerPromotionId), [contracts, playerPromotionId]);
   const { cardErrors, segmentErrors } = useMemo(
@@ -70,10 +72,11 @@ export function BookerPage() {
         recentShows: showHistory,
         tagTeams,
         stables,
+        crew: crewOf(staff ?? [], promotion.id),
       },
       valid,
     );
-  }, [promotion, segments, segmentErrors, booking.showName, next, wrestlers, chemistry, allTitles, feuds, showHistory, tagTeams, stables]);
+  }, [promotion, segments, segmentErrors, booking.showName, next, wrestlers, chemistry, allTitles, feuds, showHistory, tagTeams, stables, staff]);
   const nextIsPpv = next?.type === 'PPV';
   const canRun = cardValid && showToday;
 

@@ -4,6 +4,7 @@ import {
   PLAYER_PROMOTION_ID,
   seedChemistry,
   seedContracts,
+  seedStaff,
   seedWorld,
   seedPromotions,
   seedTagTeams,
@@ -40,6 +41,7 @@ import { homeRegion, seedRegions } from '@/engine/regionEngine';
 import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
 import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from '@/engine/broadcastEngine';
 import { titleInactivity } from '@/engine/titleEngine';
+import { aiHireStaff, crewOf, fireStaff, freeOrphans, hireStaff, payStaff } from '@/engine/staffEngine';
 import { aiDevelopmentMoves, developmentTraining, familyContract, moveContract, settleChildFinances } from '@/engine/developmentEngine';
 import { plannedAiShows, rivalShow, rumourNews, showNews } from '@/engine/worldEngine';
 import {
@@ -109,6 +111,10 @@ interface GameActions {
   releaseWrestler: (wrestlerId: string) => number;
   /** Developmental: trimite un wrestler la o filială a jucătorului sau îl aduce în rosterul principal (	o = promoția). */
   moveDevelopmental: (wrestlerId: string, to: string) => string | null;
+  /** Personalul: angajează un membru liber pentru promoția jucătorului sau o filială a lui (eroare sau null). */
+  hireStaffMember: (staffId: string, promotionId: string) => string | null;
+  /** Concediază un membru al personalului jucătorului; returnează compensația plătită. */
+  fireStaffMember: (staffId: string) => number;
   /** Pornește un feud între doi wrestleri. Returnează erorile (listă goală = pornit). */
   startFeud: (wrestlerIds: [string, string]) => string[];
   endFeud: (id: string) => void;
@@ -207,6 +213,8 @@ export function createInitialGameData(
     lastShowChanges: {},
     ledger: [],
     rivalOffers: [],
+    // Personalul: un membru al unei promoții care nu există în pachet devine liber.
+    staff: freeOrphans(structuredClone(pack?.staff ?? seedStaff), world.promotions),
   };
 }
 
@@ -231,6 +239,7 @@ export function pickGameData(s: GameData): GameData {
     lastShowChanges: s.lastShowChanges,
     ...(s.ledger ? { ledger: s.ledger } : {}),
     ...(s.rivalOffers ? { rivalOffers: s.rivalOffers } : {}),
+    ...(s.staff ? { staff: s.staff } : {}),
     rngState: s.rngState,
   };
 }
@@ -551,6 +560,7 @@ export const useGameStore = create<GameState>()(
               recentShows: s.showHistory,
               tagTeams: s.tagTeams,
               stables: s.stables,
+              crew: crewOf(s.staff ?? [], promotion.id),
             },
             rng.next,
           );
@@ -608,6 +618,7 @@ export const useGameStore = create<GameState>()(
                     tagTeams: s.tagTeams,
                     stables: s.stables,
                     recentShows: s.showHistory,
+                    staff: s.staff ?? [],
                   },
                   rng.next,
                 )
@@ -632,6 +643,7 @@ export const useGameStore = create<GameState>()(
                   stables: s.stables,
                   recentShows: s.worldShows,
                   otherShows: weekShowsOf(s),
+                  staff: s.staff ?? [],
                 },
                 rng.next,
               )
@@ -683,7 +695,12 @@ export const useGameStore = create<GameState>()(
           const weekly = afterShows.map((p) => weeklyBroadcasting(p, finishedWeek));
           const sponsorIncome = weekly.find((w) => w.promotion.id === promotion.id)?.sponsorIncome ?? 0;
           // Developmental: soldul săptămânii al fiecărei filiale trece la mamă.
-          const settled = settleChildFinances(aiBroadcastDeals(weekly.map((w) => w.promotion), s.playerPromotionId, nextWeek));
+          // Personalul: salariile săptămânii (toate promoțiile), apoi AI-ul își completează rolurile lipsă.
+          const staffPaid = payStaff(weekly.map((w) => w.promotion), s.staff ?? []);
+          const playerFamilyIds = new Set([promotion.id, ...s.promotions.filter((p) => p.parentId === promotion.id).map((p) => p.id)]);
+          const staffWages = Object.entries(staffPaid.paid).reduce((sum, [id, amount]) => (playerFamilyIds.has(id) ? sum + amount : sum), 0);
+          const settled = settleChildFinances(aiBroadcastDeals(staffPaid.promotions, s.playerPromotionId, nextWeek));
+          const staff = aiHireStaff(settled.promotions, s.staff ?? [], s.playerPromotionId);
           const promotions = settled.promotions;
           const devIncome = settled.transfers[promotion.id] ?? 0;
           // Developmental: antrenamentul săptămânal al wrestlerilor de la filiale.
@@ -755,6 +772,7 @@ export const useGameStore = create<GameState>()(
             worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),
             contracts,
             rivalOffers: bidding.offers,
+            staff,
             chemistry: ai?.chemistry ?? base.chemistry,
             tagTeams: ai?.tagTeams ?? base.tagTeams,
             showHistory: house ? [...s.showHistory, house.show] : s.showHistory,
@@ -767,6 +785,9 @@ export const useGameStore = create<GameState>()(
                 : []),
               ...(outcome.payroll !== 0
                 ? [{ day: s.currentDay, category: 'Wages' as const, amount: -outcome.payroll, label: 'Weekly wages' }]
+                : []),
+              ...(staffWages !== 0
+                ? [{ day: s.currentDay, category: 'Wages' as const, amount: -staffWages, label: 'Staff wages' }]
                 : []),
               ...(devIncome !== 0
                 ? [{ day: s.currentDay, category: 'Developmental' as const, amount: devIncome, label: 'Developmental week' }]
@@ -824,6 +845,37 @@ export const useGameStore = create<GameState>()(
             });
           }
           return outcome;
+        },
+
+        hireStaffMember: (staffId, promotionId) => {
+          const s = get();
+          const family = [s.playerPromotionId, ...s.promotions.filter((p) => p.parentId === s.playerPromotionId).map((p) => p.id)];
+          const member = (s.staff ?? []).find((x) => x.id === staffId);
+          if (!family.includes(promotionId)) return 'You can only hire for your own promotions.';
+          if (!member || member.promotionId !== undefined) return 'That person is not available.';
+          set({ staff: hireStaff(s.staff ?? [], staffId, promotionId) });
+          return null;
+        },
+
+        fireStaffMember: (staffId) => {
+          const s = get();
+          const family = new Set([s.playerPromotionId, ...s.promotions.filter((p) => p.parentId === s.playerPromotionId).map((p) => p.id)]);
+          const member = (s.staff ?? []).find((x) => x.id === staffId);
+          if (!member?.promotionId || !family.has(member.promotionId)) return 0;
+          const out = fireStaff(s.staff ?? [], staffId);
+          set({
+            staff: out.staff,
+            // Compensația o plătește promoția jucătorului (și pentru filiale).
+            promotions: s.promotions.map((p) => (p.id === s.playerPromotionId ? { ...p, money: p.money - out.severance } : p)),
+            ledger:
+              out.severance > 0
+                ? [
+                    ...(s.ledger ?? []),
+                    { day: s.currentDay, category: 'Wages' as const, amount: -out.severance, label: `Severance: ${member.name}` },
+                  ].slice(-ECONOMY.ledgerKept)
+                : (s.ledger ?? []),
+          });
+          return out.severance;
         },
 
         moveDevelopmental: (wrestlerId, to) => {

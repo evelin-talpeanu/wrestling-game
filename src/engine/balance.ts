@@ -507,3 +507,24 @@ export const SKILLS = {
   /** Respectul se apropie la anul nou cu 3 puncte de `30 + experience × 0.3 + popularity × 0.3`. */
   respectStep: 3,
 } as const;
+/** Personalul (după TEW IX). */
+export const STAFF = {
+  /** Arbitrul: `(skill - 50) / 25` la fiecare meci (±2); fără arbitru `-5`. Sub 30 apare o notă. */
+  refereeDivisor: 25,
+  noReferee: -5,
+  badRefereeBelow: 30,
+  /** Road agent: scor = skill + (respect - 50) / 5; aduce `(scor - 50) / 25` la fiecare segment (±2). */
+  agentRespectDivisor: 5,
+  agentDivisor: 25,
+  /** Comentariul (TV / PPV): calitate = media play-by-play și colour (fără colour: play-by-play × 0.8);
+   *  nota show-ului primește `(calitate - 50) / 10` (±5). Fără comentator: `-20%` din notă. */
+  commentaryDivisor: 10,
+  noColourFactor: 0.8,
+  noCommentaryFactor: 0.8,
+  /** Salariul cerut pe lună: `300 + skill × 30`, rotunjit la $50. Concedierea: 4 săptămâni de salariu. */
+  wageBase: 300,
+  wagePerSkill: 30,
+  severanceWeeks: 4,
+  /** AI-ul angajează un rol lipsă dacă are `>= 6` salarii lunare în bani. */
+  affordMonths: 6,
+} as const;

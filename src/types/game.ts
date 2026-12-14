@@ -382,7 +382,32 @@ export interface Show {
   ticketPrice?: number; // Faza 16: prețul biletului (lipsă = prețul de referință)
   finance?: ShowFinance; // Faza 16: detaliile financiare (după Run Show)
   rival?: ShowRival;     // Faza 19: show-ul concurent din aceeași zi și regiune
+  crew?: ShowCrew;       // Personalul: cine a lucrat la show și efectul comentariului
   overallRating?: number;
   revenue?: number;
   expenses?: number;
+}
+
+/** Personalul (după TEW IX): arbitri, comentatori și road agents. */
+export type StaffRole = 'Referee' | 'PlayByPlay' | 'Colour' | 'RoadAgent';
+export const STAFF_ROLES: readonly StaffRole[] = ['Referee', 'PlayByPlay', 'Colour', 'RoadAgent'];
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  age: number;
+  role: StaffRole;
+  skill: number;          // 0-100: arbitraj, comentariu sau (road agent) psychology + experiență
+  respect: number;        // 0-100: la road agents, ascultă wrestlerii de el
+  promotionId?: string;   // Lipsă = liber
+  wagePerMonth?: number;  // Doar cu promotionId; contract fără expirare (ca „ongoing” din TEW)
+}
+
+/** Echipa unui show, salvată pe show (id-uri) plus efectul comentariului asupra notei. */
+export interface ShowCrew {
+  refereeId?: string;
+  roadAgentId?: string;
+  playByPlayId?: string;
+  colourId?: string;
+  commentary: number;     // Puncte adăugate notei show-ului (negativ = penalizare)
 }

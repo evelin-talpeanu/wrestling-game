@@ -7,6 +7,7 @@ import {
   seedTagTeams,
   seedTitles,
   seedWrestlers,
+  seedStaff,
 } from '@/data';
 import type { GameData } from '@/types/save';
 import { MIGRATIONS, parseSaveGame, SAVE_VERSION, serializeGame } from '../saveGame';
@@ -14,6 +15,7 @@ import { MIGRATIONS, parseSaveGame, SAVE_VERSION, serializeGame } from '../saveG
 function sampleData(): GameData {
   return {
     rngState: 2026,
+    staff: [],
     currentDay: 47, // Friday, Week 7
     playerPromotionId: PLAYER_PROMOTION_ID,
     wrestlers: structuredClone(seedWrestlers),
@@ -368,5 +370,17 @@ describe('save game', () => {
 
   it('rejects a save whose player promotion is missing', () => {
     expect(() => parseSaveGame(serializeGame({ ...sampleData(), playerPromotionId: 'nope' }))).toThrow(/player promotion/);
+  });
+});
+
+describe('staff in saves', () => {
+  it('gives a save without staff the seed staff, freeing those of missing promotions', () => {
+    const file = JSON.parse(serializeGame(sampleData())) as { version: number; data: Record<string, unknown> };
+    delete file.data.staff;
+    file.data.promotions = (file.data.promotions as { id: string }[]).filter((p) => p.id !== 'p-apex-next');
+    const loaded = parseSaveGame(JSON.stringify(file));
+    expect(loaded.staff).toHaveLength(seedStaff.length);
+    expect(loaded.staff?.find((s) => s.id === 's-rico-vance')?.promotionId).toBeUndefined();
+    expect(loaded.staff?.find((s) => s.id === 's-ruth-calder')?.promotionId).toBe(PLAYER_PROMOTION_ID);
   });
 });

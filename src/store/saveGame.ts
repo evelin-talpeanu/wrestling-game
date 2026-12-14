@@ -9,11 +9,13 @@ import {
   parseLedgerEntry,
   defaultGimmick,
   parseStable,
+  parseStaffMember,
   parseTagTeam,
   parseTitle,
   parseWrestler,
 } from '@/data/parse';
-import { seedChemistry, seedContracts, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
+import { seedChemistry, seedContracts, seedStaff, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
+import { freeOrphans } from '@/engine/staffEngine';
 import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
 import { isRngState, randomSeed } from '@/engine/rng';
 import { VENUE_IDS, type Chemistry, type Contract, type Title, type TitleTier, type VenueId, type Wrestler } from '@/types/game';
@@ -350,6 +352,11 @@ function validateGameData(d: RawData): GameData {
   };
   if (d.ledger !== undefined) data.ledger = parseList(d.ledger, parseLedgerEntry, 'ledger');
   if (d.rivalOffers !== undefined) data.rivalOffers = parseRivalOffers(d.rivalOffers);
+  // Personalul: o salvare fără el primește personalul din seed (cel al promoțiilor care lipsesc devine liber).
+  data.staff = freeOrphans(
+    d.staff !== undefined ? parseList(d.staff, parseStaffMember, 'staff') : structuredClone(seedStaff),
+    data.promotions,
+  );
 
   if (!data.promotions.some((p) => p.id === data.playerPromotionId)) {
     throw new Error('Invalid save: player promotion not found');

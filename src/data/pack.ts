@@ -5,6 +5,7 @@ import type { GameData } from '@/types/save';
 import {
   PLAYER_PROMOTION_ID,
   seedChemistry,
+  seedStaff,
   seedContracts,
   seedPromotions,
   seedTagTeams,
@@ -12,7 +13,7 @@ import {
   seedWorld,
   seedWrestlers,
 } from './index';
-import { parseChemistry, parseContract, parseList, parsePromotion, parseTagTeam, parseTitle, parseWrestler } from './parse';
+import { parseChemistry, parseContract, parseList, parsePromotion, parseStaffMember, parseTagTeam, parseTitle, parseWrestler } from './parse';
 
 /** Id-ul pachetului implicit (datele din seed, ficționale). */
 export const DEFAULT_PACK_ID = 'default';
@@ -33,6 +34,7 @@ export function seedPack(): DataPack {
     titles: seedTitles,
     tagTeams: seedTagTeams,
     chemistry: seedChemistry,
+    staff: seedStaff,
   });
 }
 
@@ -63,6 +65,7 @@ export function parsePack(raw: unknown): DataPack {
     titles: parseList(raw.titles, parseTitle, 'titles'),
     tagTeams: parseList(raw.tagTeams ?? [], parseTagTeam, 'tagTeams'),
     chemistry: parseList(raw.chemistry ?? [], parseChemistry, 'chemistry'),
+    ...(raw.staff !== undefined ? { staff: parseList(raw.staff, parseStaffMember, 'staff') } : {}),
   };
 }
 
@@ -141,6 +144,14 @@ export function packErrors(pack: DataPack): string[] {
     if (a === b) errors.push(`${team.name} needs two different wrestlers.`);
     for (const id of team.wrestlerIds) if (!wrestlerIds.has(id)) errors.push(`${team.name}: wrestler "${id}" is not in the pack.`);
   }
+  const staffIds = new Set<string>();
+  for (const s of pack.staff ?? []) {
+    if (staffIds.has(s.id)) errors.push(`Two staff members share the id ${s.id}.`);
+    staffIds.add(s.id);
+    if (s.promotionId !== undefined && !pack.promotions.some((p) => p.id === s.promotionId)) {
+      errors.push(`${s.name} works for a promotion that is not in the pack.`);
+    }
+  }
   for (const c of pack.chemistry) {
     if (!wrestlerIds.has(c.wrestlerAId) || !wrestlerIds.has(c.wrestlerBId)) errors.push('A chemistry entry names a wrestler who is not in the pack.');
   }
@@ -181,5 +192,6 @@ export function packFromGame(data: GameData, id: string, name: string): DataPack
     titles,
     tagTeams: data.tagTeams.filter((t) => t.wrestlerIds.every((x) => kept.has(x))),
     chemistry: data.chemistry.filter((c) => kept.has(c.wrestlerAId) && kept.has(c.wrestlerBId)),
+    ...(data.staff ? { staff: structuredClone(data.staff) } : {}),
   });
 }

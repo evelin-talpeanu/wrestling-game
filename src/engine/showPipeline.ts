@@ -33,7 +33,8 @@ export function playShow(input: ShowPipelineInput, rng: Rng = Math.random): Show
   const wrestlers = localize(input.wrestlers, region);
   const tagTeams = input.tagTeams ?? [];
   const stables = input.stables ?? [];
-  const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds, recentShows, tagTeams, stables }, rng);
+  const crew = input.crew;
+  const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds, recentShows, tagTeams, stables, ...(crew ? { crew } : {}) }, rng);
   const withTitles = processTitleMatches(rated, titles, wrestlers);
   const withHeat = applyShowHeat(withTitles.show, feuds, wrestlers);
   const outcome = processShow({ show: withHeat.show, wrestlers, promotion, contracts });
@@ -79,6 +80,7 @@ export function previewCard(
       recentShows: input.recentShows,
       tagTeams: input.tagTeams ?? [],
       stables: input.stables ?? [],
+      ...(input.crew ? { crew: input.crew } : {}),
     },
     () => 0.5,
   );

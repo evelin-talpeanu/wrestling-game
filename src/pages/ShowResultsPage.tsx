@@ -1,3 +1,4 @@
+import type { ShowCrew } from '@/types/game';
 import { Link } from 'react-router';
 import { RatingBadge } from '@/components/RatingBadge';
 import { SegmentResultList, ShowFinances } from '@/components/ShowCard';
@@ -37,6 +38,7 @@ export function ShowResultsPage() {
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground">{formatCalendar(show.week)} · Final show rating</p>
           <h1 className="text-3xl font-semibold tracking-tight">{show.name}</h1>
+          {show.crew && <CrewLine crew={show.crew} />}
         </div>
         <ShowFinances show={show} className="ml-auto min-w-80" />
       </div>
@@ -91,5 +93,29 @@ function DeltaCell({ value, inverted = false }: { value: number; inverted?: bool
     >
       {formatDelta(value)}
     </td>
+  );
+}
+
+/** Cine a lucrat la show și cât a contat comentariul. */
+function CrewLine({ crew }: { crew: ShowCrew }) {
+  const staff = useGameStore((s) => s.staff);
+  const nameOf = (id?: string) => (id ? (staff?.find((x) => x.id === id)?.name ?? id) : undefined);
+  const commentators = [nameOf(crew.playByPlayId), nameOf(crew.colourId)].filter((x): x is string => x !== undefined);
+  const parts = [
+    commentators.length > 0 ? `Commentary: ${commentators.join(' & ')}` : 'No commentary',
+    crew.refereeId ? `Referee: ${nameOf(crew.refereeId)}` : 'No referee',
+    crew.roadAgentId ? `Road agent: ${nameOf(crew.roadAgentId)}` : undefined,
+  ].filter((x): x is string => x !== undefined);
+  return (
+    <p className="text-xs text-muted-foreground">
+      {parts.join(' · ')}
+      {crew.commentary !== 0 && (
+        <span className={crew.commentary > 0 ? 'text-emerald-400' : 'text-red-400'}>
+          {' '}
+          ({crew.commentary > 0 ? '+' : ''}
+          {crew.commentary} from commentary)
+        </span>
+      )}
+    </p>
   );
 }

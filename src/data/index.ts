@@ -5,6 +5,7 @@ import tagTeamsJson from './tagTeams.json';
 import titlesJson from './titles.json';
 import wrestlersJson from './wrestlers.json';
 import worldJson from './world.json';
+import staffJson from './staff.json';
 import {
   parseChemistry,
   parseContract,
@@ -14,6 +15,7 @@ import {
   parseTitle,
   parseWrestler,
   parseWorld,
+  parseStaffMember,
 } from './parse';
 
 export const seedWrestlers = parseList(wrestlersJson, parseWrestler, 'wrestlers');
@@ -24,6 +26,8 @@ export const seedTitles = parseList(titlesJson, parseTitle, 'titles');
 /** Data de start a unui joc nou (din baza de date, `world.json`). */
 export const seedWorld = parseWorld(worldJson, 'world');
 export const seedTagTeams = parseList(tagTeamsJson, parseTagTeam, 'tagTeams');
+/** Personalul (arbitri, comentatori, road agents), ficțional. */
+export const seedStaff = parseList(staffJson, parseStaffMember, 'staff');
 
 /** Promoția controlată de jucător la începutul unui joc nou. */
 export const PLAYER_PROMOTION_ID = 'p-crimson-harbor';

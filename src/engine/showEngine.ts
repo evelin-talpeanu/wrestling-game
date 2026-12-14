@@ -1,3 +1,4 @@
+import { applyCommentary, crewSegmentModifier } from './staffEngine';
 import type { Segment, Show } from '@/types/game';
 import type { Rng, SegmentResult, SimulationContext } from '@/types/simulation';
 import { simulateAngle } from './angleEngine';
@@ -99,6 +100,11 @@ export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: R
     if (alignment.note) notes.push(`${alignment.note} (${signed(alignment.modifier)})`);
   }
 
+  // Personalul: arbitrul la meciuri și road agentul la toate segmentele (vezi staffEngine).
+  const crew = crewSegmentModifier(segment, ctx.crew);
+  rating += crew.modifier;
+  notes.push(...crew.notes);
+
   return { rating: clampRating(rating), notes };
 }
 
@@ -136,9 +142,12 @@ export function runShow(show: Show, baseCtx: SimulationContext, rng: Rng = Math.
     heat = nextCrowdHeat(heat, rating);
     return { ...segment, rating, notes, crowdHeat: Math.round(heat) };
   });
+  // Comentariul ridică sau coboară nota show-ului (TV / PPV).
+  const commentary = applyCommentary(calculateShowRating(segments.map((s) => s.rating)), ctx.crew, showType);
   return {
     ...show,
     segments,
-    overallRating: calculateShowRating(segments.map((s) => s.rating)),
+    overallRating: commentary.rating,
+    ...(commentary.crew ? { crew: commentary.crew } : {}),
   };
 }

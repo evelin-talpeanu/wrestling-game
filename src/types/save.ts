@@ -1,4 +1,4 @@
-import type { Chemistry, Contract, Feud, LedgerEntry, Promotion, Segment, Show, Stable, TagTeam, Title, VenueId, Wrestler } from './game';
+import type { Chemistry, Contract, Feud, LedgerEntry, Promotion, Segment, Show, Stable, StaffMember, TagTeam, Title, VenueId, Wrestler } from './game';
 import type { StatChanges } from './progression';
 import type { RivalOffer } from './contract';
 import type { WorldEvent } from './world';
@@ -31,6 +31,7 @@ export interface GameData {
   worldNews: WorldEvent[]; // Mișcările de contracte ale promoțiilor AI, în ordine cronologică (ultimele WORLD_NEWS_KEPT)
   lastShowChanges: StatChanges; // Schimbările aplicate de ultimul show rulat
   rivalOffers?: RivalOffer[]; // Faza 18: ofertele AI în curs (licitații)
+  staff?: StaffMember[];      // Personalul (arbitri, comentatori, road agents); lipsă = cel din seed
   ledger?: LedgerEntry[]; // Faza 16: registrul financiar al jucătorului (ultimele LEDGER_KEPT intrări)
   rngState: number; // Starea generatorului aleatoriu (uint32): același joc salvat continuă identic
 }

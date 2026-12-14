@@ -15,6 +15,10 @@ import {
   type Gimmick,
   type Personality,
   PERSONALITIES,
+  STAFF_ROLES,
+  type StaffMember,
+  type ShowCrew,
+  type StaffRole,
   EXTRA_SKILLS,
   type ExtraSkills,
   TITLE_TIERS,
@@ -299,6 +303,16 @@ export function parseShow(raw: unknown, path = 'show'): Show {
     const r = obj(o.rival, path + '.rival');
     show.rival = { promotionId: str(r, 'promotionId', path + '.rival'), prestige: num(r, 'prestige', path + '.rival', 0, 100) };
   }
+  if (o.crew !== undefined) {
+    const cPath = path + '.crew';
+    const c = obj(o.crew, cPath);
+    const crew: ShowCrew = { commentary: num(c, 'commentary', cPath, -100, 100) };
+    if (c.refereeId !== undefined) crew.refereeId = str(c, 'refereeId', cPath);
+    if (c.roadAgentId !== undefined) crew.roadAgentId = str(c, 'roadAgentId', cPath);
+    if (c.playByPlayId !== undefined) crew.playByPlayId = str(c, 'playByPlayId', cPath);
+    if (c.colourId !== undefined) crew.colourId = str(c, 'colourId', cPath);
+    show.crew = crew;
+  }
   return show;
 }
 
@@ -508,4 +522,22 @@ export function parseSponsorship(raw: unknown, path = 'sponsor'): Sponsorship {
     weeklyPay: num(o, 'weeklyPay', path, 0, MAX_MONEY),
     endWeek: num(o, 'endWeek', path, 0, 100_000),
   };
+}
+
+/** Un membru al personalului (arbitru, comentator, road agent). */
+export function parseStaffMember(raw: unknown, path: string): StaffMember {
+  const o = obj(raw, path);
+  const member: StaffMember = {
+    id: str(o, 'id', path),
+    name: str(o, 'name', path),
+    age: num(o, 'age', path, 16, 90),
+    role: oneOf<StaffRole>(o, 'role', STAFF_ROLES, path),
+    skill: stat(o, 'skill', path),
+    respect: stat(o, 'respect', path),
+  };
+  if (o.promotionId !== undefined) {
+    member.promotionId = str(o, 'promotionId', path);
+    member.wagePerMonth = num(o, 'wagePerMonth', path, 0, 1_000_000);
+  }
+  return member;
 }

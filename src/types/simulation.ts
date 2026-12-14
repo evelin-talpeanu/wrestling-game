@@ -1,5 +1,5 @@
 import type { ShowType } from './game';
-import type { Chemistry, Feud, Promotion, Show, Stable, TagTeam, Title, Wrestler } from './game';
+import type { Chemistry, Feud, Promotion, Show, Stable, StaffMember, TagTeam, Title, Wrestler } from './game';
 
 /** Funcție RNG injectabilă: returnează un număr în [0, 1). */
 export type Rng = () => number;
@@ -15,6 +15,15 @@ export interface SimulationContext {
   tagTeams?: readonly TagTeam[]; // Pentru bonusul de experiență al echipelor
   stables?: readonly Stable[];   // Pentru bonusul facțiunilor
   showType?: ShowType;           // Faza 14: bonusurile de PPV (setat de runShow)
+  crew?: Crew;                   // Personalul show-ului; lipsă = fără efect (teste, previziuni vechi)
+}
+
+/** Personalul care lucrează la un show (cel mai bun din fiecare rol). */
+export interface Crew {
+  referee?: StaffMember;
+  roadAgent?: StaffMember;
+  playByPlay?: StaffMember;
+  colour?: StaffMember;
 }
 
 /** Rezultatul simulării unui singur segment (meci sau angle). */

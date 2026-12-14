@@ -1,3 +1,4 @@
+import { crewOf } from './staffEngine';
 import type {
   Chemistry,
   Contract,
@@ -10,6 +11,7 @@ import type {
   Stable,
   TagTeam,
   Title,
+  StaffMember,
   Wrestler,
 } from '@/types/game';
 import type { ShowPipelineOutcome } from '@/types/progression';
@@ -326,6 +328,7 @@ export interface AiWeekInput {
   stables?: readonly Stable[];
   recentShows?: readonly Show[]; // Show-urile AI anterioare (burnout)
   otherShows?: readonly Show[]; // Faza 19: show-urile jucătorului din săptămână (concurență)
+  staff?: readonly StaffMember[]; // Personalul fiecărei promoții (lipsă = fără efect)
 }
 
 export interface AiWeekOutcome {
@@ -434,7 +437,7 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       };
       const titlesBefore = titles;
       const outcome = playShow(
-        { draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows: input.recentShows, tagTeams, stables: input.stables },
+        { draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows: input.recentShows, tagTeams, stables: input.stables, ...(input.staff ? { crew: crewOf(input.staff, promotion.id) } : {}) },
         rng,
       );
       chemistry = outcome.chemistry;
@@ -545,6 +548,7 @@ export interface HouseShowInput {
   tagTeams?: readonly TagTeam[];
   stables?: readonly Stable[];
   recentShows?: readonly Show[];
+  staff?: readonly StaffMember[]; // Personalul: arbitru și road agent (house shows fără comentariu)
 }
 
 /**
@@ -571,6 +575,7 @@ export function playHouseShow(input: HouseShowInput, rng: Rng = Math.random): Sh
       recentShows: input.recentShows,
       tagTeams: input.tagTeams,
       stables: input.stables,
+      ...(input.staff ? { crew: crewOf(input.staff, promotion.id) } : {}),
     },
     rng,
   );
