@@ -382,6 +382,11 @@ function validateGameData(d: RawData): GameData {
     data.companyRelations = { ...COMPANIES.seed };
   }
   if (d.history !== undefined) data.history = parseHistory(d.history);
+  if (isObject(d.hiddenSuggestions)) {
+    const hidden: Record<string, number> = {};
+    for (const [id, w] of Object.entries(d.hiddenSuggestions)) if (typeof w === 'number' && Number.isFinite(w)) hidden[id] = w;
+    data.hiddenSuggestions = hidden;
+  }
   // Săptămâna de start: din salvare sau, la una veche, cel mai vechi show cunoscut (altfel săptămâna curentă).
   if (typeof d.startWeek === 'number' && Number.isFinite(d.startWeek)) data.startWeek = d.startWeek;
   else {

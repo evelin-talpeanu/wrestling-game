@@ -766,3 +766,19 @@ export const RIVALRY = {
   /** Recunoașterea aduce respect (prietenie, nivel 1) dacă nu au o relație și niciunul nu are moral sub 40. */
   respectMorale: 40,
 } as const;
+
+/** Asistentul cu sugestii (Faza W3). */
+export const SUGGESTIONS = {
+  /** De la ce skill al assistant bookerului apar toate sugestiile (altfel doar titluri, contracte, PPV). */
+  fullSkill: 40,
+  max: 6,
+  ppvDays: 7,
+  titleIdleWeeks: 3,
+  expiringWeeks: 4,
+  expiringPopularity: 40,
+  stalledShows: 2,
+  hotMomentum: 75,
+  recentShows: 3,
+  unusedShown: 2,
+  hideWeeks: 4,
+} as const;

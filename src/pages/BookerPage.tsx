@@ -1,3 +1,4 @@
+import { AssistantPanel } from '@/components/AssistantPanel';
 import { assistantReach } from '@/engine/assistantEngine';
 import { bestIn } from '@/engine/staffEngine';
 import { crewOf } from '@/engine/staffEngine';
@@ -160,6 +161,8 @@ export function BookerPage() {
           </Button>
         </div>
       </div>
+
+      <AssistantPanel />
 
       <Card>
         <CardContent className="flex flex-wrap items-center gap-2 text-sm">

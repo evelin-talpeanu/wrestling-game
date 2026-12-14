@@ -118,6 +118,10 @@ interface GameActions {
   clearCard: () => void;
   /** Faza 20: copiază cardul ultimului show al jucătorului; returnează câte segmente au intrat. */
   copyLastCard: () => number;
+  /** Faza W3: ascunde o sugestie a asistentului (revine după câteva săptămâni dacă e încă valabilă). */
+  hideSuggestion: (id: string) => void;
+  /** Faza W3: adaugă pe card un meci propus de asistent (câștigătorul îl alege jucătorul). */
+  addSuggestedMatch: (wrestlerIds: [string, string], titleId?: string) => void;
   /** Assistant bookerul face tot cardul, îl completează sau adaugă un meci / un angle (eroare sau null). */
   assistantBook: (mode: AssistantMode, type: ShowType) => string | null;
   /** Simulează cardul, aplică progresia și venitul. Returnează show-ul sau null dacă nu se poate rula. */
@@ -294,6 +298,7 @@ export function pickGameData(s: GameData): GameData {
     ...(s.relationships ? { relationships: s.relationships } : {}),
     ...(s.history ? { history: s.history } : {}),
     ...(s.startWeek !== undefined ? { startWeek: s.startWeek } : {}),
+    ...(s.hiddenSuggestions ? { hiddenSuggestions: s.hiddenSuggestions } : {}),
     ...(s.companyRelations ? { companyRelations: s.companyRelations } : {}),
     ...(s.loans ? { loans: s.loans } : {}),
     ...(s.firstRefusal ? { firstRefusal: s.firstRefusal } : {}),
@@ -1389,6 +1394,14 @@ export const useGameStore = create<GameState>()(
           set({ booking: { ...s.booking, segments: out.segments } });
           return null;
         },
+
+        hideSuggestion: (id) => set((s) => ({ hiddenSuggestions: { ...s.hiddenSuggestions, [id]: selectCurrentWeek(s) } })),
+
+        addSuggestedMatch: (wrestlerIds, titleId) =>
+          updateSegments((segs) => [
+            ...segs.filter((seg) => !titleId || seg.titleId !== titleId),
+            { ...newSegment('Match'), participantIds: [...wrestlerIds], durationMinutes: titleId ? 15 : 10, ...(titleId ? { titleId } : {}) },
+          ]),
 
         startFeud: (wrestlerIds) => {
           const s = get();

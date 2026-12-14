@@ -555,3 +555,11 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Așteptări (`expectationHeat`, în `applyShowHeat`):** un meci între rivalii unui feud reluat cu nota `>= expectation` aduce +5 heat („lived up to the legend”), unul cu peste 10 sub ea -5 („Fans remember it better than this”).
 - **UI:** Hall of Fame are „Great rivalries” (toate promoțiile); profilul are cardul Rivalries (puncte, medie, cea mai bună notă, dacă e gata de reluare); pagina Feuds arată așteptarea unui feud reluat.
 - **Joc nou:** `createInitialGameData` pune mereu `history` (gol sau din pachet), ca un joc nou să nu moștenească arhiva celui vechi (`setState` face merge; asta strica și determinismul simulării de referință).
+
+**Asistentul cu sugestii (Faza W3 din `ROADMAP_WISHLIST.md`, `suggestionEngine.ts`, `SUGGESTIONS` în `balance.ts`)**
+- **Doar sugestii:** `assistantSuggestions` le calculează din starea jocului (nu se salvează); fiecare are un text, o prioritate și, opțional, o acțiune (`bookMatch`, `startFeud`, `open`). Cel mult 6, după prioritate.
+- **Fără assistant booker (sau skill sub 40):** PPV în cel mult 7 zile cu cardul gol; titlu nepus în joc de 3+ săptămâni (cu meciul gata: campionul contra celui mai popular și în formă, la titlurile individuale); contractul unui wrestler cu popularitate `>= 40` care expiră în cel mult 4 săptămâni.
+- **Cu booker de la 40:** în plus storyline-uri care n-au apărut în ultimele 2 show-uri (cu meciul gata dacă rivalii sunt sănătoși), wrestleri cu momentum `>= 75` sub Upper Midcard, cei mai populari 2 wrestleri sănătoși nefolosiți în ultimele 3 show-uri și rivalitățile recunoscute gata de reluare (buton: pornește feud-ul, cu nostalgia din Faza W2).
+- **Ascundere:** `hideSuggestion` salvează în `GameData.hiddenSuggestions` (id → săptămâna); o sugestie ascunsă revine după 4 săptămâni dacă e tot valabilă. Id-ul se schimbă când situația se schimbă (titlul e apărat, apare un show nou).
+- **UI:** cardul Assistant din Booker (`AssistantPanel`). `addSuggestedMatch` pune meciul pe card (câștigătorul îl alege jucătorul; un meci existent pentru același titlu e înlocuit).
+- **Salvare:** câmpul e opțional; versiunea rămâne 15.
