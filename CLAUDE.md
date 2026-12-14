@@ -481,3 +481,22 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **UI:** pagina Contracts are în negociere prima de semnare și bifele Creative control și Iron clad; contractele din roster arată `CC` și `IC`.
 - **AI:** nu folosește clauze. Nu există încă bonusuri pe victorii, clauze de travel sau de house shows, sau ofertele AI cu clauze.
 - **Salvare:** câmpurile noi sunt opționale; versiunea rămâne 15.
+
+**Merchandising pe niveluri (după TEW IX, `merchEngine.ts`, `MERCH` în `balance.ts`)**
+- **Schemă:** `Promotion.merchLevel?` 0-4; lipsă = 1 (Basic).
+
+  | Nivel | Vânzări la show | Online / săptămână | Cost / săptămână | Prestigiu minim |
+  |---|---|---|---|---|
+  | None | ×0 | – | – | – |
+  | Basic | ×1 | – | – | – |
+  | Standard | ×1.6 | ×1.5 | $3,000 | 20 |
+  | Premium | ×2.3 | ×3.5 | $8,000 | 35 |
+  | Global | ×3 | ×7 | $20,000 | 60 |
+
+- **La show (`calculateShowFinance`):** merchandise-ul din Faza 16 se înmulțește cu factorul nivelului.
+- **Online (`weeklyMerch`, la final de săptămână, după școli):** `media popularității celor mai populari 5 wrestleri ai promoției × prestige × factorul online`, minus costul nivelului. La jucător, registrul `Merchandise` are „Online store” și „Merchandise line”. Filialele nu au merchandising propriu.
+- **Schimbarea nivelului (`changeMerchLevel`):** urcarea cere prestigiul minim și costă 2 săptămâni din costul noului nivel; coborârea e gratuită. Nivelul nu scade singur dacă prestigiul scade.
+- **AI (`aiMerchMoves`, după `weeklyMerch`):** urcă la cel mai mare nivel permis la care vânzările online acoperă singure costul, dacă are de 3 ori costul de pornire. Coboară un nivel când online-ul nu mai acoperă costul (nu sub Basic).
+- **Pagina Finances:** cardul Merchandise arată nivelurile, cât ar aduce online fiecare acum, costurile, vedetele care vând și schimbarea nivelului.
+- **Nu există încă:** vânzări pe fiecare wrestler (tricouri cu numele lui) sau efecte ale gimmick-ului asupra vânzărilor.
+- **Salvare:** câmpul e opțional; versiunea rămâne 15.

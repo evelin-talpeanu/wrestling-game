@@ -45,6 +45,7 @@ import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from
 import { titleInactivity } from '@/engine/titleEngine';
 import { applyRosterMinimum } from '@/engine/sizeEngine';
 import { SCHOOLS } from '@/engine/balance';
+import { aiMerchMoves, changeMerchLevel, merchInfo, weeklyMerch } from '@/engine/merchEngine';
 import { canMentor, cleanRelationships, evolveRelationships, mentorTraining, setMentor } from '@/engine/relationshipEngine';
 import { cleanSchools, graduateYear, newDojo, paySchools, pruneFirstRefusal, reservedFor, setAffiliation } from '@/engine/schoolEngine';
 import { aiHireStaff, crewOf, fireStaff, freeOrphans, hireStaff, payStaff } from '@/engine/staffEngine';
@@ -123,6 +124,8 @@ interface GameActions {
   setSchoolAffiliation: (schoolId: string, on: boolean) => string | null;
   /** Relații: un mentor pentru un tânăr din roster (sau încheierea mentoratului). */
   setMentorship: (mentorId: string, protegeId: string, on: boolean) => string | null;
+  /** Merchandising: nivelul jucătorului (urcarea costă pornirea). */
+  setMerchLevel: (level: number) => string | null;
   /** Școli: un dojo propriu (unul singur). */
   buildDojo: (region: RegionId, name: string) => string | null;
   upgradeDojo: (schoolId: string, what: 'facility' | 'training') => string | null;
@@ -728,7 +731,11 @@ export const useGameStore = create<GameState>()(
           // Școlile: dojo-urile și afilierile se plătesc săptămânal.
           const schoolPaid = paySchools(staffPaid.promotions, s.schools ?? []);
           const schoolCost = Object.entries(schoolPaid.paid).reduce((sum, [id, amount]) => (playerFamilyIds.has(id) ? sum + amount : sum), 0);
-          const settled = settleChildFinances(aiBroadcastDeals(schoolPaid.promotions, s.playerPromotionId, nextWeek));
+          // Merchandising: vânzările online minus costul nivelului; AI-ul își alege apoi nivelul.
+          const merch = weeklyMerch(schoolPaid.promotions, outcome.wrestlers, s.contracts);
+          const playerMerch = merch.results[promotion.id];
+          const merchPromotions = aiMerchMoves(merch.promotions, s.playerPromotionId, outcome.wrestlers, s.contracts);
+          const settled = settleChildFinances(aiBroadcastDeals(merchPromotions, s.playerPromotionId, nextWeek));
           const staff = aiHireStaff(settled.promotions, s.staff ?? [], s.playerPromotionId);
           // Mărimea companiei: sub rosterul minim, prestigiul scade cu 1.
           const promotions = applyRosterMinimum(settled.promotions, rivals.contracts, outcome.wrestlers).promotions;
@@ -841,6 +848,12 @@ export const useGameStore = create<GameState>()(
               ...(outcome.payroll !== 0
                 ? [{ day: s.currentDay, category: 'Wages' as const, amount: -outcome.payroll, label: 'Weekly wages' }]
                 : []),
+              ...(playerMerch && playerMerch.online > 0
+                ? [{ day: s.currentDay, category: 'Merchandise' as const, amount: playerMerch.online, label: 'Online store' }]
+                : []),
+              ...(playerMerch && playerMerch.cost > 0
+                ? [{ day: s.currentDay, category: 'Merchandise' as const, amount: -playerMerch.cost, label: 'Merchandise line' }]
+                : []),
               ...(schoolCost !== 0
                 ? [{ day: s.currentDay, category: 'Training' as const, amount: -schoolCost, label: 'Training schools' }]
                 : []),
@@ -915,6 +928,26 @@ export const useGameStore = create<GameState>()(
             });
           }
           return outcome;
+        },
+
+        setMerchLevel: (level) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          if (!promotion) return 'No promotion.';
+          const out = changeMerchLevel(promotion, level);
+          if (typeof out === 'string') return out;
+          set({
+            promotions: s.promotions.map((p) => (p.id === promotion.id ? out.promotion : p)),
+            ...(out.cost > 0
+              ? {
+                  ledger: [
+                    ...(s.ledger ?? []),
+                    { day: s.currentDay, category: 'Merchandise' as const, amount: -out.cost, label: `${merchInfo(level).name} merchandise set-up` },
+                  ].slice(-ECONOMY.ledgerKept),
+                }
+              : {}),
+          });
+          return null;
         },
 
         setMentorship: (mentorId, protegeId, on) => {

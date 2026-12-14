@@ -1,3 +1,4 @@
+import { MERCH, merchChangeCost, merchLevelOf, onlineSales, topSellers } from '@/engine/merchEngine';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -66,6 +67,8 @@ export function FinancesPage() {
         </p>
       </div>
 
+      <MerchCard />
+
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Report</CardTitle>
@@ -115,5 +118,72 @@ export function FinancesPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** Merchandisingul (după TEW IX): nivelul, ce aduce și ce costă, vedetele care vând. */
+function MerchCard() {
+  const promotion = useGameStore(selectPlayerPromotion);
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const contracts = useGameStore((s) => s.contracts);
+  const setMerchLevel = useGameStore((s) => s.setMerchLevel);
+  const [message, setMessage] = useState<string | null>(null);
+  const sellers = useMemo(() => (promotion ? topSellers(promotion.id, wrestlers, contracts) : []), [promotion, wrestlers, contracts]);
+  if (!promotion) return null;
+  const current = merchLevelOf(promotion);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Merchandise</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Level</TableHead>
+              <TableHead className="text-right">Show sales</TableHead>
+              <TableHead className="text-right">Online / week</TableHead>
+              <TableHead className="text-right">Cost / week</TableHead>
+              <TableHead className="text-right">Prestige</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {MERCH.levels.map((l, i) => {
+              const online = onlineSales(i, promotion.prestige, sellers);
+              const setup = merchChangeCost(current, i);
+              return (
+                <TableRow key={l.name} className={i === current ? 'bg-muted/50' : ''}>
+                  <TableCell className="font-medium">{l.name}</TableCell>
+                  <TableCell className="text-right tabular-nums">×{l.showFactor}</TableCell>
+                  <TableCell className="text-right tabular-nums">{online ? formatMoney(online) : '–'}</TableCell>
+                  <TableCell className="text-right tabular-nums">{l.weeklyCost ? formatMoney(l.weeklyCost) : '–'}</TableCell>
+                  <TableCell className="text-right tabular-nums">{l.minPrestige || '–'}</TableCell>
+                  <TableCell className="text-right">
+                    {i === current ? (
+                      <span className="text-xs text-muted-foreground">current</span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={i > current && promotion.prestige < l.minPrestige}
+                        onClick={() => setMessage(setMerchLevel(i) ?? `Merchandise is now ${l.name}.`)}
+                      >
+                        {setup > 0 ? `Switch (${formatMoney(setup)})` : 'Switch'}
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {message && <p className="text-xs text-muted-foreground">{message}</p>}
+        <p className="text-xs text-muted-foreground">
+          Show sales multiply what fans buy at each show. Online sales come in every week from your {MERCH.topSellers} most popular
+          wrestlers{sellers.length > 0 ? `: ${sellers.map((w) => w.name).join(', ')}` : ''}. Moving up costs {MERCH.setupWeeks} weeks of the new level to set up.
+        </p>
+      </CardContent>
+    </Card>
   );
 }

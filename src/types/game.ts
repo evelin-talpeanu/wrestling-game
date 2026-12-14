@@ -162,7 +162,9 @@ export interface Promotion {
   mediaDeals?: MediaDeal[]; // Faza 17: contractele cu parteneri media (TV, streaming, PPV)
   sponsors?: Sponsorship[]; // Faza 17
   bookingStyle?: BookingStyle; // Faza 19: stilul de booking al AI-ului (lipsă = dedus din product)
-  parentId?: string; // Developmental: filiala unei alte promoții (fără bani proprii, rosterul îl gestionează mama)
+  parentId?: string;
+  /** Nivelul de merchandising 0-4 (None, Basic, Standard, Premium, Global); lipsă = 1 (Basic). */
+  merchLevel?: number; // Developmental: filiala unei alte promoții (fără bani proprii, rosterul îl gestionează mama)
 }
 
 /** Stilul de booking al unei promoții AI (Faza 19): meciuri bune, povești sau staruri. */

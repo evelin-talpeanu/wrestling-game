@@ -617,3 +617,22 @@ export const CLAUSES = {
   /** Prima de semnare se împarte pe lunile contractului și se adaugă la valoarea ofertei, cu 10% în plus (banii acum valorează mai mult). */
   signingBonusPremium: 1.1,
 } as const;
+/**
+ * Merchandising pe niveluri (după TEW IX). Fiecare nivel înmulțește vânzările de la show-uri, are un cost săptămânal,
+ * un prestigiu minim și (de la Standard) vânzări online săptămânale: `media popularității celor mai populari 5 × prestige × online`.
+ */
+export const MERCH = {
+  levels: [
+    { name: 'None', showFactor: 0, weeklyCost: 0, minPrestige: 0, online: 0 },
+    { name: 'Basic', showFactor: 1, weeklyCost: 0, minPrestige: 0, online: 0 },
+    { name: 'Standard', showFactor: 1.6, weeklyCost: 3_000, minPrestige: 20, online: 1.5 },
+    { name: 'Premium', showFactor: 2.3, weeklyCost: 8_000, minPrestige: 35, online: 3.5 },
+    { name: 'Global', showFactor: 3, weeklyCost: 20_000, minPrestige: 60, online: 7 },
+  ],
+  defaultLevel: 1,
+  topSellers: 5,
+  /** Trecerea la un nivel mai mare costă `setupWeeks` săptămâni din costul lui; coborârea e gratuită. */
+  setupWeeks: 2,
+  /** AI-ul urcă doar dacă are de 3 ori costul de pornire. */
+  aiMoneyCover: 3,
+} as const;

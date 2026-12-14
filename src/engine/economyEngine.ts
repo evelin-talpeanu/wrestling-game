@@ -1,3 +1,4 @@
+import { showMerchFactor } from './merchEngine';
 import { companySize } from './sizeEngine';
 import { SIZE } from './balance';
 import {
@@ -108,6 +109,8 @@ export function calculateShowFinance(show: Show, wrestlers: readonly Wrestler[],
     ...finance,
     // Mărimea companiei: producția costă mai mult la companiile mari.
     production: Math.round(finance.production * SIZE.production[companySize(promotion)]),
+    // Merchandising: nivelul promoției înmulțește vânzările de la show.
+    merch: Math.round(finance.merch * showMerchFactor(promotion)),
     broadcastSource: income.source,
     ...(income.ppvBuys !== undefined ? { ppvBuys: income.ppvBuys } : {}),
     ...(lost > 0 ? { lostToRival: lost } : {}),
