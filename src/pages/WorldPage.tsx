@@ -157,6 +157,12 @@ function NewsFeed() {
             {promoName(e.promotionId)} <span className="text-emerald-400">reached out</span> to {promoName(e.otherPromotionId ?? '')}
           </>
         );
+      case 'legend':
+        return (
+          <>
+            {wrestlerLink(e)} became a <span className="text-amber-300">legend</span> of {promoName(e.promotionId)}
+          </>
+        );
       case 'traded':
         return (
           <>

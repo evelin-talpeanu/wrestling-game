@@ -11,6 +11,7 @@ import {
   parseStable,
   parseStaffMember,
   parseSchool,
+  parseHistory,
   parseRelationship,
   parseTagTeam,
   parseTitle,
@@ -380,6 +381,7 @@ function validateGameData(d: RawData): GameData {
   } else {
     data.companyRelations = { ...COMPANIES.seed };
   }
+  if (d.history !== undefined) data.history = parseHistory(d.history);
   if (d.loans !== undefined) {
     if (!Array.isArray(d.loans)) throw new Error('Invalid save: loans');
     data.loans = d.loans.map((l, i) => {

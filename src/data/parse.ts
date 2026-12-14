@@ -1,3 +1,4 @@
+import type { ArchivedFeud, ArchivedMatch, ArchivedShow, HistoryArchive, Legend } from '@/types/history';
 import { MAX_TV_DAYS, parseIsoDate, WEEKDAYS } from '@/engine/calendar';
 import type { Weekday } from '@/types/progression';
 import {
@@ -394,6 +395,8 @@ export function parseFeud(raw: unknown, path = 'feud'): Feud {
   };
   const endedWeek = optionalNum(o, 'endedWeek', path, 0, 100_000);
   if (endedWeek !== undefined) feud.endedWeek = endedWeek;
+  const peakHeat = optionalNum(o, 'peakHeat', path, 0, 100);
+  if (peakHeat !== undefined) feud.peakHeat = peakHeat;
   if (o.allies !== undefined) {
     const sides = arr(o.allies, `${path}.allies`);
     const ids = (side: unknown, i: number) =>
@@ -597,4 +600,68 @@ export function parseRelationship(raw: unknown, path: string): Relationship {
     rel.level = level;
   }
   return rel;
+}
+
+
+/** Arhiva istoriei (Faza W1), din salvări și pachete. */
+export function parseHistory(raw: unknown, path = 'history'): HistoryArchive {
+  const o = obj(raw, path);
+  const list = (key: string) => (o[key] === undefined ? [] : arr(o[key], `${path}.${key}`));
+  const matches = list('matches').map((m, i): ArchivedMatch => {
+    const p = `${path}.matches[${i}]`;
+    const x = obj(m, p);
+    const winnerId = typeof x.winnerId === 'string' ? x.winnerId : undefined;
+    const titleId = typeof x.titleId === 'string' ? x.titleId : undefined;
+    return {
+      promotionId: str(x, 'promotionId', p),
+      showId: str(x, 'showId', p),
+      showName: str(x, 'showName', p),
+      week: num(x, 'week', p, 0, 100_000),
+      rating: num(x, 'rating', p, 0, 100),
+      participantIds: idList(x.participantIds, `${p}.participantIds`),
+      ...(winnerId ? { winnerId } : {}),
+      ...(titleId ? { titleId } : {}),
+    };
+  });
+  const shows = list('shows').map((s, i): ArchivedShow => {
+    const p = `${path}.shows[${i}]`;
+    const x = obj(s, p);
+    return {
+      id: str(x, 'id', p),
+      promotionId: str(x, 'promotionId', p),
+      name: str(x, 'name', p),
+      week: num(x, 'week', p, 0, 100_000),
+      type: oneOf(x, 'type', SHOW_TYPES, p),
+      rating: num(x, 'rating', p, 0, 100),
+      attendance: num(x, 'attendance', p, 0, 10_000_000),
+      revenue: num(x, 'revenue', p, -MAX_MONEY, MAX_MONEY),
+    };
+  });
+  const feuds = list('feuds').map((f, i): ArchivedFeud => {
+    const p = `${path}.feuds[${i}]`;
+    const x = obj(f, p);
+    const [a, b] = idList(x.wrestlerIds, `${p}.wrestlerIds`);
+    if (a === undefined || b === undefined) fail(`${p}.wrestlerIds`, 'expected two wrestler ids');
+    const allies = x.allies === undefined ? undefined : arr(x.allies, `${p}.allies`).map((side, j) => idList(side, `${p}.allies[${j}]`));
+    return {
+      id: str(x, 'id', p),
+      promotionId: str(x, 'promotionId', p),
+      wrestlerIds: [a, b],
+      ...(allies && allies.length === 2 ? { allies: [allies[0] ?? [], allies[1] ?? []] as [string[], string[]] } : {}),
+      startedWeek: num(x, 'startedWeek', p, 0, 100_000),
+      endedWeek: num(x, 'endedWeek', p, 0, 100_000),
+      peakHeat: num(x, 'peakHeat', p, 0, 100),
+      segments: num(x, 'segments', p, 0, 100_000),
+      avgRating: num(x, 'avgRating', p, 0, 100),
+      blowOff: x.blowOff === true,
+      titleIds: x.titleIds === undefined ? [] : idList(x.titleIds, `${p}.titleIds`),
+      score: num(x, 'score', p, 0, 1000),
+    };
+  });
+  const legends = list('legends').map((l, i): Legend => {
+    const p = `${path}.legends[${i}]`;
+    const x = obj(l, p);
+    return { wrestlerId: str(x, 'wrestlerId', p), promotionId: str(x, 'promotionId', p), sinceWeek: num(x, 'sinceWeek', p, 0, 100_000) };
+  });
+  return { matches, shows, feuds, legends };
 }

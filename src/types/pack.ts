@@ -1,3 +1,4 @@
+import type { HistoryArchive } from './history';
 import type { Chemistry, Contract, Promotion, Relationship, StaffMember, TagTeam, Title, TrainingSchool, Wrestler } from './game';
 
 export const PACK_FORMAT = 'wrestling-game-pack';
@@ -24,4 +25,5 @@ export interface DataPack {
   staff?: StaffMember[]; // Personalul; lipsă = cel din seed
   schools?: TrainingSchool[]; // Școlile de antrenament; lipsă = cele din seed
   relationships?: Relationship[]; // Relațiile dintre wrestleri; lipsă = cele din seed
+  history?: HistoryArchive; // Faza W1: istoria lumii (legende, storyline-uri, meciuri și show-uri record); lipsă = fără istorie
 }

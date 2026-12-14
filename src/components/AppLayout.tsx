@@ -22,6 +22,7 @@ const NAV = [
   { to: '/broadcasting', label: 'Media' },
   { to: '/world', label: 'World' },
   { to: '/history', label: 'History' },
+  { to: '/hall-of-fame', label: 'Hall of Fame' },
   { to: '/editor', label: 'Editor' },
   { to: '/save', label: 'Save' },
 ] as const;

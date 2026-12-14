@@ -1,3 +1,4 @@
+import type { HistoryArchive } from './history';
 import type { Chemistry, Contract, Feud, LedgerEntry, Promotion, Relationship, Segment, Show, TalentLoan, Stable, StaffMember, TagTeam, Title, TrainingSchool, VenueId, Wrestler } from './game';
 import type { StatChanges } from './progression';
 import type { RivalOffer } from './contract';
@@ -36,6 +37,7 @@ export interface GameData {
   relationships?: Relationship[]; // Relațiile dintre wrestleri; lipsă = cele din seed
   /** Relațiile dintre companii: cheia `a|b` (id-uri sortate) → -100..100; lipsă = cele din seed. */
   companyRelations?: Record<string, number>;
+  history?: HistoryArchive; // Faza W1: arhiva istoriei (meciuri și show-uri record, storyline-uri, legende)
   loans?: TalentLoan[]; // Împrumuturile jucătorului (doar săptămâna curentă contează)
   /** Dreptul de prim refuz: absolvent → { promoția, săptămâna până la care AI-ul nu-l poate semna }. */
   firstRefusal?: Record<string, { promotionId: string; untilWeek: number }>;

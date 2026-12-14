@@ -718,3 +718,27 @@ export const ASSISTANT = {
   storylineSkill: 40,
   styleSkill: 70,
 } as const;
+
+/** Arhiva istoriei (Faza W1): ce se păstrează și cum se câștigă statutul de legendă. */
+export const HISTORY = {
+  showsKept: 20,
+  crowdsKept: 10,
+  matchesKept: 50,
+  /** Scorul unui storyline: heat maxim × 0.4 + nota medie × 0.4 + segmente (cel mult 15) + blow-off 8 + titlu 5. */
+  feudHeatWeight: 0.4,
+  feudRatingWeight: 0.4,
+  feudSegmentsCap: 15,
+  feudBlowOffBonus: 8,
+  feudTitleBonus: 5,
+  /** Un storyline „mare” are scorul de cel puțin 60. */
+  greatFeudScore: 60,
+  /** Legende: 10 pe domnie + 0.5 pe săptămână de campion (titlurile secundare la jumătate), 3 pe meci de top, 10 pe storyline mare. */
+  legendPerReign: 10,
+  legendPerTitleWeek: 0.5,
+  legendMinorTitleShare: 0.5,
+  legendPerMatch: 3,
+  legendPerFeud: 10,
+  legendScore: 100,
+  legendPopularity: 60,
+  legendRespect: 10,
+} as const;

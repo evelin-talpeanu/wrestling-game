@@ -16,7 +16,7 @@ import {
   seedWorld,
   seedWrestlers,
 } from './index';
-import { parseChemistry, parseContract, parseList, parsePromotion, parseRelationship, parseSchool, parseStaffMember, parseTagTeam, parseTitle, parseWrestler } from './parse';
+import { parseChemistry, parseContract, parseHistory, parseList, parsePromotion, parseRelationship, parseSchool, parseStaffMember, parseTagTeam, parseTitle, parseWrestler } from './parse';
 
 /** Id-ul pachetului implicit (datele din seed, ficționale). */
 export const DEFAULT_PACK_ID = 'default';
@@ -73,6 +73,7 @@ export function parsePack(raw: unknown): DataPack {
     ...(raw.staff !== undefined ? { staff: parseList(raw.staff, parseStaffMember, 'staff') } : {}),
     ...(raw.schools !== undefined ? { schools: parseList(raw.schools, parseSchool, 'schools') } : {}),
     ...(raw.relationships !== undefined ? { relationships: parseList(raw.relationships, parseRelationship, 'relationships') } : {}),
+    ...(raw.history !== undefined ? { history: parseHistory(raw.history) } : {}),
   };
 }
 
@@ -210,5 +211,6 @@ export function packFromGame(data: GameData, id: string, name: string): DataPack
     ...(data.staff ? { staff: structuredClone(data.staff) } : {}),
     ...(data.schools ? { schools: structuredClone(data.schools) } : {}),
     ...(data.relationships ? { relationships: cleanRelationships(structuredClone(data.relationships), wrestlers) } : {}),
+    ...(data.history ? { history: structuredClone(data.history) } : {}),
   });
 }

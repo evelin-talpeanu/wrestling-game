@@ -1,3 +1,4 @@
+import { archiveFeuds, archiveShows, crownLegends, emptyHistory, trackPeakHeat } from '@/engine/historyEngine';
 import { assistantBook as assistantBookEngine, type AssistantMode } from '@/engine/assistantEngine';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
@@ -258,6 +259,7 @@ export function createInitialGameData(
     schools: cleanSchools(structuredClone(pack?.schools ?? seedSchools), world.promotions),
     firstRefusal: {},
     relationships: cleanRelationships(structuredClone(pack?.relationships ?? seedRelationships), world.wrestlers),
+    ...(pack?.history ? { history: structuredClone(pack.history) } : {}),
     companyRelations: pack ? {} : { ...COMPANIES.seed },
     loans: [],
   };
@@ -287,6 +289,7 @@ export function pickGameData(s: GameData): GameData {
     ...(s.staff ? { staff: s.staff } : {}),
     ...(s.schools ? { schools: s.schools } : {}),
     ...(s.relationships ? { relationships: s.relationships } : {}),
+    ...(s.history ? { history: s.history } : {}),
     ...(s.companyRelations ? { companyRelations: s.companyRelations } : {}),
     ...(s.loans ? { loans: s.loans } : {}),
     ...(s.firstRefusal ? { firstRefusal: s.firstRefusal } : {}),
@@ -640,9 +643,13 @@ export const useGameStore = create<GameState>()(
                     calculateWeeklyPayroll(s.contracts, promotion.id, appearedInShows([...earlier, outcome.show])) -
                     calculateWeeklyPayroll(s.contracts, promotion.id, appearedInShows(earlier)),
                 };
+          // Faza W1: show-ul și storyline-urile încheiate (blow-off) intră în arhivă.
+          const feudsAfter = trackPeakHeat(outcome.feuds);
+          const history = archiveFeuds(archiveShows(s.history ?? emptyHistory(), [show]), s.feuds, feudsAfter, [...s.showHistory, show]);
           set({
+            history,
             titles: outcome.titles,
-            feuds: outcome.feuds,
+            feuds: feudsAfter,
             wrestlers: outcome.wrestlers,
             chemistry: outcome.chemistry,
             tagTeams: outcome.tagTeams,
@@ -897,12 +904,23 @@ export const useGameStore = create<GameState>()(
           const showed = new Set([...weekShows, ...(ai?.shows ?? [])].map((x) => x.promotionId));
           const titles = titleInactivity(vacateDeparted(ai?.titles ?? s.titles, departures, finishedWeek), showed, finishedWeek);
           const feuds = endDepartedFeuds(
-            weeklyFeudDecay(ai?.feuds ?? s.feuds, weekShows, finishedWeek, promotion.id),
+            weeklyFeudDecay(trackPeakHeat(ai?.feuds ?? s.feuds), weekShows, finishedWeek, promotion.id),
             departures,
             finishedWeek,
           );
+          // Faza W1: show-urile AI și storyline-urile încheiate săptămâna asta intră în arhivă; la anul nou, legendele.
+          const archived = archiveFeuds(
+            archiveShows(s.history ?? emptyHistory(), ai?.shows ?? []),
+            s.feuds,
+            feuds,
+            [...s.showHistory, ...s.worldShows, ...(ai?.shows ?? [])],
+          );
+          const legends = newYear
+            ? crownLegends(archived, worldWrestlers, contracts.filter((c) => !s.promotions.find((p) => p.id === c.promotionId)?.parentId), titles, finishedWeek)
+            : { history: archived, wrestlers: worldWrestlers, crowned: [] };
           const news = [
             ...(ai?.news ?? []),
+            ...legends.crowned.map((l) => ({ week: finishedWeek, promotionId: l.promotionId, wrestlerId: l.wrestlerId, kind: 'legend' as const })),
             ...(backstage?.news ?? []),
             ...(house ? injuryNews(house.injuries, promotion.id, finishedWeek) : []),
             ...aiDepartures(expired, s.playerPromotionId, finishedWeek),
@@ -923,7 +941,7 @@ export const useGameStore = create<GameState>()(
           set({
             currentDay: outcome.currentDay,
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
-            wrestlers: releaseManagersByContract(worldWrestlers, contracts),
+            wrestlers: releaseManagersByContract(legends.wrestlers, contracts),
             // Bunăvoința AI și primele de semnare ale contractelor AI noi ies din banii promoțiilor.
             promotions: chargeAiClauseCosts(
               chargeSigningBonuses(s.contracts, contracts, diplomacy.promotions, s.playerPromotionId),
@@ -938,6 +956,7 @@ export const useGameStore = create<GameState>()(
             staff,
             schools: graduation?.schools ?? s.schools ?? [],
             relationships: [...relationships, ...(graduation?.relationships ?? [])],
+            history: legends.history,
             companyRelations,
             // Împrumuturile țin doar o săptămână.
             loans: [],

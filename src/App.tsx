@@ -11,6 +11,7 @@ import { EditorPage } from '@/pages/EditorPage';
 import { DevelopmentalPage } from '@/pages/DevelopmentalPage';
 import { StaffPage } from '@/pages/StaffPage';
 import { SchoolsPage } from '@/pages/SchoolsPage';
+import { HallOfFamePage } from '@/pages/HallOfFamePage';
 import { ShowHistoryPage } from '@/pages/ShowHistoryPage';
 import { ShowResultsPage } from '@/pages/ShowResultsPage';
 import { TitlesPage } from '@/pages/TitlesPage';
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="booker" element={<BookerPage />} />
           <Route path="results" element={<ShowResultsPage />} />
           <Route path="history" element={<ShowHistoryPage />} />
+          <Route path="hall-of-fame" element={<HallOfFamePage />} />
           <Route path="titles" element={<TitlesPage />} />
           <Route path="feuds" element={<FeudsPage />} />
           <Route path="contracts" element={<ContractsPage />} />

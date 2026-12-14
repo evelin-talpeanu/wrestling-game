@@ -77,6 +77,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "endedWeek": 1937,
       "heat": 100,
       "id": "p-apex-spectacle-feud-w1929",
+      "peakHeat": 85,
       "promotionId": "p-apex-spectacle",
       "startedWeek": 1929,
       "wrestlerIds": [
@@ -88,6 +89,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "endedWeek": 1937,
       "heat": 100,
       "id": "p-undertow-pro-feud-w1929",
+      "peakHeat": 100,
       "promotionId": "p-undertow-pro",
       "startedWeek": 1929,
       "wrestlerIds": [
@@ -99,6 +101,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "endedWeek": 1937,
       "heat": 70,
       "id": "p-chw-proving-ground-feud-w1929",
+      "peakHeat": 60,
       "promotionId": "p-chw-proving-ground",
       "startedWeek": 1929,
       "wrestlerIds": [
@@ -110,6 +113,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "endedWeek": 1937,
       "heat": 50,
       "id": "p-apex-next-feud-w1929",
+      "peakHeat": 40,
       "promotionId": "p-apex-next",
       "startedWeek": 1929,
       "wrestlerIds": [
@@ -121,6 +125,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "endedWeek": 1945,
       "heat": 50,
       "id": "p-apex-spectacle-feud-w1937",
+      "peakHeat": 50,
       "promotionId": "p-apex-spectacle",
       "startedWeek": 1937,
       "wrestlerIds": [
@@ -132,6 +137,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "endedWeek": 1945,
       "heat": 100,
       "id": "p-undertow-pro-feud-w1937",
+      "peakHeat": 100,
       "promotionId": "p-undertow-pro",
       "startedWeek": 1937,
       "wrestlerIds": [
@@ -143,6 +149,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "endedWeek": 1945,
       "heat": 80,
       "id": "p-chw-proving-ground-feud-w1937",
+      "peakHeat": 70,
       "promotionId": "p-chw-proving-ground",
       "startedWeek": 1937,
       "wrestlerIds": [
@@ -154,6 +161,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "endedWeek": 1945,
       "heat": 60,
       "id": "p-apex-next-feud-w1937",
+      "peakHeat": 60,
       "promotionId": "p-apex-next",
       "startedWeek": 1937,
       "wrestlerIds": [
@@ -164,6 +172,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
     {
       "heat": 55,
       "id": "p-apex-spectacle-feud-w1945",
+      "peakHeat": 55,
       "promotionId": "p-apex-spectacle",
       "startedWeek": 1945,
       "wrestlerIds": [
@@ -174,6 +183,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
     {
       "heat": 55,
       "id": "p-undertow-pro-feud-w1945",
+      "peakHeat": 55,
       "promotionId": "p-undertow-pro",
       "startedWeek": 1945,
       "wrestlerIds": [
@@ -184,6 +194,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
     {
       "heat": 40,
       "id": "p-chw-proving-ground-feud-w1945",
+      "peakHeat": 40,
       "promotionId": "p-chw-proving-ground",
       "startedWeek": 1945,
       "wrestlerIds": [
@@ -194,6 +205,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
     {
       "heat": 25,
       "id": "p-apex-next-feud-w1945",
+      "peakHeat": 30,
       "promotionId": "p-apex-next",
       "startedWeek": 1945,
       "wrestlerIds": [
