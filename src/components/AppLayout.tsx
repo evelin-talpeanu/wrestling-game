@@ -1,3 +1,4 @@
+import { companySize, rosterStatus, SIZE_LABELS } from '@/engine/sizeEngine';
 import { CalendarArrowUp, CheckCircle2, CircleDashed, CircleSlash, Clapperboard } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
@@ -27,6 +28,14 @@ const NAV = [
 export function AppLayout() {
   const day = useGameStore((s) => s.currentDay);
   const promotion = useGameStore(selectPlayerPromotion);
+  const promotions = useGameStore((s) => s.promotions);
+  const contracts = useGameStore((s) => s.contracts);
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  // Mărimea companiei: câți wrestleri are (cu filialele) față de minimul mărimii.
+  const roster = useMemo(
+    () => (promotion ? rosterStatus(promotion, promotions, contracts, wrestlers) : { count: 0, minimum: 0 }),
+    [promotion, promotions, contracts, wrestlers],
+  );
   const todayShow = useGameStore(selectTodayShow);
   const schedule = useGameStore(selectSchedule);
   const next = useMemo(() => nextShow(day, schedule), [day, schedule]);
@@ -85,6 +94,11 @@ export function AppLayout() {
               valueClass={(promotion?.money ?? 0) < 0 ? 'text-red-400' : undefined}
             />
             <HeaderStat label="Prestige" value={String(promotion?.prestige ?? 0)} />
+            <HeaderStat
+              label="Size"
+              value={promotion ? `${SIZE_LABELS[companySize(promotion)]}${roster.count < roster.minimum ? ` · roster ${roster.count}/${roster.minimum}` : ""}` : "—"}
+              valueClass={roster.count < roster.minimum ? "text-red-400" : undefined}
+            />
           </dl>
 
           <div className="ml-auto flex items-center gap-3">

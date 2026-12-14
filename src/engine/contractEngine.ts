@@ -1,6 +1,8 @@
 import type { ContractLength, ContractOffer, ContractType, OfferOutcome } from '@/types/contract';
 import type { Contract, Promotion, Wrestler } from '@/types/game';
-import { CONTRACTS, MORALE } from './balance';
+import { CONTRACTS, MORALE, SIZE } from './balance';
+import { homeRegion, popularityIn } from './regionEngine';
+import { perceptionOf } from './sizeEngine';
 import { personalityOf } from './personality';
 
 export { CONTRACTS } from './balance';
@@ -29,8 +31,10 @@ export function askingWage(
         : 1;
   const prestige = 1 - (promotion.prestige - 50) * CONTRACTS.prestigePerPoint;
   const greed = personalityOf(wrestler) === 'MoneyDriven' ? MORALE.moneyDrivenWage : 1;
+  // Percepția: un star mai mare decât compania cere mai mult, un necunoscut mai puțin (popularitatea din regiunea ei).
+  const perception = SIZE.wage[perceptionOf(popularityIn(wrestler, homeRegion(promotion)), promotion.prestige)];
   return roundWage(
-    raw * CONTRACTS.push[wrestler.push] * CONTRACTS.type[type] * CONTRACTS.length[lengthWeeks] * morale * prestige * greed,
+    raw * CONTRACTS.push[wrestler.push] * CONTRACTS.type[type] * CONTRACTS.length[lengthWeeks] * morale * prestige * greed * perception,
   );
 }
 

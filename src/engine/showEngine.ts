@@ -1,3 +1,4 @@
+import { mainEventPerceptionModifier } from './sizeEngine';
 import { applyCommentary, crewSegmentModifier } from './staffEngine';
 import type { Segment, Show } from '@/types/game';
 import type { Rng, SegmentResult, SimulationContext } from '@/types/simulation';
@@ -119,7 +120,7 @@ export function runShow(show: Show, baseCtx: SimulationContext, rng: Rng = Math.
   const ctx: SimulationContext = { ...baseCtx, showType };
   // Faza 14: publicul de PPV pornește mai încins, cel de house show mai rece.
   let heat = ctx.promotion.prestige + SHOW_TYPE_RULES[showType].crowdBonus;
-  const segments = show.segments.map((segment) => {
+  const segments = show.segments.map((segment, index) => {
     const result = simulateSegment(segment, ctx, rng);
     let rating = result.rating;
     const notes = [...result.notes];
@@ -136,6 +137,13 @@ export function runShow(show: Show, baseCtx: SimulationContext, rng: Rng = Math.
     if (Math.round(crowd) !== 0) {
       rating += crowd;
       notes.push(crowd > 0 ? `The crowd was hot (${signed(crowd)}).` : `The crowd was flat (${signed(crowd)}).`);
+    }
+
+    // Percepția: un Main Event cu necunoscuți pentru companie nu convinge.
+    const perception = mainEventPerceptionModifier(segment, index === show.segments.length - 1, ctx.wrestlers, ctx.promotion.prestige);
+    if (perception.modifier !== 0) {
+      rating += perception.modifier;
+      if (perception.note) notes.push(perception.note);
     }
 
     rating = clampRating(rating);

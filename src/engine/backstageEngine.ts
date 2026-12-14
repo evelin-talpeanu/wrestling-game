@@ -1,3 +1,6 @@
+import { perceptionOf } from './sizeEngine';
+import { homeRegion, popularityIn } from './regionEngine';
+import { SIZE } from './balance';
 import type { Contract, Personality, Promotion, Show, Wrestler } from '@/types/game';
 import { INCIDENT_TYPES, type WorldEvent } from '@/types/world';
 import { MORALE } from './balance';
@@ -73,6 +76,14 @@ export function moraleCauses(w: Wrestler, contract: Contract, promotion: Promoti
       if (winnerIdsOf(s).includes(w.id)) delta += MORALE.win;
       else delta += MORALE.loss + (w.push === 'Main Event' || w.push === 'Upper Midcard' ? MORALE.pushedLoss : 0);
     }
+  }
+  // Percepția: un Major Star ținut sub Upper Midcard se simte irosit.
+  if (
+    perceptionOf(popularityIn(w, homeRegion(promotion)), promotion.prestige) === 'MajorStar' &&
+    w.push !== 'Main Event' &&
+    w.push !== 'Upper Midcard'
+  ) {
+    delta += SIZE.underusedMorale;
   }
   // Banii: comparat cu cererea unui wrestler cu moral neutru, ca moralul să nu se hrănească singur.
   const fair = askingWage({ ...w, morale: 60 }, promotion, contract.type, 52);

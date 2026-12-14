@@ -1,3 +1,4 @@
+import { companySize, SIZE_LABELS } from '@/engine/sizeEngine';
 import { Flame, Globe, Newspaper, Trophy, Users } from 'lucide-react';
 import { MEDIA_PARTNERS, SPONSORS } from '@/engine/broadcastEngine';
 import { useMemo, useState } from 'react';
@@ -285,6 +286,7 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
         <dl className="flex flex-wrap gap-x-8 gap-y-2 pt-1 text-sm">
           <Stat label="Money" value={formatMoney(promotion.money)} />
           <Stat label="Prestige" value={String(promotion.prestige)} />
+          <Stat label="Size" value={SIZE_LABELS[companySize(promotion)]} />
           <Stat label="Roster" value={String(roster.length)} />
           <Stat label="Last show" value={latest ? String(latest.overallRating ?? 0) : '—'} />
           <Stat

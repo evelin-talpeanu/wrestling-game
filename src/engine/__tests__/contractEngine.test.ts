@@ -63,7 +63,12 @@ describe('askingWage', () => {
     expect(askingWage({ ...midcarder, morale: 30 }, promotion, 'Exclusive', 26)).toBe(2700); // 2702.5
     expect(askingWage({ ...midcarder, morale: 90 }, promotion, 'Exclusive', 26)).toBe(2250); // 2232.5
     expect(askingWage(midcarder, { ...promotion, prestige: 100 }, 'Exclusive', 26)).toBe(2000); // 1997.5
-    expect(askingWage(midcarder, { ...promotion, prestige: 0 }, 'Exclusive', 26)).toBe(2700); // 2702.5
+    // Prestigiu 0: wrestlerul e Major Star pentru companie (×1.2). 2702.5 × 1.2 = 3243
+    expect(askingWage(midcarder, { ...promotion, prestige: 0 }, 'Exclusive', 26)).toBe(3250);
+    // Un necunoscut pentru companie cere mai puțin (×0.9).
+    expect(askingWage({ ...midcarder, popularity: 10 }, { ...promotion, prestige: 60 }, 'Exclusive', 26)).toBeLessThan(
+      askingWage({ ...midcarder, popularity: 10 }, { ...promotion, prestige: 15 }, 'Exclusive', 26),
+    );
   });
 
   it('never goes below the minimum wage', () => {

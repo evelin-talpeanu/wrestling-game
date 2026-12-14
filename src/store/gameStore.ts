@@ -41,6 +41,7 @@ import { homeRegion, seedRegions } from '@/engine/regionEngine';
 import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
 import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from '@/engine/broadcastEngine';
 import { titleInactivity } from '@/engine/titleEngine';
+import { applyRosterMinimum } from '@/engine/sizeEngine';
 import { aiHireStaff, crewOf, fireStaff, freeOrphans, hireStaff, payStaff } from '@/engine/staffEngine';
 import { aiDevelopmentMoves, developmentTraining, familyContract, moveContract, settleChildFinances } from '@/engine/developmentEngine';
 import { plannedAiShows, rivalShow, rumourNews, showNews } from '@/engine/worldEngine';
@@ -701,7 +702,8 @@ export const useGameStore = create<GameState>()(
           const staffWages = Object.entries(staffPaid.paid).reduce((sum, [id, amount]) => (playerFamilyIds.has(id) ? sum + amount : sum), 0);
           const settled = settleChildFinances(aiBroadcastDeals(staffPaid.promotions, s.playerPromotionId, nextWeek));
           const staff = aiHireStaff(settled.promotions, s.staff ?? [], s.playerPromotionId);
-          const promotions = settled.promotions;
+          // Mărimea companiei: sub rosterul minim, prestigiul scade cu 1.
+          const promotions = applyRosterMinimum(settled.promotions, rivals.contracts, outcome.wrestlers).promotions;
           const devIncome = settled.transfers[promotion.id] ?? 0;
           // Developmental: antrenamentul săptămânal al wrestlerilor de la filiale.
           const trained = developmentTraining(outcome.wrestlers, rivals.contracts, promotions, rng.next).wrestlers;

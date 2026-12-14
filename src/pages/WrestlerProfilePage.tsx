@@ -18,7 +18,8 @@ import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
 import { Button } from '@/components/ui/button';
 import { GIMMICK } from '@/engine/storylineEngine';
 import { PERSONALITY_HINTS, PERSONALITY_LABELS, personalityOf } from '@/engine/backstageEngine';
-import { popularityIn, regionName } from '@/engine/regionEngine';
+import { homeRegion, popularityIn, regionName } from '@/engine/regionEngine';
+import { companySize, PERCEPTION_LABELS, perceptionOf, SIZE_LABELS } from '@/engine/sizeEngine';
 import { REGION_IDS, type Wrestler } from '@/types/game';
 import { ageLearningFactor, potentialOf, skillsOf } from '@/engine/skillEngine';
 
@@ -35,6 +36,7 @@ export function WrestlerProfilePage() {
   const change = useGameStore((s) => (wrestlerId ? s.lastShowChanges[wrestlerId] : undefined));
   const contract = useGameStore((s) => s.contracts.find((c) => c.wrestlerId === wrestlerId));
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const playerPromotion = useGameStore((s) => s.promotions.find((p) => p.id === s.playerPromotionId));
   const employer = useGameStore((s) => s.promotions.find((p) => p.id === contract?.promotionId));
   const ours = contract?.promotionId === playerPromotionId;
   const contracts = useGameStore((s) => s.contracts);
@@ -56,6 +58,8 @@ export function WrestlerProfilePage() {
 
   const style = primaryStyle(wrestler);
   const extra = skillsOf(wrestler);
+  // Percepția: față de promoția lui sau, pentru agenții liberi, față de promoția jucătorului.
+  const perceivedBy = employer ?? playerPromotion;
   const relations = chemistryFor(wrestler.id, chemistry);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
   const held = titlesHeldBy(wrestler.id, titles);
@@ -134,6 +138,15 @@ export function WrestlerProfilePage() {
               </p>
             )}
             <StatBar label="Morale" value={wrestler.morale} delta={0} />
+            {perceivedBy && (
+              <p className="text-xs text-muted-foreground">
+                Seen as a{" "}
+                <span className="font-medium text-foreground">
+                  {PERCEPTION_LABELS[perceptionOf(popularityIn(wrestler, homeRegion(perceivedBy)), perceivedBy.prestige)]}
+                </span>{" "}
+                by {perceivedBy.name} fans ({SIZE_LABELS[companySize(perceivedBy)]} company)
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               <span className="font-medium text-foreground">{PERSONALITY_LABELS[personalityOf(wrestler)]}</span> ·{' '}
               {PERSONALITY_HINTS[personalityOf(wrestler)]}

@@ -411,3 +411,10 @@ export interface ShowCrew {
   colourId?: string;
   commentary: number;     // Puncte adăugate notei show-ului (negativ = penalizare)
 }
+
+/** Mărimea companiei (după TEW IX), derivată din prestigiu. */
+export type CompanySize = 'Insignificant' | 'Tiny' | 'Small' | 'Medium' | 'Big' | 'Huge' | 'Titanic';
+export const COMPANY_SIZES: readonly CompanySize[] = ['Insignificant', 'Tiny', 'Small', 'Medium', 'Big', 'Huge', 'Titanic'];
+
+/** Percepția unui wrestler față de o companie (după TEW IX): popularitatea lui comparată cu prestigiul ei. */
+export type Perception = 'MajorStar' | 'Star' | 'WellKnown' | 'Recognisable' | 'Unknown';

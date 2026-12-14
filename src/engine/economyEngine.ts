@@ -1,3 +1,5 @@
+import { companySize } from './sizeEngine';
+import { SIZE } from './balance';
 import {
   VENUE_IDS,
   type LedgerEntry,
@@ -104,6 +106,8 @@ export function calculateShowFinance(show: Show, wrestlers: readonly Wrestler[],
   const finance = financeFor(show.venueId ?? bestVenue(base, star, type), show.ticketPrice ?? ECONOMY.referencePrice, base, star, type, income.amount);
   return {
     ...finance,
+    // Mărimea companiei: producția costă mai mult la companiile mari.
+    production: Math.round(finance.production * SIZE.production[companySize(promotion)]),
     broadcastSource: income.source,
     ...(income.ppvBuys !== undefined ? { ppvBuys: income.ppvBuys } : {}),
     ...(lost > 0 ? { lostToRival: lost } : {}),

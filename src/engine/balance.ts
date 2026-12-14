@@ -528,3 +528,23 @@ export const STAFF = {
   /** AI-ul angajează un rol lipsă dacă are `>= 6` salarii lunare în bani. */
   affordMonths: 6,
 } as const;
+/** Mărimea companiei și percepția (după TEW IX). */
+export const SIZE = {
+  /** Prestigiul minim al fiecărei mărimi (Insignificant de la 0). */
+  minPrestige: { Insignificant: 0, Tiny: 10, Small: 20, Medium: 35, Big: 50, Huge: 65, Titanic: 80 },
+  /** Costul de producție al unui show se înmulțește cu mărimea. */
+  production: { Insignificant: 0.3, Tiny: 0.5, Small: 0.75, Medium: 1, Big: 1.5, Huge: 2, Titanic: 3 },
+  /** Rosterul minim (wrestleri cu contract la promoție și filialele ei); sub el, prestigiul scade cu 1 pe săptămână. */
+  rosterMinimum: { Insignificant: 0, Tiny: 4, Small: 6, Medium: 8, Big: 10, Huge: 12, Titanic: 14 },
+  /** Percepția: Major Star peste prestigiu + 6; Star >= 90% din prestigiu; Well Known >= 75%; Recognisable >= 50%. */
+  majorStarAbove: 6,
+  starRatio: 0.9,
+  wellKnownRatio: 0.75,
+  recognisableRatio: 0.5,
+  /** Cererea salarială după percepție. */
+  wage: { MajorStar: 1.2, Star: 1, WellKnown: 1, Recognisable: 1, Unknown: 0.9 },
+  /** Un Major Star ținut sub Upper Midcard pierde moral în fiecare săptămână. */
+  underusedMorale: -2,
+  /** Main Event-ul unui show cu participanți în medie Unknown pentru companie: `-3`. */
+  unknownMainEvent: -3,
+} as const;
