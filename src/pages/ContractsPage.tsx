@@ -142,6 +142,7 @@ export function ContractsPage() {
                       {TYPE_LABEL[c.type]}
                       {c.clauses?.creativeControl && <span className="ml-1 text-xs text-amber-300" title="Creative control">CC</span>}
                       {c.clauses?.ironClad && <span className="ml-1 text-xs text-sky-300" title="Iron clad">IC</span>}
+                      {c.clauses?.travel && <span className="ml-1 text-xs text-emerald-300" title="Travel paid">TR</span>}
                       {c.promotionId !== playerPromotionId && (
                         <div className="text-xs text-sky-300">At {promoName(c.promotionId)}</div>
                       )}
@@ -278,11 +279,13 @@ function NegotiationPanel({
   // Clauzele (după TEW IX): fiecare scade cererea; prima de semnare se plătește la semnare.
   const [creativeControl, setCreativeControl] = useState(current?.clauses?.creativeControl ?? false);
   const [ironClad, setIronClad] = useState(current?.clauses?.ironClad ?? false);
+  const [travel, setTravel] = useState(current?.clauses?.travel ?? false);
   const [bonus, setBonus] = useState(0);
   const [winBonus, setWinBonus] = useState(current?.clauses?.winBonus ?? 0);
   const clauses: ContractClauses = {
     ...(creativeControl ? { creativeControl: true } : {}),
     ...(ironClad ? { ironClad: true } : {}),
+    ...(travel ? { travel: true } : {}),
     ...(Number.isFinite(bonus) && bonus > 0 ? { signingBonus: Math.round(bonus) } : {}),
     ...(Number.isFinite(winBonus) && winBonus > 0 ? { winBonus: Math.round(winBonus) } : {}),
   };
@@ -410,6 +413,10 @@ function NegotiationPanel({
                 <label className="flex items-center gap-2" title="Releasing costs the whole remaining wage; asks 10% less">
                   <input type="checkbox" checked={ironClad} onChange={(e) => setIronClad(e.target.checked)} />
                   Iron clad
+                </label>
+                <label className="flex items-center gap-2" title="You pay $200 per appearance ($800 abroad); asks 5% less">
+                  <input type="checkbox" checked={travel} onChange={(e) => setTravel(e.target.checked)} />
+                  Travel
                 </label>
               </div>
               <Button disabled={!Number.isFinite(wage) || wage <= 0} onClick={() => offer(wage)}>

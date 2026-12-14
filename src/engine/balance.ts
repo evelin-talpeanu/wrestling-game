@@ -638,6 +638,13 @@ export const CLAUSES = {
   aiBonusMonths: 2,
   /** Bonus pe victorii: în negociere, fiecare dolar pe victorie valorează 1.5 dolari pe lună (cam 1.5 victorii pe lună). */
   winBonusWinsPerMonth: 1.5,
+  /** AI: bonus pe victorii de 3% din salariul lunar (rotunjit la $100) pentru wrestlerii cu popularitate de cel puțin 55; salariul scade cu cât valorează. */
+  aiWinBonusPopularity: 55,
+  aiWinBonusShare: 0.03,
+  /** Travel: compania plătește drumul la fiecare apariție într-un show principal ($200, $800 în afara regiunii de bază); cererea ×0.95. */
+  travelFactor: 0.95,
+  travelCost: 200,
+  travelAbroadCost: 800,
 } as const;
 /**
  * Merchandising pe niveluri (după TEW IX). Fiecare nivel înmulțește vânzările de la show-uri, are un cost săptămânal,
@@ -701,4 +708,7 @@ export const COMPANIES = {
   aiGoodwillMinMoney: 100_000,
   /** Schimburi: AI-ul acceptă dacă relația e peste Hostile și valoarea primită >= valoarea dată × (1 - relație / 400); după schimb, +5. */
   tradeGain: 5,
+  /** AI: două companii AI Friendly sau mai bine au 3% șansă pe săptămână să schimbe între ele doi wrestleri de valoare apropiată (cel mult 10 diferență). */
+  aiTradeChance: 0.03,
+  aiTradeMaxGap: 10,
 } as const;

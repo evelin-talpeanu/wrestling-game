@@ -141,7 +141,11 @@ export function releaseManagers(wrestlers: readonly Wrestler[], contracts: reado
 
 /** Cât reduce clauzele cererea salarială: creative control ×0.85, iron clad ×0.9. */
 export function clauseFactor(clauses: ContractClauses | undefined): number {
-  return (clauses?.creativeControl ? CLAUSES.creativeControlFactor : 1) * (clauses?.ironClad ? CLAUSES.ironCladFactor : 1);
+  return (
+    (clauses?.creativeControl ? CLAUSES.creativeControlFactor : 1) *
+    (clauses?.ironClad ? CLAUSES.ironCladFactor : 1) *
+    (clauses?.travel ? CLAUSES.travelFactor : 1)
+  );
 }
 
 /** Valoarea lunară a unei oferte: salariul plus prima de semnare împărțită pe lunile contractului (cu 10% în plus). */
@@ -158,7 +162,7 @@ export function offerValue(offer: Pick<ContractOffer, 'wagePerMonth' | 'lengthWe
 export function hasClauses(clauses: ContractClauses | undefined): clauses is ContractClauses {
   return (
     !!clauses &&
-    (clauses.creativeControl === true || clauses.ironClad === true || (clauses.signingBonus ?? 0) > 0 || (clauses.winBonus ?? 0) > 0)
+    (clauses.creativeControl === true || clauses.ironClad === true || (clauses.signingBonus ?? 0) > 0 || (clauses.winBonus ?? 0) > 0 || clauses.travel === true)
   );
 }
 
@@ -179,11 +183,13 @@ export function aiOffer(wrestler: Wrestler, promotion: Promotion, lengthWeeks: C
   const monthly = askingWage(wrestler, promotion, 'Exclusive', lengthWeeks) * clauseFactor(base);
   // Prima de semnare (vedetele): 2 salarii lunare, iar salariul scade cu cât valorează prima pe lună.
   const bonus = wrestler.popularity >= CLAUSES.aiBonusPopularity ? Math.round((monthly * CLAUSES.aiBonusMonths) / 100) * 100 : 0;
-  const clauses: ContractClauses = { ...base, ...(bonus > 0 ? { signingBonus: bonus } : {}) };
+  // Bonus pe victorii (wrestlerii populari): 3% din salariul lunar pe victorie, scăzut din salariu.
+  const winBonus = wrestler.popularity >= CLAUSES.aiWinBonusPopularity ? Math.round((monthly * CLAUSES.aiWinBonusShare) / 100) * 100 : 0;
+  const clauses: ContractClauses = { ...base, ...(bonus > 0 ? { signingBonus: bonus } : {}), ...(winBonus > 0 ? { winBonus } : {}) };
   const months = (lengthWeeks * 12) / 52;
   return {
     type: 'Exclusive',
-    wagePerMonth: roundWage(monthly - (bonus * CLAUSES.signingBonusPremium) / months),
+    wagePerMonth: roundWage(monthly - (bonus * CLAUSES.signingBonusPremium) / months - winBonus * CLAUSES.winBonusWinsPerMonth),
     lengthWeeks,
     ...(hasClauses(clauses) ? { clauses } : {}),
   };
@@ -204,4 +210,39 @@ export function winBonuses(contracts: readonly Contract[], promotionId: string, 
     }
   }
   return total;
+}
+
+/**
+ * Costul de drum al săptămânii (clauza `travel`): pentru fiecare apariție a unui wrestler cu clauza într-un show
+ * principal al promoției (nu house show), $200, sau $800 când show-ul e în afara regiunii de bază a promoției.
+ */
+export function travelCosts(contracts: readonly Contract[], promotion: Pick<Promotion, 'id' | 'region'>, shows: readonly Show[]): number {
+  const travellers = new Set(contracts.filter((c) => c.promotionId === promotion.id && c.clauses?.travel).map((c) => c.wrestlerId));
+  if (travellers.size === 0) return 0;
+  const home = promotion.region ?? 'NorthAmerica';
+  let total = 0;
+  for (const show of shows) {
+    if (show.promotionId !== promotion.id || show.type === 'House') continue;
+    const cost = (show.region ?? home) === home ? CLAUSES.travelCost : CLAUSES.travelAbroadCost;
+    const appeared = new Set(show.segments.flatMap((seg) => [...seg.participantIds, ...(seg.runInId ? [seg.runInId] : [])]));
+    for (const id of appeared) if (travellers.has(id)) total += cost;
+  }
+  return total;
+}
+
+/** Bonusurile pe victorii și drumurile promoțiilor AI (filialele: plătește mama), scăzute din bani. */
+export function chargeAiClauseCosts(
+  promotions: readonly Promotion[],
+  contracts: readonly Contract[],
+  shows: readonly Show[],
+  playerPromotionId: string,
+): Promotion[] {
+  const due = new Map<string, number>();
+  for (const p of promotions) {
+    const payer = p.parentId ?? p.id;
+    if (payer === playerPromotionId) continue;
+    const cost = winBonuses(contracts, p.id, shows) + travelCosts(contracts, p, shows);
+    if (cost > 0) due.set(payer, (due.get(payer) ?? 0) + cost);
+  }
+  return promotions.map((p) => (due.has(p.id) ? { ...p, money: p.money - (due.get(p.id) ?? 0) } : p));
 }

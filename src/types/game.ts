@@ -272,6 +272,7 @@ export interface ContractClauses {
   ironClad?: boolean;        // Concedierea costă tot salariul rămas
   signingBonus?: number;     // Plătită o dată, la semnare
   winBonus?: number;         // Plătit la final de săptămână pentru fiecare victorie în show-urile promoției
+  travel?: boolean;          // Compania plătește drumul la fiecare apariție într-un show principal
 }
 
 export interface Chemistry {

@@ -282,3 +282,51 @@ export function swapContracts(contracts: readonly Contract[], a: Contract, b: Co
     return c;
   });
 }
+/**
+ * Schimburi între companii AI: fiecare pereche de companii-mamă AI cu relația cel puțin Friendly are 3% șansă pe
+ * săptămână să-și schimbe doi wrestleri exclusivi, sănătoși, fără titlu și fără storyline (`protectedIds`), cu valori
+ * apropiate (cel mult 10 diferență; perechea cea mai apropiată). Relația crește cu 5. Știri `traded`.
+ */
+export function aiTrades(
+  promotions: readonly Promotion[],
+  playerPromotionId: string,
+  wrestlers: readonly Wrestler[],
+  contracts: readonly Contract[],
+  relations: CompanyRelations | undefined,
+  protectedIds: ReadonlySet<string>,
+  week: number,
+  rng: Rng = Math.random,
+): { contracts: Contract[]; relations: CompanyRelations; events: WorldEvent[] } {
+  let out = [...contracts];
+  let rel: CompanyRelations = { ...relations };
+  const events: WorldEvent[] = [];
+  const byId = new Map(wrestlers.map((w) => [w.id, w]));
+  const roots = promotions.filter((p) => !p.parentId && p.id !== playerPromotionId);
+  const tradable = (promotionId: string) =>
+    out.filter((c) => {
+      const w = byId.get(c.wrestlerId);
+      return c.promotionId === promotionId && c.type === 'Exclusive' && w && !w.injury && !w.retired && !protectedIds.has(w.id);
+    });
+  for (let i = 0; i < roots.length; i++) {
+    for (let j = i + 1; j < roots.length; j++) {
+      const a = roots[i] as Promotion;
+      const b = roots[j] as Promotion;
+      if (relationOf(rel, promotions, a.id, b.id) < COMPANIES.friendly || rng() >= COMPANIES.aiTradeChance) continue;
+      let best: { ca: Contract; cb: Contract; gap: number } | undefined;
+      for (const ca of tradable(a.id)) {
+        for (const cb of tradable(b.id)) {
+          const gap = Math.abs(tradeValue(byId.get(ca.wrestlerId) as Wrestler) - tradeValue(byId.get(cb.wrestlerId) as Wrestler));
+          if (gap <= COMPANIES.aiTradeMaxGap && (!best || gap < best.gap)) best = { ca, cb, gap };
+        }
+      }
+      if (!best) continue;
+      out = swapContracts(out, best.ca, best.cb, week);
+      rel = adjustRelation(rel, promotions, a.id, b.id, COMPANIES.tradeGain);
+      events.push(
+        { week, promotionId: b.id, wrestlerId: best.ca.wrestlerId, kind: 'traded', otherPromotionId: a.id },
+        { week, promotionId: a.id, wrestlerId: best.cb.wrestlerId, kind: 'traded', otherPromotionId: b.id },
+      );
+    }
+  }
+  return { contracts: out, relations: rel, events };
+}

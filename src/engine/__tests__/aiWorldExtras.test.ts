@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Contract, Promotion } from '@/types/game';
 import { aiFillRoster } from '../careerEngine';
-import { aiDiplomacy, aiLoans, chargeSigningBonuses, evaluateTrade, relationKey, swapContracts, tradeValue } from '../companyEngine';
-import { aiClausesFor, aiOffer, askingWage, winBonuses } from '../contractEngine';
+import { aiDiplomacy, aiLoans, aiTrades, chargeSigningBonuses, evaluateTrade, relationKey, swapContracts, tradeValue } from '../companyEngine';
+import { aiClausesFor, aiOffer, askingWage, chargeAiClauseCosts, clauseFactor, travelCosts, winBonuses } from '../contractEngine';
 import { ageStaff } from '../staffEngine';
 import { salesByWrestler, sellerPull } from '../merchEngine';
 import type { Show, StaffMember } from '@/types/game';
@@ -136,5 +136,40 @@ describe('the rest of the gaps', () => {
     const out = ageStaff([young, old], () => 0.99);
     expect(out.staff).toEqual([{ ...young, age: 26, skill: 52 }]);
     expect(out.retired.map((m) => m.id)).toEqual(['o']);
+  });
+});
+
+describe('AI trades, AI win bonuses, travel', () => {
+  it('friendly AI companies swap close-valued wrestlers, never protected ones or the player', () => {
+    const promotions = [promo('a'), promo('b'), promo('me')];
+    const wrestlers = [makeWrestler('x', { popularity: 50, age: 30 }), makeWrestler('y', { popularity: 52, age: 30 }), makeWrestler('m', { popularity: 50, age: 30 })];
+    const contracts = [contract('x', 'a'), contract('y', 'b'), contract('m', 'me')];
+    const friendly = { [relationKey('a', 'b')]: 30, [relationKey('a', 'me')]: 90, [relationKey('b', 'me')]: 90 };
+    const out = aiTrades(promotions, 'me', wrestlers, contracts, friendly, new Set(), 5, () => 0);
+    expect(out.contracts.map((c) => [c.wrestlerId, c.promotionId])).toEqual([
+      ['x', 'b'],
+      ['y', 'a'],
+      ['m', 'me'],
+    ]);
+    expect(out.relations[relationKey('a', 'b')]).toBe(35);
+    expect(out.events).toHaveLength(2);
+    expect(aiTrades(promotions, 'me', wrestlers, contracts, friendly, new Set(['x']), 5, () => 0).events).toEqual([]);
+    expect(aiTrades(promotions, 'me', wrestlers, contracts, {}, new Set(), 5, () => 0).events).toEqual([]);
+  });
+
+  it('AI gives popular wrestlers a win bonus and charges it with travel', () => {
+    const p = promo('p');
+    const offer = aiOffer(makeWrestler('s', { popularity: 55 }), p, 52);
+    expect(offer.clauses?.winBonus).toBeGreaterThan(0);
+    expect(aiOffer(makeWrestler('n', { popularity: 30 }), p, 52).clauses?.winBonus).toBeUndefined();
+    const contracts = [{ ...contract('w', 'p'), clauses: { winBonus: 300, travel: true } }];
+    const seg = { id: 's1', type: 'Match', participantIds: ['w', 'x'], winnerId: 'w' };
+    const show = { promotionId: 'p', type: 'TV', region: 'Europe', segments: [seg] } as unknown as Show;
+    expect(travelCosts(contracts, { id: 'p', region: 'NorthAmerica' }, [show])).toBe(800);
+    expect(travelCosts(contracts, { id: 'p', region: 'Europe' }, [show])).toBe(200);
+    expect(travelCosts(contracts, { id: 'p' }, [{ ...show, type: 'House' } as Show])).toBe(0);
+    const charged = chargeAiClauseCosts([{ ...p, region: 'Europe' }, promo('me')], contracts, [show], 'me');
+    expect(charged[0]?.money).toBe(1_000_000 - 300 - 200);
+    expect(clauseFactor({ travel: true })).toBe(0.95);
   });
 });

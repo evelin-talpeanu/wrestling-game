@@ -27,6 +27,8 @@ import {
   isLocked,
   signContract,
   signedIds,
+  chargeAiClauseCosts,
+  travelCosts,
   winBonuses,
 } from '@/engine/contractEngine';
 import {
@@ -46,7 +48,7 @@ import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from
 import { titleInactivity } from '@/engine/titleEngine';
 import { applyRosterMinimum } from '@/engine/sizeEngine';
 import { COMPANIES, SCHOOLS } from '@/engine/balance';
-import { adjustRelation, aiDiplomacy, aiLoans, chargeSigningBonuses, evaluateTrade, relationOf, swapContracts, loanedIds, loanQuote, relationKey, warRival, weeklyRelations } from '@/engine/companyEngine';
+import { adjustRelation, aiDiplomacy, aiLoans, aiTrades, chargeSigningBonuses, evaluateTrade, relationOf, swapContracts, loanedIds, loanQuote, relationKey, warRival, weeklyRelations } from '@/engine/companyEngine';
 
 const relationKeyOf = (a: string, b: string, promotions: readonly { id: string; parentId?: string }[]) =>
   relationKey(promotions.find((p) => p.id === a)?.parentId ?? a, promotions.find((p) => p.id === b)?.parentId ?? b);
@@ -777,10 +779,11 @@ export const useGameStore = create<GameState>()(
           const schoolPaid = paySchools(staffPaid.promotions, s.schools ?? []);
           // Clauze: bonusurile pe victorii ale jucătorului, pentru toate show-urile săptămânii (inclusiv house show).
           const winPay = winBonuses(s.contracts, promotion.id, [...weekShows, ...(house ? [house.show] : [])]);
+          const travelPay = travelCosts(s.contracts, promotion, weekShows);
           const schoolCost = Object.entries(schoolPaid.paid).reduce((sum, [id, amount]) => (playerFamilyIds.has(id) ? sum + amount : sum), 0);
           // Merchandising: vânzările online minus costul nivelului; AI-ul își alege apoi nivelul.
           const merch = weeklyMerch(
-            schoolPaid.promotions.map((p) => (p.id === promotion.id && winPay > 0 ? { ...p, money: p.money - winPay } : p)),
+            schoolPaid.promotions.map((p) => (p.id === promotion.id && winPay + travelPay > 0 ? { ...p, money: p.money - winPay - travelPay } : p)),
             outcome.wrestlers,
             s.contracts,
           );
@@ -855,14 +858,13 @@ export const useGameStore = create<GameState>()(
           });
           // Developmental: promoțiile AI își aduc sus vedetele filialei și trimit jos tinerii nepopulari.
           const dev = aiDevelopmentMoves(promotions, s.playerPromotionId, worldWrestlers, filled.contracts, nextWeek);
-          const contracts = dev.contracts;
           // Relații între companii: wrestlerii luați de la alții, show-urile concurente, împrumuturile și apropierea de 0.
           const drifted = weeklyRelations(
             {
               relations: s.companyRelations,
               promotions,
               contractsBefore: s.contracts,
-              contractsAfter: contracts,
+              contractsAfter: dev.contracts,
               shows: [...weekShows, ...(ai?.shows ?? [])],
               loans: weekLoans,
               week: finishedWeek,
@@ -871,7 +873,14 @@ export const useGameStore = create<GameState>()(
           );
           // AI-ul declară războaie și face alianțe când relațiile ajung la extreme.
           const diplomacy = aiDiplomacy(drifted, promotions, s.playerPromotionId, finishedWeek, rng.next);
-          const companyRelations = diplomacy.relations;
+          // Schimburi între companii AI prietene (fără campioni și fără wrestleri în storyline-uri).
+          const protectedIds = new Set([
+            ...(ai?.titles ?? s.titles).flatMap((x) => x.holderIds),
+            ...(ai?.feuds ?? s.feuds).filter((f) => f.endedWeek === undefined).flatMap((f) => [...f.wrestlerIds, ...(f.allies ?? []).flat()]),
+          ]);
+          const trades = aiTrades(promotions, s.playerPromotionId, worldWrestlers, dev.contracts, diplomacy.relations, protectedIds, finishedWeek, rng.next);
+          const contracts = trades.contracts;
+          const companyRelations = trades.relations;
           // Toate plecările săptămânii (expirări, concedieri AI, retrageri): titluri vacante, storyline-uri încheiate.
           const remaining = new Set(contracts.map((c) => `${c.wrestlerId}|${c.promotionId}`));
           const departures = departuresOf(
@@ -902,6 +911,7 @@ export const useGameStore = create<GameState>()(
             ...(graduation?.events ?? []),
             ...(borrowed?.events ?? []),
             ...diplomacy.events,
+            ...trades.events,
             // Faza 19: ofertele noi ale săptămânii apar ca zvonuri.
             ...rumourNews(rivals.offers, bidding.offers, contracts, nextWeek),
           ];
@@ -910,7 +920,12 @@ export const useGameStore = create<GameState>()(
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
             wrestlers: releaseManagersByContract(worldWrestlers, contracts),
             // Bunăvoința AI și primele de semnare ale contractelor AI noi ies din banii promoțiilor.
-            promotions: chargeSigningBonuses(s.contracts, contracts, diplomacy.promotions, s.playerPromotionId),
+            promotions: chargeAiClauseCosts(
+              chargeSigningBonuses(s.contracts, contracts, diplomacy.promotions, s.playerPromotionId),
+              s.contracts,
+              ai?.shows ?? [],
+              s.playerPromotionId,
+            ),
             worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
             worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),
             contracts,
@@ -942,6 +957,7 @@ export const useGameStore = create<GameState>()(
                 ? [{ day: s.currentDay, category: 'Merchandise' as const, amount: -playerMerch.cost, label: 'Merchandise line' }]
                 : []),
               ...(winPay > 0 ? [{ day: s.currentDay, category: 'Wages' as const, amount: -winPay, label: 'Win bonuses' }] : []),
+              ...(travelPay > 0 ? [{ day: s.currentDay, category: 'Production' as const, amount: -travelPay, label: 'Travel' }] : []),
               ...(schoolCost !== 0
                 ? [{ day: s.currentDay, category: 'Training' as const, amount: -schoolCost, label: 'Training schools' }]
                 : []),
