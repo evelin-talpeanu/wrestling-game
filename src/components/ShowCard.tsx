@@ -150,6 +150,9 @@ export function ShowFinances({ show, className }: { show: Show; className?: stri
           {VENUES[f.venueId].name}: {f.attendance.toLocaleString('en-US')} / {f.capacity.toLocaleString('en-US')} at{' '}
           {formatMoney(f.ticketPrice)} · tickets {formatMoney(f.tickets)} · merch {formatMoney(f.merch)} · TV{' '}
           {formatMoney(f.broadcast)} · production −{formatMoney(f.production)} · rent −{formatMoney(f.venueRent)}
+          {f.lostToRival !== undefined && (
+            <span className="text-amber-300"> · {f.lostToRival.toLocaleString('en-US')} fans went to a rival show the same day</span>
+          )}
         </div>
       )}
     </dl>

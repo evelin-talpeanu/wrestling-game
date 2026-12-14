@@ -17,6 +17,8 @@ import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
 import { DAYS_PER_WEEK, firstDayOfWeek, formatShortDay, scheduleOf, showTypeOfWeek } from './calendar';
 import { askingWage, signContract, weeksRemaining } from './contractEngine';
+import { homeRegion } from './regionEngine';
+import { aiShowDay, bookingStyleOf, plannedAiShows, rivalShow, type ScheduledShow, showNews, styleAiCard } from './worldEngine';
 import { activeFeudOf, createFeud, endFeud, isActive, weeklyFeudDecay } from './feudEngine';
 import { injuryNews } from './injuryEngine';
 import { calculateWeeklyPayroll } from './progressionEngine';
@@ -323,6 +325,7 @@ export interface AiWeekInput {
   tagTeams?: readonly TagTeam[];
   stables?: readonly Stable[];
   recentShows?: readonly Show[]; // Show-urile AI anterioare (burnout)
+  otherShows?: readonly Show[]; // Faza 19: show-urile jucătorului din săptămână (concurență)
 }
 
 export interface AiWeekOutcome {
@@ -331,7 +334,7 @@ export interface AiWeekOutcome {
   promotions: Promotion[];
   titles: Title[];
   feuds: Feud[];
-  news: WorldEvent[]; // Accidentările din show-urile AI
+  news: WorldEvent[]; // Accidentările, rezultatele și schimbările de titlu din show-urile AI
   chemistry: Chemistry[]; // Chimia după show-urile AI (evoluează, Faza 11)
   tagTeams: TagTeam[];
 }
@@ -383,6 +386,13 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
   let feuds: Feud[] = [...input.feuds];
   const shows: Show[] = [];
   const news: WorldEvent[] = [];
+  // Faza 19: concurența = celelalte show-uri AI ale săptămânii și show-urile jucătorului.
+  const scheduled: ScheduledShow[] = [
+    ...plannedAiShows(input.promotions, playerPromotionId, week),
+    ...(input.otherShows ?? []).flatMap((s) =>
+      s.day !== undefined && s.region !== undefined ? [{ promotionId: s.promotionId, day: s.day, region: s.region, ...(s.type ? { type: s.type } : {}) }] : [],
+    ),
+  ];
 
   const promotions = input.promotions.map((promotion) => {
     if (promotion.id === playerPromotionId) return promotion;
@@ -400,7 +410,9 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
     if (teams.length > 0) storylines.tagTeams = teams;
     const tagTitle = tagTitleOf(titles, promotion.id);
     if (tagTitle) storylines.tagTitle = tagTitle;
-    const segments = bookAiCard(roster, `${promotion.id}-w${week}`, rng, storylines);
+    const type = showTypeOfWeek(scheduleOf(promotion), week);
+    // Faza 19: stilul promoției (aims, durate, stipulații la PPV).
+    const segments = styleAiCard(bookAiCard(roster, `${promotion.id}-w${week}`, rng, storylines), bookingStyleOf(promotion), type, feud);
 
     let paid: Promotion;
     let show: Show | undefined;
@@ -408,8 +420,19 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       // Fără show: salariile exclusive se plătesc oricum.
       paid = { ...promotion, money: promotion.money - calculateWeeklyPayroll(contracts, promotion.id, new Set()) };
     } else {
-      const type = showTypeOfWeek(scheduleOf(promotion), week);
-      const draft: Show = { id: `${promotion.id}-w${week}`, name: aiShowName(promotion, week, type), week, promotionId: promotion.id, segments, type };
+      const day = aiShowDay(week);
+      const rival = rivalShow(promotion.id, day, homeRegion(promotion), scheduled, input.promotions);
+      const draft: Show = {
+        id: `${promotion.id}-w${week}`,
+        name: aiShowName(promotion, week, type),
+        week,
+        promotionId: promotion.id,
+        segments,
+        type,
+        day,
+        ...(rival ? { rival } : {}),
+      };
+      const titlesBefore = titles;
       const outcome = playShow(
         { draft, wrestlers, promotion, contracts, chemistry, titles, feuds, recentShows: input.recentShows, tagTeams, stables: input.stables },
         rng,
@@ -419,7 +442,7 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       titles = relinquishSecondary(outcome.titles, promotion.id, week);
       feuds = outcome.feuds;
       wrestlers = outcome.wrestlers;
-      news.push(...injuryNews(outcome.injuries, promotion.id, week));
+      news.push(...injuryNews(outcome.injuries, promotion.id, week), ...showNews(outcome.show, titlesBefore, titles));
       show = outcome.show;
       shows.push(outcome.show);
       // Venitul intră la show, salariile săptămânii (show.expenses) se plătesc imediat, la final de săptămână.

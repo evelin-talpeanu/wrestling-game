@@ -67,6 +67,12 @@ export type VenueId = 'Hall' | 'Theater' | 'Arena' | 'Stadium';
 export const VENUE_IDS: readonly VenueId[] = ['Hall', 'Theater', 'Arena', 'Stadium'];
 
 /** Banii unui show (Faza 16). `Show.revenue` = tickets + merch + broadcast; costurile se plătesc la show. */
+/** Show-ul concurent (Faza 19): altă promoție, în aceeași zi și regiune. */
+export interface ShowRival {
+  promotionId: string;
+  prestige: number;
+}
+
 export interface ShowFinance {
   venueId: VenueId;
   ticketPrice: number;
@@ -78,6 +84,7 @@ export interface ShowFinance {
   broadcast: number;
   broadcastSource?: BroadcastSource; // Faza 17
   ppvBuys?: number;                  // Faza 17: cumpărările PPV
+  lostToRival?: number;              // Faza 19: spectatori pierduți în favoarea show-ului concurent
   production: number;
   venueRent: number;
 }
@@ -136,7 +143,12 @@ export interface Promotion {
   region?: RegionId;       // Faza 15: regiunea de bază (TV, house shows, AI); lipsește = NorthAmerica
   mediaDeals?: MediaDeal[]; // Faza 17: contractele cu parteneri media (TV, streaming, PPV)
   sponsors?: Sponsorship[]; // Faza 17
+  bookingStyle?: BookingStyle; // Faza 19: stilul de booking al AI-ului (lipsă = dedus din product)
 }
+
+/** Stilul de booking al unei promoții AI (Faza 19): meciuri bune, povești sau staruri. */
+export type BookingStyle = 'Workrate' | 'Story' | 'Stars';
+export const BOOKING_STYLES: readonly BookingStyle[] = ['Workrate', 'Story', 'Stars'];
 
 /** Tipul unui partener media (Faza 17): canal TV, platformă de streaming sau distribuitor de PPV. */
 export type MediaType = 'TV' | 'Streaming' | 'PPV';
@@ -352,6 +364,7 @@ export interface Show {
   venueId?: VenueId;    // Faza 16: sala aleasă (lipsă = aleasă automat)
   ticketPrice?: number; // Faza 16: prețul biletului (lipsă = prețul de referință)
   finance?: ShowFinance; // Faza 16: detaliile financiare (după Run Show)
+  rival?: ShowRival;     // Faza 19: show-ul concurent din aceeași zi și regiune
   overallRating?: number;
   revenue?: number;
   expenses?: number;

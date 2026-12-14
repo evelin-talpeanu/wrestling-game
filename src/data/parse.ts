@@ -18,6 +18,8 @@ import {
   TITLE_TIERS,
   SHOW_TYPES,
   REGION_IDS,
+  BOOKING_STYLES,
+  type BookingStyle,
   type RegionId,
   VENUE_IDS,
   type VenueId,
@@ -181,6 +183,7 @@ export function parsePromotion(raw: unknown, path = 'promotion'): Promotion {
     if (s.ppvs !== undefined) promotion.schedule.ppvs = parseList(s.ppvs, parsePpvEvent, `${sp}.ppvs`);
   }
   if (o.region !== undefined) promotion.region = oneOf<RegionId>(o, 'region', REGION_IDS, path);
+  if (o.bookingStyle !== undefined) promotion.bookingStyle = oneOf<BookingStyle>(o, 'bookingStyle', BOOKING_STYLES, path);
   if (o.mediaDeals !== undefined) promotion.mediaDeals = parseList(o.mediaDeals, parseMediaDeal, path + '.mediaDeals');
   if (o.sponsors !== undefined) promotion.sponsors = parseList(o.sponsors, parseSponsorship, path + '.sponsors');
   return promotion;
@@ -281,6 +284,10 @@ export function parseShow(raw: unknown, path = 'show'): Show {
   const ticketPrice = optionalNum(o, 'ticketPrice', path, 0, 100_000);
   if (ticketPrice !== undefined) show.ticketPrice = ticketPrice;
   if (o.finance !== undefined) show.finance = parseShowFinance(o.finance, path + '.finance');
+  if (o.rival !== undefined) {
+    const r = obj(o.rival, path + '.rival');
+    show.rival = { promotionId: str(r, 'promotionId', path + '.rival'), prestige: num(r, 'prestige', path + '.rival', 0, 100) };
+  }
   return show;
 }
 
@@ -443,6 +450,7 @@ export function parseShowFinance(raw: unknown, path = 'finance'): ShowFinance {
       ? { broadcastSource: oneOf<BroadcastSource>(o, 'broadcastSource', BROADCAST_SOURCES, path) }
       : {}),
     ...(o.ppvBuys !== undefined ? { ppvBuys: num(o, 'ppvBuys', path, 0, 100_000_000) } : {}),
+    ...(o.lostToRival !== undefined ? { lostToRival: num(o, 'lostToRival', path, 0, 100_000_000) } : {}),
   };
 }
 

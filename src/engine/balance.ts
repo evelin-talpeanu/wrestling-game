@@ -441,3 +441,13 @@ export const AGING = {
   retireWear: 0.2,
   retireAt: 50,        // La 50 se retrage sigur
 } as const;
+/** Lumea AI II (Faza 19). */
+export const WORLD_II = {
+  /** Show-urile din aceeași zi și regiune își împart publicul: cererea scade cu până la 40%, după prestigiul rivalului. */
+  rivalDemandCut: 0.4,
+  /** Stilul dedus din product: inRingWeight >= 0.6 → Workrate, <= 0.4 → Stars, altfel Story. */
+  workrateFrom: 0.6,
+  starsUntil: 0.4,
+  /** Stilul Workrate lungește Main Event-ul cu atâtea minute. */
+  workrateExtraMinutes: 3,
+} as const;

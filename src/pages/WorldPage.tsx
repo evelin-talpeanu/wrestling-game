@@ -1,6 +1,6 @@
 import { Flame, Globe, Newspaper, Trophy, Users } from 'lucide-react';
 import { MEDIA_PARTNERS, SPONSORS } from '@/engine/broadcastEngine';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { RatingBadge } from '@/components/RatingBadge';
 import { SegmentResultList, ShowFinances } from '@/components/ShowCard';
@@ -15,7 +15,8 @@ import { reignLength } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
-import type { Promotion, Show } from '@/types/game';
+import { bookingStyleOf, ratingsWar } from '@/engine/worldEngine';
+import type { BookingStyle, Promotion, Show } from '@/types/game';
 import type { WorldEvent } from '@/types/world';
 
 export function WorldPage() {
@@ -38,6 +39,8 @@ export function WorldPage() {
         </p>
       </div>
 
+      <RatingsWar />
+
       <NewsFeed />
 
       {rivals.map((p) => (
@@ -47,11 +50,59 @@ export function WorldPage() {
   );
 }
 
-const NEWS_SHOWN = 12;
+const NEWS_SHOWN = 20;
 
-/** Ultimele mișcări de contracte ale promoțiilor AI. */
+/** Clasamentul de rating-uri al săptămânii trecute (Faza 19): toate promoțiile, inclusiv jucătorul. */
+function RatingsWar() {
+  const worldShows = useGameStore((s) => s.worldShows);
+  const showHistory = useGameStore((s) => s.showHistory);
+  const promotions = useGameStore((s) => s.promotions);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const week = useGameStore(selectCurrentWeek) - 1;
+  const table = useMemo(() => ratingsWar([...showHistory, ...worldShows], week), [showHistory, worldShows, week]);
+  if (table.length === 0) return null;
+  const promoName = (id: string) => promotions.find((p) => p.id === id)?.name ?? id;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Trophy className="size-4" /> Ratings war · {formatCalendar(week)}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ol className="space-y-1 text-sm">
+          {table.map((row, i) => (
+            <li key={row.promotionId} className="flex items-center gap-3">
+              <span className="w-5 text-muted-foreground tabular-nums">{i + 1}.</span>
+              <RatingBadge rating={row.rating} />
+              <span className={cn(row.promotionId === playerPromotionId && 'font-semibold text-primary')}>
+                {promoName(row.promotionId)}
+              </span>
+              <span className="text-xs text-muted-foreground">{row.showName}</span>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}
+
+type NewsFilter = 'All' | 'Results' | 'Contracts' | 'Injuries' | 'Rumours';
+const NEWS_FILTERS: Record<NewsFilter, readonly WorldEvent['kind'][] | null> = {
+  All: null,
+  Results: ['result', 'titleChange'],
+  Contracts: ['signed', 'renewed', 'left', 'released', 'retired'],
+  Injuries: ['injured', 'returned', 'incident'],
+  Rumours: ['rumour'],
+};
+
+/** Dirt sheet-ul (Faza 19): rezultate, titluri, contracte, accidentări, incidente și zvonuri, din toată lumea. */
 function NewsFeed() {
-  const news = useGameStore((s) => s.worldNews);
+  const allNews = useGameStore((s) => s.worldNews);
+  const titles = useGameStore((s) => s.titles);
+  const [filter, setFilter] = useState<NewsFilter>('All');
+  const kinds = NEWS_FILTERS[filter];
+  const news = kinds ? allNews.filter((e) => kinds.includes(e.kind)) : allNews;
   const wrestlers = useGameStore((s) => s.wrestlers);
   const promotions = useGameStore((s) => s.promotions);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
@@ -65,6 +116,29 @@ function NewsFeed() {
   /** Textul știrii: mișcările de contract încep cu promoția, accidentările cu wrestlerul. */
   const headline = (e: WorldEvent) => {
     switch (e.kind) {
+      case 'result':
+        return (
+          <>
+            {e.showName ?? promoName(e.promotionId)}: {wrestlerLink(e)} beat{' '}
+            {(e.opponentIds ?? []).map(nameOf).join(' & ') || '?'} in the main event
+            {e.rating !== undefined && <span className="text-muted-foreground"> · show rated {e.rating}</span>}
+          </>
+        );
+      case 'titleChange':
+        return (
+          <>
+            <span className="text-amber-300">New champion:</span> {wrestlerLink(e)} won the{' '}
+            {titles.find((t) => t.id === e.titleId)?.name ?? 'title'}
+          </>
+        );
+      case 'rumour':
+        return (
+          <>
+            <span className="text-sky-300">Rumour:</span> {promoName(e.otherPromotionId ?? '')} is interested in{' '}
+            {wrestlerLink(e)}
+            {e.promotionId !== e.otherPromotionId && <span className="text-muted-foreground"> ({promoName(e.promotionId)})</span>}
+          </>
+        );
       case 'injured':
         return (
           <>
@@ -116,15 +190,31 @@ function NewsFeed() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Newspaper className="size-4" /> News
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          <Newspaper className="size-4" /> Dirt sheet
+          <span className="ml-auto flex flex-wrap gap-1">
+            {(Object.keys(NEWS_FILTERS) as NewsFilter[]).map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+                className={cn(
+                  'rounded-md px-2 py-0.5 text-xs font-medium',
+                  filter === f ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {f}
+              </button>
+            ))}
+          </span>
         </CardTitle>
       </CardHeader>
       <CardContent>
         {news.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No moves yet. Rival promotions re-sign their wrestlers when a contract is about to end, let unpopular ones
-            go, and sign the best free agent they can afford when their roster is short.
+            Nothing yet. Results, title changes, contract moves, injuries and rumours from every promotion (yours
+            included) show up here.
           </p>
         ) : (
           <ul className="space-y-1.5 text-sm">
@@ -144,6 +234,12 @@ function NewsFeed() {
   );
 }
 
+const STYLE_LABEL: Record<BookingStyle, string> = {
+  Workrate: 'Workrate booking',
+  Story: 'Storytelling booking',
+  Stars: 'Star-driven booking',
+};
+
 function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }) {
   const wrestlers = useGameStore((s) => s.wrestlers);
   const contracts = useGameStore((s) => s.contracts);
@@ -161,14 +257,14 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
   const signed = new Set(contracts.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId));
   const roster = aiRosterOrder(wrestlers.filter((w) => signed.has(w.id)));
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
-  const product = promotion.product.inRingWeight >= 0.6 ? 'Workrate' : promotion.product.inRingWeight <= 0.4 ? 'Sports entertainment' : 'Balanced';
+  const style = bookingStyleOf(promotion);
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xl">
           {promotion.name}
-          <Badge variant="secondary">{product}</Badge>
+          <Badge variant="secondary">{STYLE_LABEL[style]}</Badge>
         </CardTitle>
         <dl className="flex flex-wrap gap-x-8 gap-y-2 pt-1 text-sm">
           <Stat label="Money" value={formatMoney(promotion.money)} />

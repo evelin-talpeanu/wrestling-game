@@ -109,6 +109,12 @@ function parseWorldNews(raw: unknown): WorldEvent[] {
     if (typeof e.wagePerMonth === 'number') event.wagePerMonth = e.wagePerMonth;
     if (e.incident !== undefined) event.incident = e.incident as IncidentType;
     if (typeof e.weeks === 'number') event.weeks = e.weeks;
+    // Faza 19
+    if (typeof e.showName === 'string') event.showName = e.showName;
+    if (typeof e.rating === 'number') event.rating = e.rating;
+    if (Array.isArray(e.opponentIds)) event.opponentIds = e.opponentIds.filter((x): x is string => typeof x === 'string');
+    if (typeof e.titleId === 'string') event.titleId = e.titleId;
+    if (typeof e.otherPromotionId === 'string') event.otherPromotionId = e.otherPromotionId;
     return event;
   });
 }

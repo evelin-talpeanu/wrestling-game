@@ -40,6 +40,7 @@ import { homeRegion, seedRegions } from '@/engine/regionEngine';
 import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
 import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from '@/engine/broadcastEngine';
 import { titleInactivity } from '@/engine/titleEngine';
+import { plannedAiShows, rivalShow, rumourNews, showNews } from '@/engine/worldEngine';
 import {
   applyNewYear,
   availability,
@@ -493,6 +494,15 @@ export const useGameStore = create<GameState>()(
             return null;
           }
 
+          const region = showSlotOn(scheduleOf(promotion), s.currentDay)?.ppv?.region ?? homeRegion(promotion);
+          // Faza 19: un show AI în aceeași zi și regiune ia o parte din public.
+          const rival = rivalShow(
+            promotion.id,
+            s.currentDay,
+            region,
+            plannedAiShows(s.promotions, s.playerPromotionId, selectCurrentWeek(s)),
+            s.promotions,
+          );
           const draft: Show = {
             id: crypto.randomUUID(),
             name: showNameFor(s.booking.showName, s.currentDay, showSlotOn(scheduleOf(promotion), s.currentDay)?.ppv?.name),
@@ -501,7 +511,8 @@ export const useGameStore = create<GameState>()(
             segments: s.booking.segments,
             type: showSlotOn(scheduleOf(promotion), s.currentDay)?.type ?? 'TV',
             day: s.currentDay,
-            region: showSlotOn(scheduleOf(promotion), s.currentDay)?.ppv?.region ?? homeRegion(promotion),
+            region,
+            ...(rival ? { rival } : {}),
             ...(s.booking.venueId ? { venueId: s.booking.venueId } : {}),
             ...(s.booking.ticketPrice !== undefined ? { ticketPrice: s.booking.ticketPrice } : {}),
           };
@@ -544,7 +555,11 @@ export const useGameStore = create<GameState>()(
             showHistory: [...s.showHistory, show],
             ledger: [...(s.ledger ?? []), ...ledgerForShow(show, s.currentDay)].slice(-ECONOMY.ledgerKept),
             lastShowChanges: outcome.changes,
-            worldNews: [...s.worldNews, ...injuryNews(outcome.injuries, promotion.id, draft.week)].slice(-WORLD_NEWS_KEPT),
+            worldNews: [
+              ...s.worldNews,
+              ...showNews(show, s.titles, outcome.titles),
+              ...injuryNews(outcome.injuries, promotion.id, draft.week),
+            ].slice(-WORLD_NEWS_KEPT),
             rngState: rng.state(),
             // Cardul se golește după fiecare show, pentru următorul show din program.
             booking: { showName: defaultNameOn(s, s.currentDay + 1), segments: [] },
@@ -594,6 +609,7 @@ export const useGameStore = create<GameState>()(
                   tagTeams: base.tagTeams,
                   stables: s.stables,
                   recentShows: s.worldShows,
+                  otherShows: weekShowsOf(s),
                 },
                 rng.next,
               )
@@ -697,6 +713,8 @@ export const useGameStore = create<GameState>()(
             ...signing.events,
             ...retirementNews,
             ...bidding.events,
+            // Faza 19: ofertele noi ale săptămânii apar ca zvonuri.
+            ...rumourNews(rivals.offers, bidding.offers, contracts, nextWeek),
           ];          set({
             currentDay: outcome.currentDay,
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.

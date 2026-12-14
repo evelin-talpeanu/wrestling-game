@@ -9,6 +9,7 @@ import {
   type Wrestler,
 } from '@/types/game';
 import { ECONOMY, VENUES } from './balance';
+import { rivalShare } from './worldEngine';
 import { broadcastIncome } from './broadcastEngine';
 import { dateOfDay, formatCalendar, MONTHS, weekOfDay } from './calendar';
 
@@ -94,11 +95,19 @@ export function bestVenue(base: number, star: number, type: ShowType): VenueId {
 export function calculateShowFinance(show: Show, wrestlers: readonly Wrestler[], promotion: Promotion): ShowFinance {
   const type = show.type ?? 'TV';
   const star = starPower(show, wrestlers);
-  const base = baseDemand(promotion.prestige, star, type);
+  const full = baseDemand(promotion.prestige, star, type);
+  // Faza 19: un show concurent în aceeași zi și regiune ia o parte din public (și din cumpărările PPV).
+  const base = full * rivalShare(promotion.prestige, show.rival);
+  const lost = Math.round(full - base);
   // Faza 17: contract TV, streaming sau cumpărări PPV (cererea PPV = cererea de bilete la prețul de referință).
   const income = broadcastIncome(type, promotion, show.overallRating ?? 0, base);
   const finance = financeFor(show.venueId ?? bestVenue(base, star, type), show.ticketPrice ?? ECONOMY.referencePrice, base, star, type, income.amount);
-  return { ...finance, broadcastSource: income.source, ...(income.ppvBuys !== undefined ? { ppvBuys: income.ppvBuys } : {}) };
+  return {
+    ...finance,
+    broadcastSource: income.source,
+    ...(income.ppvBuys !== undefined ? { ppvBuys: income.ppvBuys } : {}),
+    ...(lost > 0 ? { lostToRival: lost } : {}),
+  };
 }
 
 /** Intrările de registru ale unui show (venituri pozitive, costuri negative; sumele zero se omit). */
