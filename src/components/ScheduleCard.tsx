@@ -5,8 +5,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PPV, SHOW_TYPE_RULES } from '@/engine/balance';
 import { dayOfDate, formatDate, isoOfDay, MAX_TV_DAYS, upcomingPpvs, WEEKDAYS } from '@/engine/calendar';
-import { selectSchedule, useGameStore } from '@/store/gameStore';
-import type { ShowSchedule } from '@/types/game';
+import { selectPlayerPromotion, selectSchedule, useGameStore } from '@/store/gameStore';
+import { homeRegion, regionName } from '@/engine/regionEngine';
+import { REGION_IDS, type RegionId, type ShowSchedule } from '@/types/game';
 
 /** Programul de show-uri al jucătorului (Faza 14): zilele TV, PPV-urile pe date alese și house show-urile. */
 export function ScheduleCard() {
@@ -18,17 +19,21 @@ export function ScheduleCard() {
   const update = (patch: Partial<ShowSchedule>) => setSchedule({ ...schedule, ...patch });
   const upcoming = useMemo(() => upcomingPpvs(schedule, day), [schedule, day]);
 
+  const promotion = useGameStore(selectPlayerPromotion);
+  const home = promotion ? homeRegion(promotion) : 'NorthAmerica';
+  const [region, setRegion] = useState<RegionId | ''>('');
   const today = isoOfDay(day);
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   function handleAdd() {
-    const result = addPpv(name, date);
+    const result = addPpv(name, date, region || undefined);
     setError(result);
     if (!result) {
       setName('');
       setDate('');
+      setRegion('');
     }
   }
 
@@ -85,7 +90,9 @@ export function ScheduleCard() {
               {upcoming.map((e) => (
                 <li key={e.id} className="flex items-center gap-2">
                   <span className="font-medium">{e.name}</span>
-                  <span className="text-muted-foreground">· {formatDate(dayOfDate(e.date))}</span>
+                  <span className="text-muted-foreground">
+                    · {formatDate(dayOfDate(e.date))} · {regionName(e.region ?? home)}
+                  </span>
                   <Button variant="ghost" size="icon-sm" aria-label={`Cancel ${e.name}`} onClick={() => removePpv(e.id)}>
                     <X />
                   </Button>
@@ -109,6 +116,19 @@ export function ScheduleCard() {
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
+            <select
+              aria-label="PPV region"
+              className="h-9 rounded-md border bg-transparent px-2 text-sm"
+              value={region}
+              onChange={(e) => setRegion(REGION_IDS.find((r) => r === e.target.value) ?? '')}
+            >
+              <option value="">{regionName(home)} (home)</option>
+              {REGION_IDS.filter((r) => r !== home).map((r) => (
+                <option key={r} value={r}>
+                  {regionName(r)}
+                </option>
+              ))}
+            </select>
             <Button variant="outline" onClick={handleAdd}>
               <Plus /> Add PPV
             </Button>
@@ -122,7 +142,8 @@ export function ScheduleCard() {
           {PPV.titleBonus} for title matches and +{PPV.blowOffBonus} for a storyline blow-off at Climax. A house show
           runs by itself at the end of the week with rested wrestlers: ×{SHOW_TYPE_RULES.House.revenue} revenue and no
           change to popularity, momentum or prestige, but it tires the roster. Wrestlers only rest when a week ends, so
-          with several shows a week rotate the card to keep them fresh.
+          with several shows a week rotate the card to keep them fresh. TV and house shows run in your home region
+          ({regionName(home)}); a PPV can tour another region, where it builds popularity.
         </p>
       </CardContent>
     </Card>

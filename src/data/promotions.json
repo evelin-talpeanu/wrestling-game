@@ -2,6 +2,7 @@
   {
     "id": "p-crimson-harbor",
     "name": "Crimson Harbor Wrestling",
+    "region": "NorthAmerica",
     "money": 250000,
     "prestige": 45,
     "product": { "inRingWeight": 0.6, "popularityWeight": 0.4 }
@@ -9,6 +10,7 @@
   {
     "id": "p-apex-spectacle",
     "name": "Apex Spectacle Entertainment",
+    "region": "NorthAmerica",
     "money": 1200000,
     "prestige": 72,
     "product": { "inRingWeight": 0.3, "popularityWeight": 0.7 },
@@ -17,6 +19,7 @@
   {
     "id": "p-undertow-pro",
     "name": "Undertow Pro",
+    "region": "Europe",
     "money": 90000,
     "prestige": 34,
     "product": { "inRingWeight": 0.8, "popularityWeight": 0.2 },

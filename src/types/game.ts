@@ -57,7 +57,13 @@ export interface Wrestler {
   managerId?: string;   // Alt wrestler care îl însoțește la ring (Faza 10)
   gimmick: Gimmick;     // Faza 11
   personality?: Personality; // Faza 12; lipsește = se deduce din id (personalityOf)
+  /** Faza 15: popularitatea pe regiuni; o regiune lipsă = `popularity`. `popularity` = media ponderată. */
+  regionalPopularity?: Partial<Record<RegionId, number>>;
 }
+
+/** Regiunile lumii (Faza 15), pe continente. */
+export type RegionId = 'NorthAmerica' | 'LatinAmerica' | 'Europe' | 'Asia' | 'Oceania';
+export const REGION_IDS: readonly RegionId[] = ['NorthAmerica', 'LatinAmerica', 'Europe', 'Asia', 'Oceania'];
 
 /** Personalitatea backstage (Faza 12). */
 export type Personality = 'Professional' | 'Leader' | 'PrimaDonna' | 'Troublemaker' | 'Loyal' | 'MoneyDriven';
@@ -96,6 +102,7 @@ export interface Promotion {
     popularityWeight: number; // ex: 0.3 (stil sports entertainment)
   };
   schedule?: ShowSchedule; // Faza 14; lipsește = programul implicit (DEFAULT_SCHEDULE)
+  region?: RegionId;       // Faza 15: regiunea de bază (TV, house shows, AI); lipsește = NorthAmerica
 }
 
 /** Tipul unui show (Faza 14). */
@@ -118,6 +125,7 @@ export interface PpvEvent {
   id: string;
   name: string;
   date: string;
+  region?: RegionId; // Faza 15; lipsește = regiunea promoției
 }
 
 export interface Contract {
@@ -245,6 +253,7 @@ export interface Show {
   segments: Segment[]; // Ultimul segment este Main Event, penultimul Co-Main Event
   type?: ShowType;      // Faza 14; lipsește = TV
   day?: number;         // Faza 14: ziua absolută în care a rulat (lipsă = salvare veche: orice zi din săptămână)
+  region?: RegionId;    // Faza 15: unde are loc; lipsește = regiunea promoției
   overallRating?: number;
   revenue?: number;
   expenses?: number;

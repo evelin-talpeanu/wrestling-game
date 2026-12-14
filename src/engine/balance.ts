@@ -339,3 +339,18 @@ export const PPV = {
   blowOffBonus: 2,  // Un blow-off în Climax la PPV: încă +2
   titleBonus: 1,    // Un meci pentru titlu la PPV: +1
 } as const;
+/** Regiuni (Faza 15): ponderea pieței în popularitatea globală și vecinii prin care se răspândește. */
+export const REGIONS = {
+  NorthAmerica: { name: 'North America', weight: 0.35, neighbors: ['LatinAmerica', 'Europe', 'Oceania'] },
+  LatinAmerica: { name: 'Latin America', weight: 0.12, neighbors: ['NorthAmerica', 'Europe'] },
+  Europe: { name: 'Europe', weight: 0.25, neighbors: ['NorthAmerica', 'LatinAmerica', 'Asia'] },
+  Asia: { name: 'Asia', weight: 0.2, neighbors: ['Europe', 'Oceania'] },
+  Oceania: { name: 'Oceania', weight: 0.08, neighbors: ['Asia', 'NorthAmerica'] },
+} as const;
+export const REGIONAL = {
+  defaultRegion: 'NorthAmerica',
+  spreadRate: 0.1,     // Pe săptămână, o regiune urcă cu 10% din diferența până la cel mai popular vecin
+  seedHome: 8,         // Joc nou: acasă +8 față de popularitatea din seed,
+  seedNeighbor: 0,     // la vecini la fel,
+  seedFar: -12,        // în rest -12
+} as const;

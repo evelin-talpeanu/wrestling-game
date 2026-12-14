@@ -1,4 +1,5 @@
 import { Megaphone, Play, Plus, Swords } from 'lucide-react';
+import { regionName } from '@/engine/regionEngine';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { SegmentEditor } from '@/components/SegmentEditor';
@@ -101,7 +102,8 @@ export function BookerPage() {
 
       {nextIsPpv && (
         <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-          The next show is a pay-per-view{next?.ppv ? `: ${next.ppv.name}` : ''}. Bigger crowd, bigger gate, and the place to blow off your storylines.
+          The next show is a pay-per-view{next?.ppv ? `: ${next.ppv.name}` : ''}
+          {next?.ppv?.region ? ` in ${regionName(next.ppv.region)}` : ''}. Popularity it builds stays in that region. Bigger crowd, bigger gate, and the place to blow off your storylines.
         </p>
       )}
 

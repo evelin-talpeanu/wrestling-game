@@ -14,6 +14,7 @@ import { isNonFinish, winnerIdsOf } from './sidesEngine';
 import { average } from './utils';
 import { AIMS, ANGLE_OUTCOMES, PROGRESSION, RUN_IN, SHOW_TYPE_RULES, STIPULATION_RULES, STORY } from './balance';
 import { weeklyRecovery } from './injuryEngine';
+import { spreadPopularity } from './regionEngine';
 
 export { PROGRESSION } from './balance';
 
@@ -310,7 +311,8 @@ export function advanceWeek({
   const recovered = weeklyRecovery(applyRest(wrestlers, worked), worked);
   return {
     currentWeek: currentWeek + 1,
-    wrestlers: recovered.wrestlers,
+    // Faza 15: popularitatea se răspândește încet spre regiunile vecine.
+    wrestlers: spreadPopularity(recovered.wrestlers),
     promotion: { ...promotion, money: promotion.money - payroll },
     payroll,
     healedIds: recovered.healedIds,

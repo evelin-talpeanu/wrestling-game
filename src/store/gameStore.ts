@@ -38,9 +38,10 @@ import { injuryNews, returnNews } from '@/engine/injuryEngine';
 import { advanceDay as advanceDayEngine, appearedIds, calculateWeeklyPayroll } from '@/engine/progressionEngine';
 import { randomSeed, seededRng } from '@/engine/rng';
 import { playShow } from '@/engine/showPipeline';
+import { homeRegion, seedRegions } from '@/engine/regionEngine';
 import { titleInactivity, vacateTitles } from '@/engine/titleEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
-import type { Feud, Segment, Show, ShowSchedule, Title } from '@/types/game';
+import type { Feud, RegionId, Segment, Show, ShowSchedule, Title } from '@/types/game';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_STORAGE_KEY, SAVE_VERSION, serializeGame } from './saveGame';
 
@@ -57,7 +58,7 @@ interface GameActions {
   /** Schimbă programul de show-uri al jucătorului (Faza 14). */
   setSchedule: (schedule: ShowSchedule) => void;
   /** Programează un PPV la o dată (`YYYY-MM-DD`, azi sau mai târziu). Returnează eroarea sau `null`. */
-  addPpv: (name: string, date: string) => string | null;
+  addPpv: (name: string, date: string, region?: RegionId) => string | null;
   /** Anulează un PPV viitor. */
   removePpv: (id: string) => void;
   /** Schimbă gimmick-ul unui wrestler: unul nou pornește de la 40. */
@@ -144,7 +145,7 @@ export function createInitialGameData(seed: number = randomSeed(), startDate: st
     rngState: seed,
     currentDay: startDay,
     playerPromotionId: PLAYER_PROMOTION_ID,
-    wrestlers: structuredClone(seedWrestlers),
+    wrestlers: seedRegions(seedWrestlers, seedContracts, seedPromotions),
     promotions: structuredClone(seedPromotions),
     chemistry: structuredClone(seedChemistry),
     contracts: seedContracts.map((c) => ({ ...c, expiresWeek: c.expiresWeek + shift })),
@@ -278,7 +279,7 @@ export const useGameStore = create<GameState>()(
           }));
         },
 
-        addPpv: (name, date) => {
+        addPpv: (name, date, region) => {
           const s = get();
           const promotion = selectPlayerPromotion(s);
           const day = parseIsoDate(date);
@@ -289,7 +290,7 @@ export const useGameStore = create<GameState>()(
           if (day === s.currentDay && selectTodayShow(s)) return "Today's show has already run.";
           const schedule = scheduleOf(promotion);
           if ((schedule.ppvs ?? []).some((e) => e.date === date)) return 'There is already a PPV on that date.';
-          const ppvs = [...(schedule.ppvs ?? []), { id: crypto.randomUUID(), name: trimmed, date }].sort((a, b) =>
+          const ppvs = [...(schedule.ppvs ?? []), { id: crypto.randomUUID(), name: trimmed, date, ...(region ? { region } : {}) }].sort((a, b) =>
             a.date.localeCompare(b.date),
           );
           set({ promotions: s.promotions.map((p) => (p.id === promotion.id ? { ...p, schedule: { ...schedule, ppvs } } : p)) });
@@ -441,6 +442,7 @@ export const useGameStore = create<GameState>()(
             segments: s.booking.segments,
             type: showSlotOn(scheduleOf(promotion), s.currentDay)?.type ?? 'TV',
             day: s.currentDay,
+            region: showSlotOn(scheduleOf(promotion), s.currentDay)?.ppv?.region ?? homeRegion(promotion),
           };
           const rng = seededRng(s.rngState);
           const outcome = playShow(

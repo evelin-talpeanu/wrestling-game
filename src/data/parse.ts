@@ -17,6 +17,8 @@ import {
   PERSONALITIES,
   TITLE_TIERS,
   SHOW_TYPES,
+  REGION_IDS,
+  type RegionId,
   type PpvEvent,
   type Promotion,
   type Stable,
@@ -114,6 +116,17 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
     if (!PERSONALITIES.includes(p as Personality)) fail(`.personality`, 'unknown personality');
     wrestler.personality = p as Personality;
   }
+  if (o.regionalPopularity !== undefined) {
+    const rpPath = `${path}.regionalPopularity`;
+    const rp = obj(o.regionalPopularity, rpPath);
+    const map: Partial<Record<RegionId, number>> = {};
+    for (const key of Object.keys(rp)) {
+      const region = REGION_IDS.find((r) => r === key);
+      if (!region) fail(rpPath, `unknown region ${key}`);
+      map[region] = stat(rp, key, rpPath);
+    }
+    wrestler.regionalPopularity = map;
+  }
   if (o.injury !== undefined) {
     const inj = obj(o.injury, `${path}.injury`);
     const injPath = `${path}.injury`;
@@ -151,6 +164,7 @@ export function parsePromotion(raw: unknown, path = 'promotion'): Promotion {
     };
     if (s.ppvs !== undefined) promotion.schedule.ppvs = parseList(s.ppvs, parsePpvEvent, `${sp}.ppvs`);
   }
+  if (o.region !== undefined) promotion.region = oneOf<RegionId>(o, 'region', REGION_IDS, path);
   return promotion;
 }
 
@@ -242,6 +256,9 @@ export function parseShow(raw: unknown, path = 'show'): Show {
   const expenses = optionalNum(o, 'expenses', path, -MAX_MONEY, MAX_MONEY);
   if (expenses !== undefined) show.expenses = expenses;
   if (o.type !== undefined) show.type = oneOf(o, 'type', SHOW_TYPES, path);
+  const day = optionalNum(o, 'day', path, 1, 1_000_000);
+  if (day !== undefined) show.day = day;
+  if (o.region !== undefined) show.region = oneOf<RegionId>(o, 'region', REGION_IDS, path);
   return show;
 }
 
@@ -372,7 +389,9 @@ export function parsePpvEvent(raw: unknown, path = 'ppv'): PpvEvent {
   const o = obj(raw, path);
   const date = str(o, 'date', path);
   if (parseIsoDate(date) === undefined) fail(`${path}.date`, 'expected a date YYYY-MM-DD from 1990-01-01 on');
-  return { id: str(o, 'id', path), name: str(o, 'name', path), date };
+  const event: PpvEvent = { id: str(o, 'id', path), name: str(o, 'name', path), date };
+  if (o.region !== undefined) event.region = oneOf<RegionId>(o, 'region', REGION_IDS, path);
+  return event;
 }
 
 /** Setările lumii din baza de date (`world.json`): data de start a unui joc nou. */

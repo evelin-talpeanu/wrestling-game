@@ -352,3 +352,13 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **PPV:** venit ×2.5, crowd heat pornește cu `+10`, meciurile pentru titlu `+1`, un blow-off în Climax încă `+2`.
 - **House show (dacă `houseShows`):** la final de săptămână, înaintea show-urilor AI, `playHouseShow` face un card automat cu wrestlerii odihniți și sănătoși ai promoției (`bookAiCard`, fără titluri și feud-uri) și îl rulează prin `playShow` cu `type: 'House'`: venit ×0.4, crowd heat `-5`, fără salarii (se plătesc o dată pe săptămână), fără schimbări de popularitate, momentum sau prestigiu, dar cu oboseală, uzură, accidentări, gimmick și chimie. Intră în `showHistory`, dar nu e un show principal (`selectTodayShow` îl ignoră); participanții nu primesc odihna săptămânii. AI-ul nu rulează house shows.
 - **Salvare:** câmpurile noi sunt opționale; versiunea rămâne 15.
+
+**Regiuni și popularitate regională (Faza 15, `regionEngine.ts`, `REGIONS` / `REGIONAL` în `balance.ts`)**
+- **Regiuni (continente):** NorthAmerica (pondere 0.35), LatinAmerica (0.12), Europe (0.25), Asia (0.2), Oceania (0.08). Vecini: America de Nord ↔ America Latină, Europa, Oceania; America Latină ↔ Europa; Europa ↔ Asia; Asia ↔ Oceania.
+- **Popularitate:** `Wrestler.regionalPopularity?` (regiune → 0-100); o regiune lipsă = `popularity`. `popularity` rămâne popularitatea globală = media ponderată a regiunilor (`overallPopularity`) și o folosesc în continuare contractele, sortările și AI-ul. Accesul se face prin `popularityIn(w, region)`.
+- **Regiunea show-ului:** `Promotion.region?` (lipsă = NorthAmerica; seed: CHW și Apex în America de Nord, Undertow în Europa). Show-urile TV, house show-urile și show-urile AI au loc acasă; un PPV poate avea altă regiune (`PpvEvent.region`, aleasă la creare). `Show.region` se salvează.
+- **Pipeline:** `playShow` localizează wrestlerii (popularitatea = cea din regiunea show-ului, `localize`), rulează toți pașii cu ea, apoi aplică schimbarea de popularitate doar în regiunea show-ului și recalculează popularitatea globală (`globalize`).
+- **Răspândire:** la final de săptămână (`advanceWeek`), fiecare regiune urcă cu `round(10% × (cel mai popular vecin - ea))`, dacă e pozitiv. Popularitatea nu scade prin răspândire.
+- **Joc nou:** `seedRegions`: acasă (regiunea promoției cu care are contract; agenții liberi: America de Nord) `+8`, vecinii la fel, restul `-12`; apoi popularitatea globală se recalculează.
+- **Profil:** popularitatea pe fiecare regiune. Booker → Schedule: regiunea PPV-ului.
+- **Salvare:** câmpurile noi sunt opționale; salvările vechi au aceeași popularitate peste tot până la primul show. Versiunea rămâne 15. (Tot acum: `Show.day` se validează și se păstrează la încărcare.)

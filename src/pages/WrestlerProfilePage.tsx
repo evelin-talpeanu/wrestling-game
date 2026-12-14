@@ -18,7 +18,8 @@ import { selectCurrentWeek, useGameStore } from '@/store/gameStore';
 import { Button } from '@/components/ui/button';
 import { GIMMICK } from '@/engine/storylineEngine';
 import { PERSONALITY_HINTS, PERSONALITY_LABELS, personalityOf } from '@/engine/backstageEngine';
-import type { Wrestler } from '@/types/game';
+import { popularityIn, regionName } from '@/engine/regionEngine';
+import { REGION_IDS, type Wrestler } from '@/types/game';
 
 const NO_MANAGER = 'none';
 
@@ -110,6 +111,14 @@ export function WrestlerProfilePage() {
           </CardHeader>
           <CardContent className="space-y-2.5">
             <StatBar label="Popularity" value={wrestler.popularity} delta={change?.popularity ?? 0} />
+            <div className="grid grid-cols-5 gap-1 text-center text-xs" aria-label="Popularity by region">
+              {REGION_IDS.map((r) => (
+                <div key={r} className="rounded-md border px-1 py-1">
+                  <div className="truncate text-muted-foreground">{regionName(r)}</div>
+                  <div className="font-medium tabular-nums">{popularityIn(wrestler, r)}</div>
+                </div>
+              ))}
+            </div>
             <StatBar label="Momentum" value={wrestler.momentum} delta={change?.momentum ?? 0} />
             <StatBar label="Fatigue" value={wrestler.fatigue} inverted delta={change?.fatigue ?? 0} />
             <StatBar label="Wear" value={wrestler.wear} inverted delta={0} />
