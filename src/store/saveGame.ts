@@ -19,6 +19,7 @@ import {
 import { seedChemistry, seedContracts, seedRelationships, seedSchools, seedStaff, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
 import { freeOrphans } from '@/engine/staffEngine';
 import { cleanSchools } from '@/engine/schoolEngine';
+import { COMPANIES } from '@/engine/balance';
 import { cleanRelationships } from '@/engine/relationshipEngine';
 import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
 import { isRngState, randomSeed } from '@/engine/rng';
@@ -367,6 +368,26 @@ function validateGameData(d: RawData): GameData {
     d.relationships !== undefined ? parseList(d.relationships, parseRelationship, 'relationships') : structuredClone(seedRelationships),
     data.wrestlers,
   );
+  // Relațiile dintre companii: o salvare fără ele primește relațiile din seed.
+  if (d.companyRelations !== undefined) {
+    if (!isObject(d.companyRelations)) throw new Error('Invalid save: companyRelations');
+    const rel: Record<string, number> = {};
+    for (const [key, v] of Object.entries(d.companyRelations)) {
+      if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`Invalid save: companyRelations.${key}`);
+      rel[key] = Math.max(-100, Math.min(100, v));
+    }
+    data.companyRelations = rel;
+  } else {
+    data.companyRelations = { ...COMPANIES.seed };
+  }
+  if (d.loans !== undefined) {
+    if (!Array.isArray(d.loans)) throw new Error('Invalid save: loans');
+    data.loans = d.loans.map((l, i) => {
+      if (!isObject(l) || typeof l.wrestlerId !== 'string' || typeof l.fromPromotionId !== 'string' || typeof l.week !== 'number' || typeof l.fee !== 'number')
+        throw new Error(`Invalid save: loans[${i}]`);
+      return { wrestlerId: l.wrestlerId, fromPromotionId: l.fromPromotionId, week: l.week, fee: l.fee };
+    });
+  }
   // Școlile: o salvare fără ele primește școlile din seed.
   data.schools = cleanSchools(
     d.schools !== undefined ? parseList(d.schools, parseSchool, 'schools') : structuredClone(seedSchools),

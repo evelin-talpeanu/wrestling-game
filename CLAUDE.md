@@ -500,3 +500,16 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Pagina Finances:** cardul Merchandise arată nivelurile, cât ar aduce online fiecare acum, costurile, vedetele care vând și schimbarea nivelului.
 - **Nu există încă:** vânzări pe fiecare wrestler (tricouri cu numele lui) sau efecte ale gimmick-ului asupra vânzărilor.
 - **Salvare:** câmpul e opțional; versiunea rămâne 15.
+
+**Relații între companii (după TEW IX, `companyEngine.ts`, `COMPANIES` în `balance.ts`)**
+- **Schemă:** `GameData.companyRelations?: Record<"a|b", number>` (id-uri sortate, -100..100). Filialele folosesc relația mamei; în familie relația e 100. Etichete (`stanceOf`): War `<= -60`, Hostile `<= -20`, Friendly `>= 20`, Alliance `>= 60`, altfel Neutral (Family pentru propria familie). Seed: CHW–Apex -30, CHW–Undertow 30, Apex–Undertow -10. Un joc dintr-un pachet pornește neutru.
+- **Război (`warRival`):** când o companie e în război cu concurentul din aceeași zi și regiune (Faza 19), prestigiul concurentului contează ×1.5 în `rivalShare`. Se aplică la show-urile jucătorului și la cele AI.
+- **Împrumuturi (`loanQuote`, `GameData.loans`):** jucătorul împrumută un wrestler sub contract la o companie Friendly sau mai bună (sau la filiala lui, gratuit) pentru show-urile săptămânii curente. Taxa e 2 salarii săptămânale, minim $500, și merge la compania wrestlerului (registru `Wages`, „Loan”). Wrestlerul împrumutat poate fi programat ca unul cu contract (`signedIdsOf`, `selectBookableIds`), dar nu primește salariu per apariție. Împrumuturile se șterg la final de săptămână.
+- **Evoluție (`weeklyRelations`, la final de săptămână, după toate mișcările de contracte):**
+  - fiecare relație are 25% șansă să se apropie cu 1 de 0;
+  - un wrestler semnat de la altă companie (din afara familiei) aduce -10;
+  - fiecare show principal cu un concurent în aceeași zi și regiune aduce -1;
+  - un împrumut folosit într-un show aduce +3 cu compania care l-a dat.
+- **Jucătorul (pagina World, cardul Company relations):** relația cu fiecare companie, împrumutul unui wrestler, un gest de bunăvoință ($10,000 pentru +10, registru `Production`) și declararea războiului (relația coboară la -60).
+- **Nu există încă:** AI-ul nu cere împrumuturi, nu declară războaie și nu oferă alianțe. Un wrestler împrumutat poate lucra și show-ul propriei companii în aceeași săptămână. Nu există schimburi de wrestleri.
+- **Salvare:** câmpurile noi sunt opționale; o salvare fără relații primește relațiile din seed. Versiunea rămâne 15.

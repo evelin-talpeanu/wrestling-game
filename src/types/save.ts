@@ -1,4 +1,4 @@
-import type { Chemistry, Contract, Feud, LedgerEntry, Promotion, Relationship, Segment, Show, Stable, StaffMember, TagTeam, Title, TrainingSchool, VenueId, Wrestler } from './game';
+import type { Chemistry, Contract, Feud, LedgerEntry, Promotion, Relationship, Segment, Show, TalentLoan, Stable, StaffMember, TagTeam, Title, TrainingSchool, VenueId, Wrestler } from './game';
 import type { StatChanges } from './progression';
 import type { RivalOffer } from './contract';
 import type { WorldEvent } from './world';
@@ -34,6 +34,9 @@ export interface GameData {
   staff?: StaffMember[];      // Personalul (arbitri, comentatori, road agents); lipsă = cel din seed
   schools?: TrainingSchool[]; // Școlile de antrenament; lipsă = cele din seed
   relationships?: Relationship[]; // Relațiile dintre wrestleri; lipsă = cele din seed
+  /** Relațiile dintre companii: cheia `a|b` (id-uri sortate) → -100..100; lipsă = cele din seed. */
+  companyRelations?: Record<string, number>;
+  loans?: TalentLoan[]; // Împrumuturile jucătorului (doar săptămâna curentă contează)
   /** Dreptul de prim refuz: absolvent → { promoția, săptămâna până la care AI-ul nu-l poate semna }. */
   firstRefusal?: Record<string, { promotionId: string; untilWeek: number }>;
   ledger?: LedgerEntry[]; // Faza 16: registrul financiar al jucătorului (ultimele LEDGER_KEPT intrări)

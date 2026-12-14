@@ -636,3 +636,30 @@ export const MERCH = {
   /** AI-ul urcă doar dacă are de 3 ori costul de pornire. */
   aiMoneyCover: 3,
 } as const;
+/** Relațiile dintre companii (după TEW IX). Nivel -100..100. */
+export const COMPANIES = {
+  /** Etichetele: War <= -60, Hostile <= -20, Friendly >= 20, Alliance >= 60, altfel Neutral. */
+  war: -60,
+  hostile: -20,
+  friendly: 20,
+  alliance: 60,
+  /** Relațiile de start (cheile cu id-uri sortate). */
+  seed: {
+    'p-apex-spectacle|p-crimson-harbor': -30,
+    'p-crimson-harbor|p-undertow-pro': 30,
+    'p-apex-spectacle|p-undertow-pro': -10,
+  } as Record<string, number>,
+  /** Război: un show concurent al dușmanului (aceeași zi și regiune) contează ca având prestigiu ×1.5. */
+  warRivalFactor: 1.5,
+  /** Împrumut: doar de la o companie Friendly sau mai bine (sau din familie, gratuit). Taxa = 2 salarii săptămânale, minim $500. */
+  loanWeeks: 2,
+  minLoanFee: 500,
+  loanBonus: 3,          // Relația crește după un împrumut folosit
+  poachPenalty: -10,     // Un wrestler semnat de la altă companie
+  clashPenalty: -1,      // Show-uri în aceeași zi și regiune
+  /** În fiecare săptămână, fiecare relație are 25% șansă să se apropie cu 1 de 0. */
+  driftChance: 0.25,
+  /** Jucătorul: un gest de bunăvoință costă $10,000 și aduce +10; declararea războiului coboară relația la -60. */
+  goodwillCost: 10_000,
+  goodwillGain: 10,
+} as const;

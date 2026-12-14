@@ -1,5 +1,7 @@
 import { companySize, SIZE_LABELS } from '@/engine/sizeEngine';
-import { Flame, Globe, Newspaper, Trophy, Users } from 'lucide-react';
+import { Flame, Globe, Handshake, Newspaper, Trophy, Users } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { COMPANIES, relationOf, stanceOf, type CompanyStance } from '@/engine/companyEngine';
 import { MEDIA_PARTNERS, SPONSORS } from '@/engine/broadcastEngine';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -41,6 +43,8 @@ export function WorldPage() {
       </div>
 
       <RatingsWar />
+
+      <CompanyRelationsCard />
 
       <NewsFeed />
 
@@ -427,5 +431,140 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="font-semibold tabular-nums">{value}</dd>
     </div>
+  );
+}
+
+const STANCE_STYLE: Record<CompanyStance, string> = {
+  War: 'text-red-400',
+  Hostile: 'text-orange-300',
+  Neutral: 'text-muted-foreground',
+  Friendly: 'text-emerald-400',
+  Alliance: 'text-emerald-300',
+  Family: 'text-sky-300',
+};
+
+/** Relațiile jucătorului cu celelalte companii (după TEW IX): nivel, bunăvoință, război și împrumuturi. */
+function CompanyRelationsCard() {
+  const promotions = useGameStore((s) => s.promotions);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const relations = useGameStore((s) => s.companyRelations);
+  const contracts = useGameStore((s) => s.contracts);
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const loans = useGameStore((s) => s.loans);
+  const week = useGameStore(selectCurrentWeek);
+  const goodwill = useGameStore((s) => s.companyGoodwill);
+  const declareWar = useGameStore((s) => s.declareWar);
+  const borrow = useGameStore((s) => s.borrowWrestler);
+  const [message, setMessage] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const others = promotions.filter((p) => p.id !== playerPromotionId);
+  const thisWeek = (loans ?? []).filter((l) => l.week === week);
+  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Handshake className="size-5" /> Company relations
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Company</TableHead>
+              <TableHead>Relation</TableHead>
+              <TableHead>Borrow for this week</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {others.map((p) => {
+              const level = relationOf(relations, promotions, playerPromotionId, p.id);
+              const family = (p.parentId ?? p.id) === playerPromotionId;
+              const stance = stanceOf(level, family);
+              const canBorrow = family || level >= COMPANIES.friendly;
+              const roster = wrestlers.filter(
+                (w) => !w.injury && !w.retired && contracts.some((c) => c.wrestlerId === w.id && c.promotionId === p.id),
+              );
+              const choice = picked[p.id] ?? '';
+              return (
+                <TableRow key={p.id}>
+                  <TableCell className="font-medium">{p.name}</TableCell>
+                  <TableCell>
+                    <span className={STANCE_STYLE[stance]}>{stance}</span>
+                    {!family && <span className="ml-1 tabular-nums text-muted-foreground">({level})</span>}
+                  </TableCell>
+                  <TableCell>
+                    {canBorrow ? (
+                      <div className="flex items-center gap-2">
+                        <select
+                          aria-label={`Borrow from ${p.name}`}
+                          value={choice}
+                          onChange={(e) => setPicked({ ...picked, [p.id]: e.target.value })}
+                          className="h-8 max-w-48 rounded-lg border bg-background px-2 text-sm"
+                        >
+                          <option value="">Pick a wrestler…</option>
+                          {roster.map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name} ({w.popularity})
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!choice}
+                          onClick={() => setMessage(borrow(choice) ?? `${nameOf(choice)} can work your shows this week.`)}
+                        >
+                          Borrow
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Only friendly companies lend talent</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {!family && (
+                      <div className="flex justify-end gap-1">
+                        <Button size="sm" variant="ghost" onClick={() => setMessage(goodwill(p.id) ?? `Relations with ${p.name} improved.`)}>
+                          Goodwill ({formatMoney(COMPANIES.goodwillCost)})
+                        </Button>
+                        {stance !== 'War' && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-red-400"
+                            onClick={() => {
+                              if (!window.confirm(`Go to war with ${p.name}?`)) return;
+                              declareWar(p.id);
+                              setMessage(`You are at war with ${p.name}.`);
+                            }}
+                          >
+                            Declare war
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {thisWeek.length > 0 && (
+          <p>
+            On loan this week:{' '}
+            {thisWeek.map((l) => `${nameOf(l.wrestlerId)} (${formatMoney(l.fee)})`).join(', ')}
+          </p>
+        )}
+        {message && <p className="text-xs text-muted-foreground">{message}</p>}
+        <p className="text-xs text-muted-foreground">
+          A borrowed wrestler can be booked on your shows until Sunday; the fee (two weeks of their wage) goes to their company. Signing
+          another company's wrestlers and running against them on the same day sours relations; loans improve them. At war, their shows
+          on the same day and region take more of your crowd.
+        </p>
+      </CardContent>
+    </Card>
   );
 }

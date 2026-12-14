@@ -13,7 +13,7 @@ import { signedIds } from '@/engine/contractEngine';
 import { formatDate, nextShow } from '@/engine/calendar';
 import { ScheduleCard } from '@/components/ScheduleCard';
 import { VenueCard } from '@/components/VenueCard';
-import { playerTitlesOf, selectPlayerPromotion, selectSchedule, selectTodayShow, useGameStore } from '@/store/gameStore';
+import { playerTitlesOf, selectPlayerPromotion, selectSchedule, selectTodayShow, selectBookableIds, useGameStore } from '@/store/gameStore';
 
 export function BookerPage() {
   const navigate = useNavigate();
@@ -42,7 +42,9 @@ export function BookerPage() {
   const staff = useGameStore((s) => s.staff);
   const relationships = useGameStore((s) => s.relationships);
   const titles = useMemo(() => playerTitlesOf({ titles: allTitles, playerPromotionId }), [allTitles, playerPromotionId]);
-  const signed = useMemo(() => signedIds(contracts, playerPromotionId), [contracts, playerPromotionId]);
+  // Împrumuturile săptămânii se programează ca wrestlerii cu contract.
+  const bookable = useGameStore(selectBookableIds);
+  const signed = useMemo(() => new Set([...signedIds(contracts, playerPromotionId), ...bookable]), [contracts, playerPromotionId, bookable]);
   const { cardErrors, segmentErrors } = useMemo(
     () => validateCard(segments, wrestlers, titles, signed),
     [segments, wrestlers, titles, signed],

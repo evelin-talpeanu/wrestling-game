@@ -44,7 +44,11 @@ import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
 import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from '@/engine/broadcastEngine';
 import { titleInactivity } from '@/engine/titleEngine';
 import { applyRosterMinimum } from '@/engine/sizeEngine';
-import { SCHOOLS } from '@/engine/balance';
+import { COMPANIES, SCHOOLS } from '@/engine/balance';
+import { adjustRelation, loanedIds, loanQuote, relationKey, warRival, weeklyRelations } from '@/engine/companyEngine';
+
+const relationKeyOf = (a: string, b: string, promotions: readonly { id: string; parentId?: string }[]) =>
+  relationKey(promotions.find((p) => p.id === a)?.parentId ?? a, promotions.find((p) => p.id === b)?.parentId ?? b);
 import { aiMerchMoves, changeMerchLevel, merchInfo, weeklyMerch } from '@/engine/merchEngine';
 import { canMentor, cleanRelationships, evolveRelationships, mentorTraining, setMentor } from '@/engine/relationshipEngine';
 import { cleanSchools, graduateYear, newDojo, paySchools, pruneFirstRefusal, reservedFor, setAffiliation } from '@/engine/schoolEngine';
@@ -126,6 +130,12 @@ interface GameActions {
   setMentorship: (mentorId: string, protegeId: string, on: boolean) => string | null;
   /** Merchandising: nivelul jucătorului (urcarea costă pornirea). */
   setMerchLevel: (level: number) => string | null;
+  /** Relații între companii: împrumută un wrestler pentru show-urile săptămânii (taxa merge la compania lui). */
+  borrowWrestler: (wrestlerId: string) => string | null;
+  /** Un gest de bunăvoință: ,000 pentru +10 la relație. */
+  companyGoodwill: (otherId: string) => string | null;
+  /** Relația coboară la război (-60). */
+  declareWar: (otherId: string) => void;
   /** Școli: un dojo propriu (unul singur). */
   buildDojo: (region: RegionId, name: string) => string | null;
   upgradeDojo: (schoolId: string, what: 'facility' | 'training') => string | null;
@@ -237,6 +247,8 @@ export function createInitialGameData(
     schools: cleanSchools(structuredClone(pack?.schools ?? seedSchools), world.promotions),
     firstRefusal: {},
     relationships: cleanRelationships(structuredClone(pack?.relationships ?? seedRelationships), world.wrestlers),
+    companyRelations: pack ? {} : { ...COMPANIES.seed },
+    loans: [],
   };
 }
 
@@ -264,6 +276,8 @@ export function pickGameData(s: GameData): GameData {
     ...(s.staff ? { staff: s.staff } : {}),
     ...(s.schools ? { schools: s.schools } : {}),
     ...(s.relationships ? { relationships: s.relationships } : {}),
+    ...(s.companyRelations ? { companyRelations: s.companyRelations } : {}),
+    ...(s.loans ? { loans: s.loans } : {}),
     ...(s.firstRefusal ? { firstRefusal: s.firstRefusal } : {}),
     rngState: s.rngState,
   };
@@ -305,7 +319,19 @@ export function selectPlayerPromotion(s: GameData) {
 
 /** Wrestlerii cu contract la promoția jucătorului. Set nou la fiecare apel: în componente, folosește cu useMemo. */
 export function signedIdsOf(s: GameData): Set<string> {
-  return signedIds(s.contracts, s.playerPromotionId);
+  // Relații între companii: wrestlerii împrumutați săptămâna asta se pot programa.
+  return new Set([...signedIds(s.contracts, s.playerPromotionId), ...loanedIds(s.loans, weekOfDay(s.currentDay))]);
+}
+
+const NO_LOANS: string[] = [];
+let loanCache: { loans: GameData['loans']; week: number; ids: string[] } | undefined;
+/** Id-urile împrumuturilor din săptămâna curentă (referință stabilă pentru React). */
+export function selectBookableIds(s: GameData): string[] {
+  const week = weekOfDay(s.currentDay);
+  if (!s.loans || s.loans.length === 0) return NO_LOANS;
+  if (loanCache && loanCache.loans === s.loans && loanCache.week === week) return loanCache.ids;
+  loanCache = { loans: s.loans, week, ids: [...loanedIds(s.loans, week)] };
+  return loanCache.ids;
 }
 
 /** Titlurile promoției jucătorului. Listă nouă la fiecare apel: în componente, folosește cu useMemo. */
@@ -552,11 +578,11 @@ export const useGameStore = create<GameState>()(
 
           const region = showSlotOn(scheduleOf(promotion), s.currentDay)?.ppv?.region ?? homeRegion(promotion);
           // Faza 19: un show AI în aceeași zi și regiune ia o parte din public.
-          const rival = rivalShow(
+          // Relații între companii: în război, show-ul concurent al dușmanului ia mai mult public.
+          const rival = warRival(
+            rivalShow(promotion.id, s.currentDay, region, plannedAiShows(s.promotions, s.playerPromotionId, selectCurrentWeek(s)), s.promotions),
             promotion.id,
-            s.currentDay,
-            region,
-            plannedAiShows(s.promotions, s.playerPromotionId, selectCurrentWeek(s)),
+            s.companyRelations,
             s.promotions,
           );
           const draft: Show = {
@@ -672,6 +698,7 @@ export const useGameStore = create<GameState>()(
                   otherShows: weekShowsOf(s),
                   staff: s.staff ?? [],
                   relationships: s.relationships ?? [],
+                  companyRelations: s.companyRelations ?? {},
                 },
                 rng.next,
               )
@@ -792,6 +819,19 @@ export const useGameStore = create<GameState>()(
           // Developmental: promoțiile AI își aduc sus vedetele filialei și trimit jos tinerii nepopulari.
           const dev = aiDevelopmentMoves(promotions, s.playerPromotionId, worldWrestlers, bidding.contracts, nextWeek);
           const contracts = dev.contracts;
+          // Relații între companii: wrestlerii luați de la alții, show-urile concurente, împrumuturile și apropierea de 0.
+          const companyRelations = weeklyRelations(
+            {
+              relations: s.companyRelations,
+              promotions,
+              contractsBefore: s.contracts,
+              contractsAfter: contracts,
+              shows: [...weekShows, ...(ai?.shows ?? [])],
+              loans: s.loans ?? [],
+              week: finishedWeek,
+            },
+            rng.next,
+          );
           // Toate plecările săptămânii (expirări, concedieri AI, retrageri): titluri vacante, storyline-uri încheiate.
           const remaining = new Set(contracts.map((c) => `${c.wrestlerId}|${c.promotionId}`));
           const departures = departuresOf(
@@ -834,6 +874,9 @@ export const useGameStore = create<GameState>()(
             staff,
             schools: graduation?.schools ?? s.schools ?? [],
             relationships,
+            companyRelations,
+            // Împrumuturile țin doar o săptămână.
+            loans: [],
             firstRefusal,
             chemistry: ai?.chemistry ?? base.chemistry,
             tagTeams: ai?.tagTeams ?? base.tagTeams,
@@ -928,6 +971,55 @@ export const useGameStore = create<GameState>()(
             });
           }
           return outcome;
+        },
+
+        borrowWrestler: (wrestlerId) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          const wrestler = s.wrestlers.find((w) => w.id === wrestlerId);
+          if (!promotion || !wrestler) return 'Unknown wrestler.';
+          if (wrestler.injury || wrestler.retired) return `${wrestler.name} can't work right now.`;
+          const week = selectCurrentWeek(s);
+          const quote = loanQuote(wrestlerId, promotion.id, s.contracts, s.promotions, s.companyRelations, s.loans ?? [], week);
+          if (typeof quote === 'string') return quote;
+          if (quote.fee > promotion.money) return 'Not enough money for the fee.';
+          set({
+            loans: [...(s.loans ?? []), { wrestlerId, fromPromotionId: quote.fromPromotionId, week, fee: quote.fee }],
+            promotions: s.promotions.map((p) =>
+              p.id === promotion.id ? { ...p, money: p.money - quote.fee } : p.id === quote.fromPromotionId ? { ...p, money: p.money + quote.fee } : p,
+            ),
+            ...(quote.fee > 0
+              ? {
+                  ledger: [...(s.ledger ?? []), { day: s.currentDay, category: 'Wages' as const, amount: -quote.fee, label: `Loan: ${wrestler.name}` }].slice(
+                    -ECONOMY.ledgerKept,
+                  ),
+                }
+              : {}),
+          });
+          return null;
+        },
+
+        companyGoodwill: (otherId) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          if (!promotion || otherId === promotion.id) return 'Pick another company.';
+          if (promotion.money < COMPANIES.goodwillCost) return 'Not enough money.';
+          set({
+            companyRelations: adjustRelation(s.companyRelations, s.promotions, promotion.id, otherId, COMPANIES.goodwillGain),
+            promotions: s.promotions.map((p) => (p.id === promotion.id ? { ...p, money: p.money - COMPANIES.goodwillCost } : p)),
+            ledger: [...(s.ledger ?? []), { day: s.currentDay, category: 'Production' as const, amount: -COMPANIES.goodwillCost, label: 'Goodwill gesture' }].slice(
+              -ECONOMY.ledgerKept,
+            ),
+          });
+          return null;
+        },
+
+        declareWar: (otherId) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          if (!promotion || otherId === promotion.id) return;
+          const current = s.companyRelations?.[relationKeyOf(promotion.id, otherId, s.promotions)] ?? 0;
+          set({ companyRelations: adjustRelation(s.companyRelations, s.promotions, promotion.id, otherId, Math.min(0, COMPANIES.war - current)) });
         },
 
         setMerchLevel: (level) => {

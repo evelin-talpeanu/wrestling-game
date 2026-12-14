@@ -30,7 +30,7 @@ import {
 import { activeTagTeams, tagTeamOf } from '@/engine/tagTeamEngine';
 import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { cn } from '@/lib/utils';
-import { playerTitlesOf, useGameStore } from '@/store/gameStore';
+import { playerTitlesOf, selectBookableIds, useGameStore } from '@/store/gameStore';
 import {
   ANGLE_TYPES,
   MATCH_AIMS,
@@ -63,7 +63,9 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
   const contracts = useGameStore((s) => s.contracts);
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
   const titles = useMemo(() => playerTitlesOf({ titles: allTitles, playerPromotionId }), [allTitles, playerPromotionId]);
-  const signed = useMemo(() => signedIds(contracts, playerPromotionId), [contracts, playerPromotionId]);
+  // Împrumuturile săptămânii se programează ca wrestlerii cu contract.
+  const bookable = useGameStore(selectBookableIds);
+  const signed = useMemo(() => new Set([...signedIds(contracts, playerPromotionId), ...bookable]), [contracts, playerPromotionId, bookable]);
   const tagTeams = useGameStore((s) => s.tagTeams);
   const activeTeams = useMemo(
     () => activeTagTeams(tagTeams, contracts, playerPromotionId),

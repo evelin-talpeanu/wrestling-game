@@ -461,3 +461,11 @@ export interface Relationship {
   type: RelationshipType;
   level?: number; // Doar la Personal: -3..3, fără 0
 }
+
+/** Un wrestler împrumutat de jucător de la altă promoție pentru show-urile unei săptămâni (după TEW IX). */
+export interface TalentLoan {
+  wrestlerId: string;
+  fromPromotionId: string;
+  week: number;
+  fee: number;
+}

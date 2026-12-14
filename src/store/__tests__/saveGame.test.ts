@@ -18,6 +18,8 @@ function sampleData(): GameData {
     staff: [],
     schools: [],
     relationships: [],
+    companyRelations: {},
+    loans: [],
     currentDay: 47, // Friday, Week 7
     playerPromotionId: PLAYER_PROMOTION_ID,
     wrestlers: structuredClone(seedWrestlers),

@@ -1,3 +1,4 @@
+import { warRival } from './companyEngine';
 import { crewOf } from './staffEngine';
 import type {
   Chemistry,
@@ -331,6 +332,7 @@ export interface AiWeekInput {
   otherShows?: readonly Show[]; // Faza 19: show-urile jucătorului din săptămână (concurență)
   staff?: readonly StaffMember[]; // Personalul fiecărei promoții (lipsă = fără efect)
   relationships?: readonly Relationship[]; // Relațiile dintre wrestleri (lipsă = fără efect)
+  companyRelations?: Record<string, number>; // Relațiile dintre companii (războaiele schimbă concurența)
 }
 
 export interface AiWeekOutcome {
@@ -426,7 +428,7 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
       paid = { ...promotion, money: promotion.money - calculateWeeklyPayroll(contracts, promotion.id, new Set()) };
     } else {
       const day = aiShowDay(week);
-      const rival = rivalShow(promotion.id, day, homeRegion(promotion), scheduled, input.promotions);
+      const rival = warRival(rivalShow(promotion.id, day, homeRegion(promotion), scheduled, input.promotions), promotion.id, input.companyRelations, input.promotions);
       const draft: Show = {
         id: `${promotion.id}-w${week}`,
         name: aiShowName(promotion, week, type),
