@@ -417,3 +417,27 @@ export const SPONSORSHIP = {
   maxPerPromotion: 2,
   leaveMargin: 5,       // Sponsorul pleacă dacă prestigiul scade cu 5 sub minimul lui
 } as const;
+/** Contracte II (Faza 18). */
+export const CONTRACTS_II = {
+  severanceWeeks: 4,       // Concedierea unui exclusiv costă salariul pe cel mult 4 săptămâni rămase
+  poachWithinWeeks: 4,     // AI-ul face oferte wrestlerilor altor promoții cu <= 4 săptămâni rămase
+  poachMinPopularity: 45,  // ...dacă au popularitate >= 45
+  premium: 1.1,            // Ofertele AI: cererea × 1.1
+  biddingWeeks: 2,         // Un agent liber primește oferte 2 săptămâni, apoi semnează cu cea mai bună
+} as const;
+/** Îmbătrânire și retrageri (Faza 18), la fiecare an nou. */
+export const AGING = {
+  growUntil: 25,       // Până la 25 de ani: +1..3 la fiecare abilitate de ring, cu șansa 60%
+  growChance: 0.6,
+  growMax: 3,
+  primeUntil: 30,      // 26-30: +1 cu șansa 30%
+  primeChance: 0.3,
+  declineFrom: 35,     // De la 35: -1..3 la stamina, aerial și brawling (cu șansa 60%), apoi la tot de la 40
+  declineChance: 0.6,
+  declineMax: 3,
+  declineAllFrom: 40,
+  retireFrom: 38,      // De la 38: șansa de retragere = (vârsta - 37) × 8% + uzura/100 × 20%
+  retirePerYear: 0.08,
+  retireWear: 0.2,
+  retireAt: 50,        // La 50 se retrage sigur
+} as const;

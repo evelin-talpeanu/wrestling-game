@@ -7,10 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatCalendar } from '@/engine/calendar';
+import { availability, bestRivalOffer, CONTRACTS_II, freeAgents as freeAgentsOf } from '@/engine/careerEngine';
 import {
   askingWage,
   CONTRACTS,
-  contractedIds,
   isLocked,
   rumouredRange,
   weeksRemaining,
@@ -43,9 +43,26 @@ export function ContractsPage() {
         .toSorted((a, b) => a.expiresWeek - b.expiresWeek),
     [contracts, playerPromotionId],
   );
-  // Agenți liberi = fără contract la nicio promoție (wrestlerii promoțiilor AI nu sunt disponibili).
-  const contracted = useMemo(() => contractedIds(contracts), [contracts]);
-  const freeAgents = wrestlers.filter((w) => !contracted.has(w.id)).toSorted((a, b) => b.popularity - a.popularity);
+  const rivalOffers = useGameStore((s) => s.rivalOffers);
+  const promotions = useGameStore((s) => s.promotions);
+  const releaseWrestler = useGameStore((s) => s.releaseWrestler);
+  const [released, setReleased] = useState<string | null>(null);
+  // Agenți liberi = fără contract și neretrași. Faza 18: wrestlerii cu contracte per apariție la AI se pot semna
+  // și ei, tot per apariție.
+  const freeAgents = useMemo(
+    () => freeAgentsOf(wrestlers, contracts).toSorted((a, b) => b.popularity - a.popularity),
+    [wrestlers, contracts],
+  );
+  const ppaElsewhere = useMemo(
+    () =>
+      wrestlers.filter((w) => {
+        const open = availability(w, contracts, playerPromotionId);
+        return open.ppaOnly && !contracts.some((c) => c.wrestlerId === w.id && c.promotionId === playerPromotionId);
+      }),
+    [wrestlers, contracts, playerPromotionId],
+  );
+  const promoName = (id: string) => promotions.find((p) => p.id === id)?.name ?? id;
+  const rivalFor = (wrestlerId: string) => bestRivalOffer(rivalOffers ?? [], wrestlerId, playerPromotionId);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
 
   const exclusivePayroll = ours.filter((c) => c.type === 'Exclusive').reduce((sum, c) => sum + weeklyWage(c), 0);
@@ -62,7 +79,10 @@ export function ContractsPage() {
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Contracts</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">
-          Contracts end after their last week; the wrestler then leaves, gives up any title and ends any feud. Offers
+          Contracts end after their last week; the wrestler then leaves, gives up any title and ends any feud. Rival
+          promotions bid for free agents ({CONTRACTS_II.biddingWeeks} weeks, then the best offer signs) and for your
+          popular wrestlers in their last {CONTRACTS_II.poachWithinWeeks} weeks: to keep them, match the rival offer.
+          Releasing an exclusive wrestler costs up to {CONTRACTS_II.severanceWeeks} weeks of wages. Offers
           at or above what a wrestler wants are accepted, close offers get a counter, and lowballing them (under{' '}
           {Math.round(CONTRACTS.insultRatio * 100)}% of their ask) means they refuse to talk for{' '}
           {CONTRACTS.insultLockWeeks} weeks.
@@ -79,6 +99,8 @@ export function ContractsPage() {
         />
         <Summary label="Free agents" value={String(freeAgents.length)} />
       </dl>
+
+      {released && <p className="text-sm text-muted-foreground">{released}</p>}
 
       {selected && (
         <NegotiationPanel
@@ -106,6 +128,7 @@ export function ContractsPage() {
             <TableBody>
               {ours.map((c) => {
                 const left = weeksRemaining(c, currentWeek);
+                const rival = rivalFor(c.wrestlerId);
                 return (
                   <TableRow key={c.id}>
                     <TableCell className="font-medium">
@@ -122,10 +145,29 @@ export function ContractsPage() {
                         {' '}
                         · {left} week{left === 1 ? '' : 's'} left
                       </span>
+                      {rival && (
+                        <div className="text-xs text-red-300">
+                          {promoName(rival.promotionId)} offers {formatMoney(rival.wagePerMonth)}/month
+                        </div>
+                      )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="space-x-2 text-right whitespace-nowrap">
                       <Button size="sm" variant="outline" onClick={() => open(c.wrestlerId)}>
                         Renew
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-red-400"
+                        onClick={() => {
+                          const name = nameOf(c.wrestlerId);
+                          if (!window.confirm(`Release ${name}?`)) return;
+                          const paid = releaseWrestler(c.wrestlerId);
+                          if (selectedId === c.wrestlerId) setSelectedId(null);
+                          setReleased(`${name} was released${paid > 0 ? ` (severance ${formatMoney(paid)})` : ''}.`);
+                        }}
+                      >
+                        Release
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -138,7 +180,7 @@ export function ContractsPage() {
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Free agents</h2>
-        {freeAgents.length === 0 ? (
+        {freeAgents.length + ppaElsewhere.length === 0 ? (
           <p className="text-sm text-muted-foreground">No free agents right now.</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
@@ -153,8 +195,19 @@ export function ContractsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {freeAgents.map((w) => (
-                  <FreeAgentRow key={w.id} wrestler={w} onNegotiate={() => open(w.id)} />
+                {freeAgents.map((w) => {
+                  const rival = rivalFor(w.id);
+                  return (
+                    <FreeAgentRow
+                      key={w.id}
+                      wrestler={w}
+                      note={rival ? `${promoName(rival.promotionId)} bid ${formatMoney(rival.wagePerMonth)}/month` : undefined}
+                      onNegotiate={() => open(w.id)}
+                    />
+                  );
+                })}
+                {ppaElsewhere.map((w) => (
+                  <FreeAgentRow key={w.id} wrestler={w} note="Per appearance elsewhere: per-appearance deals only" onNegotiate={() => open(w.id)} />
                 ))}
               </TableBody>
             </Table>
@@ -165,7 +218,7 @@ export function ContractsPage() {
   );
 }
 
-function FreeAgentRow({ wrestler, onNegotiate }: { wrestler: Wrestler; onNegotiate: () => void }) {
+function FreeAgentRow({ wrestler, note, onNegotiate }: { wrestler: Wrestler; note?: string; onNegotiate: () => void }) {
   const promotion = useGameStore(selectPlayerPromotion);
   const [low, high] = promotion ? rumouredRange(askingWage(wrestler, promotion, 'Exclusive', 26)) : [0, 0];
   return (
@@ -174,6 +227,7 @@ function FreeAgentRow({ wrestler, onNegotiate }: { wrestler: Wrestler; onNegotia
         <Link to={`/roster/${wrestler.id}`} className="hover:underline">
           {wrestler.name}
         </Link>
+        {note && <div className="text-xs text-amber-300">{note}</div>}
       </TableCell>
       <TableCell>{wrestler.push}</TableCell>
       <TableCell className="text-right tabular-nums">{wrestler.popularity}</TableCell>
@@ -203,7 +257,8 @@ function NegotiationPanel({
   const lockedUntil = useGameStore((s) => s.negotiationLocks[wrestler.id]);
   const negotiate = useGameStore((s) => s.negotiate);
 
-  const [type, setType] = useState<ContractType>(current?.type ?? 'Exclusive');
+  const ppaOnly = useGameStore((s) => availability(wrestler, s.contracts, s.playerPromotionId).ppaOnly);
+  const [type, setType] = useState<ContractType>(current?.type ?? (ppaOnly ? 'PayPerAppearance' : 'Exclusive'));
   const [length, setLength] = useState<ContractLength>(26);
   // Oferta de pornire: salariul actual la reînnoire, altfel capătul de jos al intervalului auzit.
   const [wage, setWage] = useState<number>(() => {
@@ -351,6 +406,8 @@ function ResultMessage({
       return null;
     case 'unavailable':
       return <p className="text-sm text-red-400">{name} is under contract with another promotion.</p>;
+    case 'ppaOnly':
+      return <p className="text-sm text-red-400">{name} works per appearance elsewhere: offer a per-appearance deal.</p>;
   }
 }
 

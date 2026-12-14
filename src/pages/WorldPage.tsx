@@ -80,6 +80,19 @@ function NewsFeed() {
             <span className="text-muted-foreground">· morale and momentum down</span>
           </>
         );
+      case 'retired':
+        return (
+          <>
+            {wrestlerLink(e)} ({promoName(e.promotionId)}) <span className="text-amber-300">has retired</span>
+          </>
+        );
+      case 'released':
+        return (
+          <>
+            {promoName(e.promotionId)} <span className="text-red-300">released</span> {wrestlerLink(e)}
+            <span className="text-emerald-400"> · now a free agent</span>
+          </>
+        );
       case 'returned':
         return (
           <>

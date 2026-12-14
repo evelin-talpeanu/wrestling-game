@@ -20,6 +20,7 @@ import { VENUE_IDS, type Chemistry, type Contract, type Title, type TitleTier, t
 import { clampPrice } from '@/engine/economyEngine';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
+import type { RivalOffer } from '@/types/contract';
 import { INCIDENT_TYPES, WORLD_EVENT_KINDS, type IncidentType, type WorldEvent, type WorldEventKind } from '@/types/world';
 
 export const SAVE_VERSION = 15;
@@ -342,9 +343,27 @@ function validateGameData(d: RawData): GameData {
     rngState: parseRngState(d.rngState),
   };
   if (d.ledger !== undefined) data.ledger = parseList(d.ledger, parseLedgerEntry, 'ledger');
+  if (d.rivalOffers !== undefined) data.rivalOffers = parseRivalOffers(d.rivalOffers);
 
   if (!data.promotions.some((p) => p.id === data.playerPromotionId)) {
     throw new Error('Invalid save: player promotion not found');
   }
   return data;
+}
+
+/** Ofertele AI în curs (Faza 18). */
+function parseRivalOffers(raw: unknown): RivalOffer[] {
+  if (!Array.isArray(raw)) throw new Error('Invalid save: rivalOffers must be an array');
+  return raw.map((o, i) => {
+    if (
+      !isObject(o) ||
+      typeof o.wrestlerId !== 'string' ||
+      typeof o.promotionId !== 'string' ||
+      typeof o.wagePerMonth !== 'number' ||
+      typeof o.sinceWeek !== 'number'
+    ) {
+      throw new Error(`Invalid save: rivalOffers[${i}]`);
+    }
+    return { wrestlerId: o.wrestlerId, promotionId: o.promotionId, wagePerMonth: o.wagePerMonth, sinceWeek: o.sinceWeek };
+  });
 }

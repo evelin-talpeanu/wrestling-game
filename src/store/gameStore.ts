@@ -13,23 +13,21 @@ import {
 import { aiDepartures, playHouseShow, runAiSigning, runAiWeek } from '@/engine/aiEngine';
 import { angleHasWinner } from '@/engine/angleEngine';
 import { applyWeeklyMorale } from '@/engine/backstageEngine';
-import { newGimmick, pruneStables, validateNewStable } from '@/engine/storylineEngine';
+import { newGimmick, validateNewStable } from '@/engine/storylineEngine';
 import { isCardValid } from '@/engine/bookingValidation';
-import { dayOfDate, formatShortDay, isLastDayOfWeek, MAX_TV_DAYS, parseIsoDate, scheduleOf, showSlotOn, WEEKDAYS, weekOfDay } from '@/engine/calendar';
+import { dateOfDay, dayOfDate, firstDayOfWeek, formatShortDay, isLastDayOfWeek, MAX_TV_DAYS, parseIsoDate, scheduleOf, showSlotOn, WEEKDAYS, weekOfDay } from '@/engine/calendar';
 import type { ShowSlot } from '@/engine/calendar';
 import {
   CONTRACTS,
   evaluateOffer,
   expireContracts,
   isLocked,
-  releaseManagers,
   signContract,
   signedIds,
 } from '@/engine/contractEngine';
 import {
   createFeud,
   endFeud as endFeudEngine,
-  endFeudsOf,
   validateAlly,
   validateNewFeud,
   weeklyFeudDecay,
@@ -41,7 +39,20 @@ import { playShow } from '@/engine/showPipeline';
 import { homeRegion, seedRegions } from '@/engine/regionEngine';
 import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
 import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from '@/engine/broadcastEngine';
-import { titleInactivity, vacateTitles } from '@/engine/titleEngine';
+import { titleInactivity } from '@/engine/titleEngine';
+import {
+  applyNewYear,
+  availability,
+  bestRivalOffer,
+  departuresOf,
+  endDepartedFeuds,
+  pruneStablesByContract,
+  releaseContract,
+  releaseManagersByContract,
+  runBidding,
+  signExpiringWithRivals,
+  vacateDeparted,
+} from '@/engine/careerEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
 import type { DealMonths, Feud, MediaPartnerId, RegionId, Segment, Show, ShowSchedule, SponsorId, Title, VenueId } from '@/types/game';
 import type { GameData } from '@/types/save';
@@ -89,6 +100,8 @@ interface GameActions {
   advanceDay: () => AdvanceDayResult;
   /** Face o ofertă de contract. La acceptare semnează imediat. */
   negotiate: (wrestlerId: string, offer: ContractOffer) => NegotiationResult;
+  /** Faza 18: concediază un wrestler (compensație pentru exclusivi). Returnează compensația plătită. */
+  releaseWrestler: (wrestlerId: string) => number;
   /** Pornește un feud între doi wrestleri. Returnează erorile (listă goală = pornit). */
   startFeud: (wrestlerIds: [string, string]) => string[];
   endFeud: (id: string) => void;
@@ -104,7 +117,8 @@ export type GameState = GameData & GameActions;
 export type NegotiationResult =
   | OfferOutcome
   | { kind: 'locked'; lockedUntilWeek: number }
-  | { kind: 'unavailable' }; // Are contract cu altă promoție
+  | { kind: 'unavailable' } // Are contract exclusiv cu altă promoție (sau s-a retras)
+  | { kind: 'ppaOnly' }; // Are contract per apariție în altă parte: acceptă doar tot per apariție
 
 export interface AdvanceDayResult {
   weekEnded: boolean;
@@ -169,6 +183,7 @@ export function createInitialGameData(seed: number = randomSeed(), startDate: st
     worldNews: [],
     lastShowChanges: {},
     ledger: [],
+    rivalOffers: [],
   };
 }
 
@@ -192,6 +207,7 @@ export function pickGameData(s: GameData): GameData {
     worldNews: s.worldNews,
     lastShowChanges: s.lastShowChanges,
     ...(s.ledger ? { ledger: s.ledger } : {}),
+    ...(s.rivalOffers ? { rivalOffers: s.rivalOffers } : {}),
     rngState: s.rngState,
   };
 }
@@ -619,49 +635,77 @@ export const useGameStore = create<GameState>()(
           const finishedWeek = selectCurrentWeek(s);
           const keepName = s.booking.showName.trim() !== '' && s.booking.showName !== defaultNameOn(s, s.currentDay);
           // Salariile pe săptămâna încheiată s-au plătit; apoi expiră contractele ajunse la final.
-          const { contracts, expired } = expireContracts(s.contracts, finishedWeek);
-          const leftIds = new Set(
-            expired.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId),
-          );
-          // Oricine pleacă (de la jucător sau de la AI) își lasă titlurile vacante și își încheie feud-urile.
-          const anyLeftIds = new Set(expired.map((c) => c.wrestlerId));
-          // Titlurile care n-au mai fost puse în joc de 4 săptămâni pierd prestigiu (doar la promoțiile cu show).
-          const showed = new Set([...weekShows, ...(ai?.shows ?? [])].map((x) => x.promotionId));
-          const titles = titleInactivity(vacateTitles(ai?.titles ?? s.titles, anyLeftIds, finishedWeek), showed, finishedWeek);
-          const feuds = endFeudsOf(
-            weeklyFeudDecay(ai?.feuds ?? s.feuds, weekShows, finishedWeek, promotion.id),
-            anyLeftIds,
-            finishedWeek,
-          );
+          const nextWeek = finishedWeek + 1;
+          const expiry = expireContracts(s.contracts, finishedWeek);
+          const expired = expiry.expired;
+          // Faza 18: cine pleacă și are o ofertă rivală semnează imediat cu cea mai bună.
+          const rivals = signExpiringWithRivals(expired, expiry.contracts, s.rivalOffers ?? [], nextWeek);
           const afterShows = (ai?.promotions ?? s.promotions).map((p) => (p.id === promotion.id ? outcome.promotion : p));
-          // Faza 17: sponsorii plătesc, contractele TV expirate se încheie; apoi AI-ul își caută rețele și sponsori.
+          // Faza 17: sponsorii plătesc, contractele media expirate se încheie; apoi AI-ul își caută parteneri și sponsori.
           const weekly = afterShows.map((p) => weeklyBroadcasting(p, finishedWeek));
           const sponsorIncome = weekly.find((w) => w.promotion.id === promotion.id)?.sponsorIncome ?? 0;
-          const promotions = aiBroadcastDeals(weekly.map((w) => w.promotion), s.playerPromotionId, finishedWeek + 1);
-          // Promoțiile AI reînnoiesc și semnează la începutul săptămânii noi, după expirări.
+          const promotions = aiBroadcastDeals(weekly.map((w) => w.promotion), s.playerPromotionId, nextWeek);
+          // Promoțiile AI reînnoiesc (și concediază când sunt pe minus) la începutul săptămânii noi, după expirări.
           const signing = runAiSigning({
-            week: finishedWeek + 1,
+            week: nextWeek,
             playerPromotionId: s.playerPromotionId,
             promotions,
             wrestlers: outcome.wrestlers,
-            contracts,
+            contracts: rivals.contracts,
           });
+          // Faza 18: anul nou (îmbătrânire, dezvoltare, retrageri), înaintea licitațiilor.
+          const newYear =
+            dateOfDay(firstDayOfWeek(nextWeek)).year !== dateOfDay(firstDayOfWeek(finishedWeek)).year
+              ? applyNewYear(outcome.wrestlers, rng.next)
+              : undefined;
+          const retired = new Set(newYear?.retiredIds ?? []);
+          const yearWrestlers = newYear?.wrestlers ?? outcome.wrestlers;
+          const retirementNews = signing.contracts
+            .filter((c) => retired.has(c.wrestlerId))
+            .map((c) => ({ week: finishedWeek, promotionId: c.promotionId, wrestlerId: c.wrestlerId, kind: 'retired' as const }));
+          const bidding = runBidding({
+            week: nextWeek,
+            playerPromotionId: s.playerPromotionId,
+            promotions,
+            wrestlers: yearWrestlers,
+            contracts: signing.contracts.filter((c) => !retired.has(c.wrestlerId)),
+            offers: rivals.offers,
+          });
+          const contracts = bidding.contracts;
+          // Toate plecările săptămânii (expirări, concedieri AI, retrageri): titluri vacante, storyline-uri încheiate.
+          const remaining = new Set(contracts.map((c) => `${c.wrestlerId}|${c.promotionId}`));
+          const departures = departuresOf(
+            s.contracts.filter((c) => !remaining.has(`${c.wrestlerId}|${c.promotionId}`)),
+            contracts,
+          );
+          const leftIds = new Set(departures.filter((d) => d.promotionId === promotion.id).map((d) => d.wrestlerId));
+          // Titlurile care n-au mai fost puse în joc de 4 săptămâni pierd prestigiu (doar la promoțiile cu show).
+          const showed = new Set([...weekShows, ...(ai?.shows ?? [])].map((x) => x.promotionId));
+          const titles = titleInactivity(vacateDeparted(ai?.titles ?? s.titles, departures, finishedWeek), showed, finishedWeek);
+          const feuds = endDepartedFeuds(
+            weeklyFeudDecay(ai?.feuds ?? s.feuds, weekShows, finishedWeek, promotion.id),
+            departures,
+            finishedWeek,
+          );
           const news = [
             ...(ai?.news ?? []),
             ...(backstage?.news ?? []),
             ...(house ? injuryNews(house.injuries, promotion.id, finishedWeek) : []),
             ...aiDepartures(expired, s.playerPromotionId, finishedWeek),
-            ...returnNews(outcome.healedIds, signing.contracts, finishedWeek + 1),
+            ...rivals.events,
+            ...returnNews(outcome.healedIds, contracts, nextWeek),
             ...signing.events,
-          ];
-          set({
+            ...retirementNews,
+            ...bidding.events,
+          ];          set({
             currentDay: outcome.currentDay,
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
-            wrestlers: releaseManagers(outcome.wrestlers, signing.contracts),
+            wrestlers: releaseManagersByContract(yearWrestlers, contracts),
             promotions,
             worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
             worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),
-            contracts: signing.contracts,
+            contracts,
+            rivalOffers: bidding.offers,
             chemistry: ai?.chemistry ?? base.chemistry,
             tagTeams: ai?.tagTeams ?? base.tagTeams,
             showHistory: house ? [...s.showHistory, house.show] : s.showHistory,
@@ -677,7 +721,7 @@ export const useGameStore = create<GameState>()(
                 : []),
             ].slice(-ECONOMY.ledgerKept),
             // Membrii plecați ies din facțiuni; facțiunile rămase cu un singur membru se desființează.
-            stables: pruneStables(s.stables, signing.contracts),
+            stables: pruneStablesByContract(s.stables, contracts),
             titles,
             feuds,
             rngState: rng.state(),
@@ -700,17 +744,23 @@ export const useGameStore = create<GameState>()(
           const wrestler = s.wrestlers.find((w) => w.id === wrestlerId);
           const week = selectCurrentWeek(s);
           if (!promotion || !wrestler) return { kind: 'rejected', asking: 0 };
-          if (s.contracts.some((c) => c.wrestlerId === wrestlerId && c.promotionId !== promotion.id)) {
-            return { kind: 'unavailable' };
-          }
+          // Faza 18: un contract exclusiv în altă parte blochează; unul per apariție permite doar tot per apariție.
+          const open = availability(wrestler, s.contracts, promotion.id);
+          if (!open.available) return { kind: 'unavailable' };
+          if (open.ppaOnly && offer.type !== 'PayPerAppearance') return { kind: 'ppaOnly' };
           const lockedUntil = s.negotiationLocks[wrestlerId];
           if (lockedUntil !== undefined && isLocked(lockedUntil, week)) {
             return { kind: 'locked', lockedUntilWeek: lockedUntil };
           }
 
-          const outcome = evaluateOffer(offer, wrestler, promotion, week);
+          const rival = bestRivalOffer(s.rivalOffers ?? [], wrestlerId, promotion.id);
+          const outcome = evaluateOffer(offer, wrestler, promotion, week, rival?.wagePerMonth ?? 0);
           if (outcome.kind === 'accepted') {
-            set({ contracts: signContract(s.contracts, wrestlerId, promotion.id, offer, week) });
+            set({
+              contracts: signContract(s.contracts, wrestlerId, promotion.id, offer, week),
+              // A semnat: ofertele rivale pentru el dispar.
+              rivalOffers: (s.rivalOffers ?? []).filter((o) => o.wrestlerId !== wrestlerId),
+            });
           } else if (outcome.kind === 'insulted') {
             set({
               negotiationLocks: { ...s.negotiationLocks, [wrestlerId]: outcome.lockedUntilWeek },
@@ -720,6 +770,43 @@ export const useGameStore = create<GameState>()(
             });
           }
           return outcome;
+        },
+
+        releaseWrestler: (wrestlerId) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          const week = selectCurrentWeek(s);
+          if (!promotion) return 0;
+          const out = releaseContract(s.contracts, wrestlerId, promotion.id, week);
+          if (!out.released) return 0;
+          const departures = departuresOf([out.released], out.contracts);
+          const name = s.wrestlers.find((w) => w.id === wrestlerId)?.name ?? wrestlerId;
+          set({
+            contracts: out.contracts,
+            promotions: s.promotions.map((p) => (p.id === promotion.id ? { ...p, money: p.money - out.severance } : p)),
+            titles: vacateDeparted(s.titles, departures, week),
+            feuds: endDepartedFeuds(s.feuds, departures, week),
+            stables: pruneStablesByContract(s.stables, out.contracts),
+            wrestlers: releaseManagersByContract(s.wrestlers, out.contracts),
+            // Segmentele în care apărea ies de pe cardul în lucru.
+            booking: {
+              ...s.booking,
+              segments: s.booking.segments.filter(
+                (seg) => !seg.participantIds.includes(wrestlerId) && seg.runInId !== wrestlerId,
+              ),
+            },
+            worldNews: [...s.worldNews, { week, promotionId: promotion.id, wrestlerId, kind: 'released' as const }].slice(
+              -WORLD_NEWS_KEPT,
+            ),
+            ledger:
+              out.severance > 0
+                ? [
+                    ...(s.ledger ?? []),
+                    { day: s.currentDay, category: 'Wages' as const, amount: -out.severance, label: `Severance: ${name}` },
+                  ].slice(-ECONOMY.ledgerKept)
+                : (s.ledger ?? []),
+          });
+          return out.severance;
         },
 
         startFeud: (wrestlerIds) => {

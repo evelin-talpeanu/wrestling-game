@@ -45,8 +45,10 @@ export function evaluateOffer(
   wrestler: Wrestler,
   promotion: Promotion,
   currentWeek: number,
+  rivalWage = 0,
 ): OfferOutcome {
-  const asking = askingWage(wrestler, promotion, offer.type, offer.lengthWeeks);
+  // Faza 18: o ofertă rivală (licitație) ridică cererea cel puțin la nivelul ei.
+  const asking = Math.max(askingWage(wrestler, promotion, offer.type, offer.lengthWeeks), rivalWage);
   const ratio = offer.wagePerMonth / asking;
   if (ratio >= 1) return { kind: 'accepted', asking };
   if (ratio >= CONTRACTS.counterRatio) return { kind: 'countered', asking, counterWage: asking };

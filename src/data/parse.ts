@@ -126,6 +126,7 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
     gimmick: o.gimmick === undefined ? defaultGimmick() : parseGimmick(o.gimmick, `${path}.gimmick`),
   };
   if (o.managerId !== undefined) wrestler.managerId = str(o, 'managerId', path);
+  if (o.retired === true) wrestler.retired = true;
   if (o.personality !== undefined) {
     const p = str(o, 'personality', path);
     if (!PERSONALITIES.includes(p as Personality)) fail(`.personality`, 'unknown personality');

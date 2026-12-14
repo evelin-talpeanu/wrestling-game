@@ -5,9 +5,11 @@ export type WorldEventKind =
   | 'left' // Contractul a expirat fără reînnoire: wrestlerul e agent liber
   | 'injured' // S-a accidentat într-un meci (`weeks` = durata)
   | 'returned' // S-a vindecat și poate lupta din nou
-  | 'incident'; // Incident backstage (Faza 12)
+  | 'incident' // Incident backstage (Faza 12)
+  | 'released' // Concediat (Faza 18)
+  | 'retired'; // S-a retras (Faza 18)
 
-export const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left', 'injured', 'returned', 'incident'];
+export const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left', 'injured', 'returned', 'incident', 'released', 'retired'];
 
 /** O știre din lume (pagina World). */
 export interface WorldEvent {

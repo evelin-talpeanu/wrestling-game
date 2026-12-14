@@ -59,6 +59,7 @@ export interface Wrestler {
   personality?: Personality; // Faza 12; lipsește = se deduce din id (personalityOf)
   /** Faza 15: popularitatea pe regiuni; o regiune lipsă = `popularity`. `popularity` = media ponderată. */
   regionalPopularity?: Partial<Record<RegionId, number>>;
+  retired?: boolean;    // Faza 18: s-a retras (nu mai poate fi semnat sau programat)
 }
 
 /** Sălile în care se poate ține un show (Faza 16). */

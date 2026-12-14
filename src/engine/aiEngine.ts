@@ -16,7 +16,7 @@ import type { ShowPipelineOutcome } from '@/types/progression';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
 import { DAYS_PER_WEEK, firstDayOfWeek, formatShortDay, scheduleOf, showTypeOfWeek } from './calendar';
-import { askingWage, contractedIds, signContract, weeksRemaining } from './contractEngine';
+import { askingWage, signContract, weeksRemaining } from './contractEngine';
 import { activeFeudOf, createFeud, endFeud, isActive, weeklyFeudDecay } from './feudEngine';
 import { injuryNews } from './injuryEngine';
 import { calculateWeeklyPayroll } from './progressionEngine';
@@ -447,8 +447,8 @@ export interface AiSigningInput {
  * Promoțiile aleg în ordinea prestigiului (cea mai prestigioasă prima). Fiecare:
  * 1. reînnoiește contractele cu `<= renewWithinWeeks` rămase, dacă wrestlerul are popularitate
  *    `>= releaseBelowPopularity` și promoția își permite (`money >= cerere * affordMonths`);
- * 2. semnează cel mai popular agent liber pe care și-l permite (cel mult unul pe săptămână), fără limită
- *    de roster: „își permite” = `money >= (salariile lunare actuale + salariul nou) * affordMonths`.
+ * 2. (Faza 18) agenții liberi se semnează prin licitații (`runBidding`); o promoție pe minus își concediază
+ *    cel mai puțin popular wrestler exclusiv.
  * Contractele sunt exclusive, pe 52 de săptămâni, la cererea wrestlerului (`askingWage`).
  */
 export function runAiSigning(input: AiSigningInput): { contracts: Contract[]; events: WorldEvent[] } {
@@ -481,21 +481,20 @@ export function runAiSigning(input: AiSigningInput): { contracts: Contract[]; ev
       events.push({ week, promotionId: promotion.id, wrestlerId: w.id, kind: 'renewed', wagePerMonth: offer.wagePerMonth });
     }
 
-    // 2. Un agent liber, fără limită de roster: doar dacă își permite tot statul de plată nou.
-    const payroll = contracts
-      .filter((c) => c.promotionId === promotion.id)
-      .reduce((sum, c) => sum + c.wagePerMonth, 0);
-    const taken = contractedIds(contracts);
-    const pick = wrestlers
-      .filter((w) => !taken.has(w.id))
-      .toSorted((a, b) => b.popularity - a.popularity)
-      .find((w) => affords(promotion, payroll + offerFor(w, promotion).wagePerMonth));
-    if (!pick) continue;
-    const offer = offerFor(pick, promotion);
-    contracts = signContract(contracts, pick.id, promotion.id, offer, week);
-    events.push({ week, promotionId: promotion.id, wrestlerId: pick.id, kind: 'signed', wagePerMonth: offer.wagePerMonth });
+    // 2. Faza 18: agenții liberi se semnează prin licitații (`runBidding`). O promoție pe minus își concediază
+    //    cel mai puțin popular wrestler exclusiv (fără compensație).
+    if (promotion.money < 0) {
+      const cut = contracts
+        .filter((c) => c.promotionId === promotion.id && c.type === 'Exclusive')
+        .map((c) => byId.get(c.wrestlerId))
+        .filter((w): w is Wrestler => w !== undefined)
+        .toSorted((a, b) => a.popularity - b.popularity)[0];
+      if (cut) {
+        contracts = contracts.filter((c) => !(c.wrestlerId === cut.id && c.promotionId === promotion.id));
+        events.push({ week, promotionId: promotion.id, wrestlerId: cut.id, kind: 'released' });
+      }
+    }
   }
-
   return { contracts, events };
 }
 
