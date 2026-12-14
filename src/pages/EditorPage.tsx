@@ -31,13 +31,21 @@ import {
   PUSH_LEVELS,
   REGION_IDS,
   type TagTeam,
+  type Relationship,
+  RELATIONSHIP_TYPES,
+  type StaffMember,
+  STAFF_ROLES,
   type Title,
   TITLE_TIERS,
+  type TrainingSchool,
   type Wrestler,
 } from '@/types/game';
+import { seedRelationships, seedSchools, seedStaff } from '@/data';
+import { cleanRelationships, PERSONAL_LABELS } from '@/engine/relationshipEngine';
+import { STAFF_ROLE_LABELS, staffAskingWage } from '@/engine/staffEngine';
 import type { DataPack } from '@/types/pack';
 
-type Tab = 'Wrestlers' | 'Promotions' | 'Titles' | 'Tag teams';
+type Tab = 'Wrestlers' | 'Promotions' | 'Titles' | 'Tag teams' | 'Staff' | 'Schools' | 'Relationships';
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
 /** Editorul de date (Faza 21): pachetele de la care pornește un joc nou, separate de salvări. */
@@ -218,7 +226,7 @@ export function EditorPage() {
       </Card>
 
       <div className="flex rounded-lg border p-0.5 w-fit" role="tablist">
-        {(['Wrestlers', 'Promotions', 'Titles', 'Tag teams'] as const).map((t) => (
+        {(['Wrestlers', 'Promotions', 'Titles', 'Tag teams', 'Staff', 'Schools', 'Relationships'] as const).map((t) => (
           <button
             key={t}
             type="button"
@@ -237,6 +245,9 @@ export function EditorPage() {
         {tab === 'Promotions' && <PromotionsTab pack={draft} onChange={setDraft} />}
         {tab === 'Titles' && <TitlesTab pack={draft} onChange={setDraft} />}
         {tab === 'Tag teams' && <TagTeamsTab pack={draft} onChange={setDraft} />}
+        {tab === 'Staff' && <StaffTab pack={draft} onChange={setDraft} />}
+        {tab === 'Schools' && <SchoolsTab pack={draft} onChange={setDraft} />}
+        {tab === 'Relationships' && <RelationshipsTab pack={draft} onChange={setDraft} />}
       </fieldset>
     </div>
   );
@@ -622,6 +633,206 @@ function TagTeamsTab({ pack, onChange }: TabProps) {
         </Card>
       )}
     </ListEditor>
+  );
+}
+
+/** Personalul pachetului (lipsă în pachet = cel din seed, copiat la prima modificare). */
+function StaffTab({ pack, onChange }: TabProps) {
+  const staff = pack.staff ?? seedStaff;
+  const [selectedId, setSelectedId] = useState<string | undefined>(staff[0]?.id);
+  const member = staff.find((x) => x.id === selectedId);
+  const save = (list: StaffMember[]) => onChange({ ...pack, staff: list });
+  const update = (m: StaffMember) => save(upsert(staff, m));
+  const promotionOptions: [string, string][] = [['', 'Free agent'], ...pack.promotions.map((p): [string, string] => [p.id, p.name])];
+  return (
+    <ListEditor
+      items={staff}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+      addLabel="Add staff member"
+      sub={(x) => `${STAFF_ROLE_LABELS[x.role]} · ${pack.promotions.find((p) => p.id === x.promotionId)?.name ?? 'free'}`}
+      onAdd={() => {
+        const id = nextId('st-custom', staff.map((x) => x.id));
+        save([...staff, { id, name: 'New Staff', age: 35, role: 'Referee', skill: 50, respect: 50 }]);
+        setSelectedId(id);
+      }}
+    >
+      {!member ? (
+        <p className="text-sm text-muted-foreground">Pick a staff member.</p>
+      ) : (
+        <Card>
+          <CardContent className="flex flex-wrap items-end gap-3">
+            <Field label="Name">
+              <Input value={member.name} onChange={(e) => update({ ...member, name: e.target.value })} className="w-56" />
+            </Field>
+            <Field label="Role">
+              <NativeSelect
+                value={member.role}
+                onChange={(v) => update({ ...member, role: STAFF_ROLES.find((r) => r === v) ?? member.role })}
+                options={STAFF_ROLES.map((r): [string, string] => [r, STAFF_ROLE_LABELS[r]])}
+              />
+            </Field>
+            <NumberField label="Age" value={member.age} min={16} max={90} onChange={(v) => update({ ...member, age: v })} />
+            <NumberField label="Skill" value={member.skill} onChange={(v) => update({ ...member, skill: v })} />
+            <NumberField label="Respect" value={member.respect} onChange={(v) => update({ ...member, respect: v })} />
+            <Field label="Promotion">
+              <NativeSelect
+                value={member.promotionId ?? ''}
+                onChange={(v) => {
+                  const { promotionId: _p, wagePerMonth: _w, ...rest } = member;
+                  update(v ? { ...rest, promotionId: v, wagePerMonth: staffAskingWage(member) } : rest);
+                }}
+                options={promotionOptions}
+              />
+            </Field>
+            <Button
+              variant="ghost"
+              className="ml-auto text-red-400"
+              onClick={() => {
+                save(staff.filter((x) => x.id !== member.id));
+                setSelectedId(undefined);
+              }}
+            >
+              <Trash2 /> Delete
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+    </ListEditor>
+  );
+}
+
+/** Școlile pachetului (lipsă în pachet = cele din seed). */
+function SchoolsTab({ pack, onChange }: TabProps) {
+  const schools = pack.schools ?? seedSchools;
+  const [selectedId, setSelectedId] = useState<string | undefined>(schools[0]?.id);
+  const school = schools.find((x) => x.id === selectedId);
+  const save = (list: TrainingSchool[]) => onChange({ ...pack, schools: list });
+  const update = (s: TrainingSchool) => save(upsert(schools, s));
+  const promotionOptions: [string, string][] = [['', '—'], ...pack.promotions.map((p): [string, string] => [p.id, p.name])];
+  return (
+    <ListEditor
+      items={schools}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+      addLabel="Add school"
+      sub={(x) => `${x.kind} · ${regionName(x.region)}`}
+      onAdd={() => {
+        const id = nextId('sch-custom', schools.map((x) => x.id));
+        save([...schools, { id, name: 'New School', region: 'NorthAmerica', kind: 'School', facility: 2, training: 2 }]);
+        setSelectedId(id);
+      }}
+    >
+      {!school ? (
+        <p className="text-sm text-muted-foreground">Pick a school.</p>
+      ) : (
+        <Card>
+          <CardContent className="flex flex-wrap items-end gap-3">
+            <Field label="Name">
+              <Input value={school.name} onChange={(e) => update({ ...school, name: e.target.value })} className="w-56" />
+            </Field>
+            <Field label="Region">
+              <NativeSelect
+                value={school.region}
+                onChange={(v) => update({ ...school, region: REGION_IDS.find((r) => r === v) ?? school.region })}
+                options={REGION_IDS.map((r): [string, string] => [r, regionName(r)])}
+              />
+            </Field>
+            <NumberField label="Facility (1-6)" value={school.facility} min={1} max={6} onChange={(v) => update({ ...school, facility: v })} />
+            <NumberField label="Training (1-5)" value={school.training} min={1} max={5} onChange={(v) => update({ ...school, training: v })} />
+            <Field label="Owned by (dojo)">
+              <NativeSelect
+                value={school.ownerId ?? ''}
+                onChange={(v) => {
+                  const { ownerId: _o, affiliateIds: _a, ...rest } = school;
+                  update(v ? { ...rest, kind: 'Dojo', ownerId: v } : { ...rest, kind: 'School', ...(school.affiliateIds ? { affiliateIds: school.affiliateIds } : {}) });
+                }}
+                options={promotionOptions}
+              />
+            </Field>
+            {school.kind === 'School' && (
+              <Field label="Affiliate">
+                <NativeSelect
+                  value={school.affiliateIds?.[0] ?? ''}
+                  onChange={(v) => {
+                    const { affiliateIds: _a, ...rest } = school;
+                    update(v ? { ...rest, affiliateIds: [v] } : rest);
+                  }}
+                  options={promotionOptions}
+                />
+              </Field>
+            )}
+            <Button
+              variant="ghost"
+              className="ml-auto text-red-400"
+              onClick={() => {
+                save(schools.filter((x) => x.id !== school.id));
+                setSelectedId(undefined);
+              }}
+            >
+              <Trash2 /> Delete
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+    </ListEditor>
+  );
+}
+
+/** Relațiile dintre wrestlerii pachetului (lipsă în pachet = cele din seed dintre wrestlerii existenți). */
+function RelationshipsTab({ pack, onChange }: TabProps) {
+  const relationships = pack.relationships ?? cleanRelationships(seedRelationships, pack.wrestlers);
+  const save = (list: Relationship[]) => onChange({ ...pack, relationships: list });
+  const wrestlerOptions = pack.wrestlers.map((w): [string, string] => [w.id, w.name]).toSorted((a, b) => a[1].localeCompare(b[1]));
+  const setAt = (i: number, r: Relationship) => save(relationships.map((x, j) => (j === i ? r : x)));
+  return (
+    <Card>
+      <CardContent className="space-y-3">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={wrestlerOptions.length < 2}
+          onClick={() => {
+            const [a, b] = wrestlerOptions;
+            if (a && b) save([...relationships, { aId: a[0], bId: b[0], type: 'Personal', level: 1 }]);
+          }}
+        >
+          <Plus /> Add relationship
+        </Button>
+        {relationships.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No relationships yet.</p>
+        ) : (
+          <ul className="space-y-2">
+            {relationships.map((r, i) => (
+              <li key={`${i}-${r.aId}-${r.bId}`} className="flex flex-wrap items-center gap-2 text-sm">
+                <NativeSelect value={r.aId} onChange={(v) => setAt(i, { ...r, aId: v })} options={wrestlerOptions} />
+                <NativeSelect
+                  value={r.type}
+                  onChange={(v) => {
+                    const type = RELATIONSHIP_TYPES.find((x) => x === v) ?? r.type;
+                    const { level: _l, ...rest } = r;
+                    setAt(i, type === 'Personal' ? { ...rest, type, level: r.level ?? 1 } : { ...rest, type });
+                  }}
+                  options={RELATIONSHIP_TYPES.map((x): [string, string] => [x, x === 'Mentor' ? 'Mentor of' : x])}
+                />
+                {r.type === 'Personal' && (
+                  <NativeSelect
+                    value={String(r.level ?? 1)}
+                    onChange={(v) => setAt(i, { ...r, level: Number(v) })}
+                    options={[-3, -2, -1, 1, 2, 3].map((l): [string, string] => [String(l), PERSONAL_LABELS[l] ?? String(l)])}
+                  />
+                )}
+                <NativeSelect value={r.bId} onChange={(v) => setAt(i, { ...r, bId: v })} options={wrestlerOptions} />
+                {r.aId === r.bId && <span className="text-xs text-red-400">Pick two different wrestlers</span>}
+                <Button size="sm" variant="ghost" className="text-red-400" aria-label="Delete relationship" onClick={() => save(relationships.filter((_, j) => j !== i))}>
+                  <Trash2 />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

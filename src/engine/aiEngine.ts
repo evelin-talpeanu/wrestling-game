@@ -15,12 +15,13 @@ import type {
   StaffMember,
   Wrestler,
   Relationship,
+  TalentLoan,
 } from '@/types/game';
 import type { ShowPipelineOutcome } from '@/types/progression';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
 import { DAYS_PER_WEEK, firstDayOfWeek, formatShortDay, scheduleOf, showTypeOfWeek } from './calendar';
-import { askingWage, signContract, weeksRemaining } from './contractEngine';
+import { aiOffer, signContract, weeksRemaining } from './contractEngine';
 import { homeRegion } from './regionEngine';
 import { aiShowDay, bookingStyleOf, plannedAiShows, rivalShow, type ScheduledShow, showNews, styleAiCard } from './worldEngine';
 import { activeFeudOf, createFeud, endFeud, isActive, weeklyFeudDecay } from './feudEngine';
@@ -333,6 +334,7 @@ export interface AiWeekInput {
   staff?: readonly StaffMember[]; // Personalul fiecărei promoții (lipsă = fără efect)
   relationships?: readonly Relationship[]; // Relațiile dintre wrestleri (lipsă = fără efect)
   companyRelations?: Record<string, number>; // Relațiile dintre companii (războaiele schimbă concurența)
+  loans?: readonly TalentLoan[]; // Împrumuturile săptămânii (ale jucătorului și ale AI-ului)
 }
 
 export interface AiWeekOutcome {
@@ -404,7 +406,13 @@ export function runAiWeek(input: AiWeekInput, rng: Rng = Math.random): AiWeekOut
   const promotions = input.promotions.map((promotion) => {
     if (promotion.id === playerPromotionId) return promotion;
 
-    const signed = new Set(contracts.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId));
+    // Relații între companii: cei împrumutați altcuiva săptămâna asta lipsesc, cei împrumutați de ea intră pe card.
+    const weekLoans = (input.loans ?? []).filter((l) => l.week === week);
+    const loanedOut = new Set(weekLoans.filter((l) => l.borrowerId !== promotion.id).map((l) => l.wrestlerId));
+    const signed = new Set([
+      ...contracts.filter((c) => c.promotionId === promotion.id && !loanedOut.has(c.wrestlerId)).map((c) => c.wrestlerId),
+      ...weekLoans.filter((l) => l.borrowerId === promotion.id).map((l) => l.wrestlerId),
+    ]);
     // Accidentații nu intră pe card.
     const roster = wrestlers.filter((w) => signed.has(w.id) && !w.injury);
     const storylines: AiStorylines = {};
@@ -492,11 +500,8 @@ export function runAiSigning(input: AiSigningInput): { contracts: Contract[]; ev
     .toSorted((a, b) => b.prestige - a.prestige);
   const childIdsOf = (parentId: string) => new Set(input.promotions.filter((p) => p.parentId === parentId).map((p) => p.id));
 
-  const offerFor = (w: Wrestler, p: Promotion) => ({
-    type: 'Exclusive' as const,
-    wagePerMonth: askingWage(w, p, 'Exclusive', AI.contractLength),
-    lengthWeeks: AI.contractLength,
-  });
+  // Clauze: AI-ul acordă creative control și iron clad vedetelor, la un salariu mai mic.
+  const offerFor = (w: Wrestler, p: Promotion) => aiOffer(w, p, AI.contractLength);
   const affords = (p: Promotion, wage: number) => p.money >= wage * AI.affordMonths;
 
   for (const promotion of ai) {

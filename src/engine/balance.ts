@@ -137,6 +137,8 @@ export const CONTRACTS = {
 
 /** Constantele pentru promoÈ›iile AI (CLAUDE.md Â§8, Faza 5). */
 export const AI = {
+  /** Rosterul minim: câți agenți liberi semnează pe săptămână o promoție AI sub minim. */
+  fillPerWeek: 2,
   /** Wrestlerii cu obosealÄƒ peste prag nu sunt programaÈ›i Ã®n meciuri (se odihnesc o sÄƒptÄƒmÃ¢nÄƒ). */
   maxFatigue: 50,
   durations: { mainEvent: 15, coMainEvent: 12, undercard: 8, angle: 6 },
@@ -616,6 +618,8 @@ export const CLAUSES = {
   creativeControlMorale: -5,
   /** Prima de semnare se împarte pe lunile contractului și se adaugă la valoarea ofertei, cu 10% în plus (banii acum valorează mai mult). */
   signingBonusPremium: 1.1,
+  /** AI: iron clad pentru wrestlerii cu popularitate de cel puțin 70; creative control pentru un Major Star. */
+  aiIronCladPopularity: 70,
 } as const;
 /**
  * Merchandising pe niveluri (după TEW IX). Fiecare nivel înmulțește vânzările de la show-uri, are un cost săptămânal,
@@ -662,4 +666,13 @@ export const COMPANIES = {
   /** Jucătorul: un gest de bunăvoință costă $10,000 și aduce +10; declararea războiului coboară relația la -60. */
   goodwillCost: 10_000,
   goodwillGain: 10,
+  /** AI: o promoție cu mai puțin de 6 wrestleri sănătoși împrumută de la cea mai prietenoasă companie AI (cel mult 2 pe săptămână). */
+  aiLoanBelow: 6,
+  aiLoansPerWeek: 2,
+  /** AI: o relație <= -45 are 10% șansă pe săptămână să devină război (-70); una >= 45, alianță (70). */
+  aiWarBelow: -45,
+  aiAllianceAbove: 45,
+  aiDiplomacyChance: 0.1,
+  warLevel: -70,
+  allianceLevel: 70,
 } as const;

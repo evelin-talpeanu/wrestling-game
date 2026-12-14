@@ -385,7 +385,7 @@ function validateGameData(d: RawData): GameData {
     data.loans = d.loans.map((l, i) => {
       if (!isObject(l) || typeof l.wrestlerId !== 'string' || typeof l.fromPromotionId !== 'string' || typeof l.week !== 'number' || typeof l.fee !== 'number')
         throw new Error(`Invalid save: loans[${i}]`);
-      return { wrestlerId: l.wrestlerId, fromPromotionId: l.fromPromotionId, week: l.week, fee: l.fee };
+      return { wrestlerId: l.wrestlerId, fromPromotionId: l.fromPromotionId, week: l.week, fee: l.fee, ...(typeof l.borrowerId === 'string' ? { borrowerId: l.borrowerId } : {}) };
     });
   }
   // Școlile: o salvare fără ele primește școlile din seed.

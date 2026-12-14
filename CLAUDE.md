@@ -439,11 +439,12 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Bani:** salariul cerut `300 + skill × 30` pe lună (rotunjit la $50). La final de săptămână fiecare promoție își plătește personalul (`payStaff`, înaintea decontării filialelor; la jucător registru `Wages`, „Staff wages”). Concedierea costă 4 săptămâni de salariu.
 - **AI (`aiHireStaff`):** după plată, fiecare promoție AI (și filialele AI, cu banii mamei) care nu are pe nimeni într-un rol angajează cel mai bun liber pe care și-l permite (6 salarii lunare).
 - **Pagina Staff:** personalul jucătorului și al filialelor lui (cine lucrează show-urile, rolurile lipsă, salariul săptămânal, concediere) și cei liberi (angajare pentru promoția aleasă).
-- **Salvare și pachete:** o salvare sau un pachet fără personal primește personalul din seed; membrii unei promoții care lipsește devin liberi (`freeOrphans`). Pachetele îl păstrează și îl validează (id-uri unice, promoții existente). Editorul nu îl editează încă.
+- **Salvare și pachete:** o salvare sau un pachet fără personal primește personalul din seed; membrii unei promoții care lipsește devin liberi (`freeOrphans`). Pachetele îl păstrează și îl validează (id-uri unice, promoții existente). Editorul are tab-ul Staff (nume, rol, vârstă, skill, respect, promoție).
 
 **Mărimea companiei și percepția (după TEW IX, `sizeEngine.ts`, `SIZE` în `balance.ts`)**
 - **Mărime (`companySize`, derivată din prestigiu, nu se salvează):** Insignificant (< 10), Tiny (10), Small (20), Medium (35), Big (50), Huge (65), Titanic (80). În TEW mărimea vine din popularitatea regională; aici prestigiul ține locul ei. Seed: CHW Medium, Apex Huge, Undertow Small, CHW Proving Ground Tiny, Apex Next Small.
 - **Producție:** costul de producție al fiecărui show se înmulțește cu mărimea (Insignificant 0.3, Tiny 0.5, Small 0.75, Medium 1, Big 1.5, Huge 2, Titanic 3), în `calculateShowFinance`.
+- **AI sub minim (`aiFillRoster`, la începutul săptămânii, după licitații):** o promoție AI (nu filialele) sub minim semnează direct cei mai populari agenți liberi pe care și-i permite (`money >= (salariile lunare ale familiei + salariul nou) × 6`), cel mult 2 pe săptămână, exclusiv pe 52 de săptămâni, la cerere. Absolvenții rezervați jucătorului sunt excluși; ofertele rivale pentru cei semnați dispar.
 - **Roster minim (`applyRosterMinimum`, la final de săptămână, după decontarea filialelor):** Tiny 4, Small 6, Medium 8, Big 10, Huge 12, Titanic 14 wrestleri neretrași sub contract la promoție și filialele ei. Sub minim, prestigiul scade cu 1 pe săptămână. Filialele și companiile Insignificant sunt scutite. Antetul arată mărimea și, când lipsesc wrestleri, `roster x/minim` cu roșu.
 - **Percepție (`perceptionOf`):** popularitatea wrestlerului în regiunea de bază a companiei comparată cu prestigiul ei: Major Star peste prestigiu + 6, Star >= 90%, Well Known >= 75%, Recognisable >= 50%, altfel Unknown. Profilul o arată (față de angajator sau, la agenții liberi, față de promoția jucătorului).
 - **Efecte:** cererea salarială ×1.2 pentru un Major Star și ×0.9 pentru un Unknown (`askingWage`; se aplică și la „salariul corect” din moral). Un Major Star cu push sub Upper Midcard pierde 2 moral pe săptămână. Main Event-ul unui show (ultimul segment) cu participanți în medie Unknown (rang mediu sub Recognisable / 2) primește `-3` în `runShow`.
@@ -459,6 +460,7 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
   - Restul sunt agenți liberi.
 - **Bani:** costul săptămânal al unei școli e `500 + facility × 200 + training × 300`. Proprietarul plătește tot, fiecare afiliat 25% (`paySchools`, la final de săptămână, după personal; registru `Training`). Un dojo propriu costă $50,000 (pornește cu facility 3, training 2). Îmbunătățirile costă +1 facility $40,000 și +1 training $60,000. Închis, dojo-ul devine școală independentă.
 - **Pagina Schools:** toate școlile (absolvenți pe an, nivel, cost, cine le conduce), afilierea, dojo-ul propriu (construire, îmbunătățiri, închidere), absolvenții cu drept de prim refuz și absolvenții recenți.
+- **Editor:** tab-ul Schools (nume, regiune, facility, training, proprietar pentru dojo, un afiliat).
 - **Salvare și pachete:** o salvare sau un pachet fără școli le primește pe cele din seed; proprietarii și afiliații care lipsesc se scot (`cleanSchools`). Prima promoție de absolvenți vine în ianuarie.
 
 **Relații între wrestleri (după TEW IX, `relationshipEngine.ts`, `RELATIONSHIPS` în `balance.ts`)**
@@ -468,7 +470,8 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Mentorat (`mentorTraining`, la final de săptămână, după antrenamentul de la filiale):** un protejat sănătos, în aceeași promoție cu mentorul, are șansa `12% × factorul de vârstă` de +1 la abilitatea de ring (sau basics) unde mentorul îl întrece cel mai mult, fără să treacă de potențial. Un mentor are cel puțin 30 de ani și experiență 60; protejatul cel mult 25 de ani și un singur mentor; nu se pot certa. Jucătorul alege mentorii din profil (`setMentorship`, doar wrestleri din rosterul lui).
 - **Evoluție (`evolveRelationships`, la final de săptămână):** fiecare relație personală dintre colegi are 3% șansă să se schimbe cu 1: în sus dacă amândoi au moral `>= 60`, în jos dacă unul are sub 35 (la 0 dispare). În fiecare promoție, o pereche nouă de colegi are 10% șansă să devină prieteni (moral mediu `>= 50`) sau să nu se placă. Familia, cuplurile și mentoratul nu se schimbă.
 - **Profil:** cardul Relationships (relațiile, alegerea și încheierea mentoratului).
-- **Nu există încă:** cupluri sau familii noi apărute în joc, incidente legate de dușmani, editarea relațiilor în editor.
+- **Editor:** tab-ul Relationships (wrestler, tip, nivel, wrestler). Un pachet fără relații arată relațiile din seed dintre wrestlerii lui; prima modificare le copiază în pachet. Validarea cere doi wrestleri diferiți, existenți.
+- **Nu există încă:** cupluri sau familii noi apărute în joc, incidente legate de dușmani.
 - **Salvare și pachete:** o salvare sau un pachet fără relații le primește pe cele din seed; relațiile cu wrestleri care lipsesc se scot (`cleanRelationships`). Versiunea rămâne 15.
 
 **Clauze de contract (după TEW IX, `contractEngine.ts`, `CLAUSES` în `balance.ts`)**
@@ -479,7 +482,8 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Iron clad:** concedierea costă tot salariul săptămânal rămas, nu cel mult 4 săptămâni.
 - **Moral:** „salariul corect” (Faza 12) se înmulțește cu `clauseFactor`, ca un contract cu clauze să nu pară prost plătit.
 - **UI:** pagina Contracts are în negociere prima de semnare și bifele Creative control și Iron clad; contractele din roster arată `CC` și `IC`.
-- **AI:** nu folosește clauze. Nu există încă bonusuri pe victorii, clauze de travel sau de house shows, sau ofertele AI cu clauze.
+- **AI (`aiClausesFor`, `aiOffer`):** dă creative control unui Major Star (percepția față de promoție) și iron clad unui wrestler cu popularitate `>= 70`. La reînnoiri, salariul e cererea × `clauseFactor`; la licitațiile câștigate, clauzele se adaugă la salariul licitat. Semnările la expirare cu oferta rivală (`signExpiringWithRivals`) rămân fără clauze. AI-ul nu dă prime de semnare.
+- **Nu există încă:** bonusuri pe victorii, clauze de travel sau de house shows.
 - **Salvare:** câmpurile noi sunt opționale; versiunea rămâne 15.
 
 **Merchandising pe niveluri (după TEW IX, `merchEngine.ts`, `MERCH` în `balance.ts`)**
@@ -511,5 +515,8 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
   - fiecare show principal cu un concurent în aceeași zi și regiune aduce -1;
   - un împrumut folosit într-un show aduce +3 cu compania care l-a dat.
 - **Jucătorul (pagina World, cardul Company relations):** relația cu fiecare companie, împrumutul unui wrestler, un gest de bunăvoință ($10,000 pentru +10, registru `Production`) și declararea războiului (relația coboară la -60).
-- **Nu există încă:** AI-ul nu cere împrumuturi, nu declară războaie și nu oferă alianțe. Un wrestler împrumutat poate lucra și show-ul propriei companii în aceeași săptămână. Nu există schimburi de wrestleri.
+- **Împrumuturi AI (`aiLoans`, la final de săptămână, înaintea show-urilor AI):** o promoție AI (nu filialele) cu mai puțin de 6 wrestleri sănătoși împrumută cel mult 2 wrestleri, cei mai populari, de la cea mai prietenoasă companie AI (Friendly sau mai bine, niciodată de la jucător sau de la filialele lui). Compania care împrumută trebuie să aibă ea însăși cel puțin 8 wrestleri sănătoși. Taxa e aceeași. `TalentLoan.borrowerId` = cine a împrumutat (lipsă = jucătorul). Știre `loan`.
+- **Card AI:** în `runAiWeek`, un wrestler împrumutat altcuiva în acea săptămână (inclusiv jucătorului) lipsește de pe cardul companiei lui, iar cei împrumutați de ea intră pe card.
+- **Diplomație AI (`aiDiplomacy`, după `weeklyRelations`):** fiecare relație dintre companii-mamă cu nivelul `<= -45` (încă nu război) are 10% șansă pe săptămână să devină război (-70). Una `>= 45` (încă nu alianță) are aceeași șansă să devină alianță (70). Când una dintre companii e a jucătorului, declară cealaltă. Știri `war` / `alliance`.
+- **Nu există încă:** schimburi de wrestleri; AI-ul nu face gesturi de bunăvoință.
 - **Salvare:** câmpurile noi sunt opționale; o salvare fără relații primește relațiile din seed. Versiunea rămâne 15.

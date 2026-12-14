@@ -96,7 +96,7 @@ type NewsFilter = 'All' | 'Results' | 'Contracts' | 'Injuries' | 'Rumours';
 const NEWS_FILTERS: Record<NewsFilter, readonly WorldEvent['kind'][] | null> = {
   All: null,
   Results: ['result', 'titleChange'],
-  Contracts: ['signed', 'renewed', 'left', 'released', 'retired', 'calledUp', 'sentDown', 'graduated'],
+  Contracts: ['signed', 'renewed', 'left', 'released', 'retired', 'calledUp', 'sentDown', 'graduated', 'loan'],
   Injuries: ['injured', 'returned', 'incident'],
   Rumours: ['rumour'],
 };
@@ -137,6 +137,24 @@ function NewsFeed() {
           <>
             <span className="text-amber-300">New champion:</span> {wrestlerLink(e)} won the{' '}
             {titles.find((t) => t.id === e.titleId)?.name ?? 'title'}
+          </>
+        );
+      case 'war':
+        return (
+          <>
+            {promoName(e.promotionId)} <span className="text-red-400">declared war</span> on {promoName(e.otherPromotionId ?? '')}
+          </>
+        );
+      case 'alliance':
+        return (
+          <>
+            {promoName(e.promotionId)} <span className="text-emerald-400">formed an alliance</span> with {promoName(e.otherPromotionId ?? '')}
+          </>
+        );
+      case 'loan':
+        return (
+          <>
+            {promoName(e.promotionId)} <span className="text-sky-300">borrowed</span> {wrestlerLink(e)} from {promoName(e.otherPromotionId ?? '')}
           </>
         );
       case 'graduated':

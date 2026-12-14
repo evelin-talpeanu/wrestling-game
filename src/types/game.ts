@@ -468,4 +468,6 @@ export interface TalentLoan {
   fromPromotionId: string;
   week: number;
   fee: number;
+  /** Cine a împrumutat (lipsă = jucătorul). */
+  borrowerId?: string;
 }

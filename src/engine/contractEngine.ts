@@ -153,3 +153,25 @@ export function offerValue(offer: Pick<ContractOffer, 'wagePerMonth' | 'lengthWe
 export function hasClauses(clauses: ContractClauses | undefined): clauses is ContractClauses {
   return !!clauses && (clauses.creativeControl === true || clauses.ironClad === true || (clauses.signingBonus ?? 0) > 0);
 }
+
+/**
+ * Clauzele pe care le acordă AI-ul (după TEW IX): creative control unui Major Star (față de prestigiul promoției),
+ * iron clad unui wrestler cu popularitate `>= 70` (ca să nu-l piardă). Salariul scade cu factorul clauzelor.
+ */
+export function aiClausesFor(wrestler: Wrestler, promotion: Promotion): ContractClauses | undefined {
+  const clauses: ContractClauses = {};
+  if (perceptionOf(popularityIn(wrestler, homeRegion(promotion)), promotion.prestige) === 'MajorStar') clauses.creativeControl = true;
+  if (wrestler.popularity >= CLAUSES.aiIronCladPopularity) clauses.ironClad = true;
+  return hasClauses(clauses) ? clauses : undefined;
+}
+
+/** O ofertă AI exclusivă: cererea × factorul clauzelor acordate, cu clauzele în contract. */
+export function aiOffer(wrestler: Wrestler, promotion: Promotion, lengthWeeks: ContractLength): ContractOffer {
+  const clauses = aiClausesFor(wrestler, promotion);
+  return {
+    type: 'Exclusive',
+    wagePerMonth: roundWage(askingWage(wrestler, promotion, 'Exclusive', lengthWeeks) * clauseFactor(clauses)),
+    lengthWeeks,
+    ...(clauses ? { clauses } : {}),
+  };
+}

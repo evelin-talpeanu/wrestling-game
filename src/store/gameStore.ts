@@ -45,7 +45,7 @@ import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from
 import { titleInactivity } from '@/engine/titleEngine';
 import { applyRosterMinimum } from '@/engine/sizeEngine';
 import { COMPANIES, SCHOOLS } from '@/engine/balance';
-import { adjustRelation, loanedIds, loanQuote, relationKey, warRival, weeklyRelations } from '@/engine/companyEngine';
+import { adjustRelation, aiDiplomacy, aiLoans, loanedIds, loanQuote, relationKey, warRival, weeklyRelations } from '@/engine/companyEngine';
 
 const relationKeyOf = (a: string, b: string, promotions: readonly { id: string; parentId?: string }[]) =>
   relationKey(promotions.find((p) => p.id === a)?.parentId ?? a, promotions.find((p) => p.id === b)?.parentId ?? b);
@@ -65,6 +65,7 @@ import {
   releaseContract,
   releaseManagersByContract,
   runBidding,
+  aiFillRoster,
   signExpiringWithRivals,
   vacateDeparted,
 } from '@/engine/careerEngine';
@@ -680,13 +681,26 @@ export const useGameStore = create<GameState>()(
             ? { wrestlers: house.wrestlers, chemistry: house.chemistry, tagTeams: house.tagTeams }
             : { wrestlers: s.wrestlers, chemistry: s.chemistry, tagTeams: s.tagTeams };
           const playerPromotion = house?.promotion ?? promotion;
+          // Relații între companii: promoțiile AI cu roster subțire împrumută de la companii prietene.
+          const borrowed = lastDay
+            ? aiLoans(
+                s.promotions.map((p) => (p.id === promotion.id ? playerPromotion : p)),
+                s.playerPromotionId,
+                base.wrestlers,
+                s.contracts,
+                s.companyRelations,
+                s.loans ?? [],
+                selectCurrentWeek(s),
+              )
+            : undefined;
+          const weekLoans = [...(s.loans ?? []), ...(borrowed?.loans ?? [])];
           // Promoțiile AI își rulează show-urile la final de săptămână, înainte de odihnă și expirări.
           const ai = lastDay
             ? runAiWeek(
                 {
                   week: selectCurrentWeek(s),
                   playerPromotionId: s.playerPromotionId,
-                  promotions: s.promotions.map((p) => (p.id === promotion.id ? playerPromotion : p)),
+                  promotions: borrowed?.promotions ?? s.promotions.map((p) => (p.id === promotion.id ? playerPromotion : p)),
                   wrestlers: base.wrestlers,
                   contracts: s.contracts,
                   chemistry: base.chemistry,
@@ -699,6 +713,7 @@ export const useGameStore = create<GameState>()(
                   staff: s.staff ?? [],
                   relationships: s.relationships ?? [],
                   companyRelations: s.companyRelations ?? {},
+                  loans: weekLoans,
                 },
                 rng.next,
               )
@@ -816,22 +831,35 @@ export const useGameStore = create<GameState>()(
             offers: rivals.offers,
             reserved: reservedFor(firstRefusal, nextWeek),
           });
+          // Mărimea companiei: promoțiile AI sub rosterul minim semnează direct agenți liberi.
+          const filled = aiFillRoster({
+            week: nextWeek,
+            playerPromotionId: s.playerPromotionId,
+            promotions,
+            wrestlers: worldWrestlers,
+            contracts: bidding.contracts,
+            offers: bidding.offers,
+            reserved: reservedFor(firstRefusal, nextWeek),
+          });
           // Developmental: promoțiile AI își aduc sus vedetele filialei și trimit jos tinerii nepopulari.
-          const dev = aiDevelopmentMoves(promotions, s.playerPromotionId, worldWrestlers, bidding.contracts, nextWeek);
+          const dev = aiDevelopmentMoves(promotions, s.playerPromotionId, worldWrestlers, filled.contracts, nextWeek);
           const contracts = dev.contracts;
           // Relații între companii: wrestlerii luați de la alții, show-urile concurente, împrumuturile și apropierea de 0.
-          const companyRelations = weeklyRelations(
+          const drifted = weeklyRelations(
             {
               relations: s.companyRelations,
               promotions,
               contractsBefore: s.contracts,
               contractsAfter: contracts,
               shows: [...weekShows, ...(ai?.shows ?? [])],
-              loans: s.loans ?? [],
+              loans: weekLoans,
               week: finishedWeek,
             },
             rng.next,
           );
+          // AI-ul declară războaie și face alianțe când relațiile ajung la extreme.
+          const diplomacy = aiDiplomacy(drifted, promotions, s.playerPromotionId, finishedWeek, rng.next);
+          const companyRelations = diplomacy.relations;
           // Toate plecările săptămânii (expirări, concedieri AI, retrageri): titluri vacante, storyline-uri încheiate.
           const remaining = new Set(contracts.map((c) => `${c.wrestlerId}|${c.promotionId}`));
           const departures = departuresOf(
@@ -857,8 +885,11 @@ export const useGameStore = create<GameState>()(
             ...signing.events,
             ...retirementNews,
             ...bidding.events,
+            ...filled.events,
             ...dev.events,
             ...(graduation?.events ?? []),
+            ...(borrowed?.events ?? []),
+            ...diplomacy.events,
             // Faza 19: ofertele noi ale săptămânii apar ca zvonuri.
             ...rumourNews(rivals.offers, bidding.offers, contracts, nextWeek),
           ];
@@ -870,7 +901,7 @@ export const useGameStore = create<GameState>()(
             worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
             worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),
             contracts,
-            rivalOffers: bidding.offers,
+            rivalOffers: filled.offers,
             staff,
             schools: graduation?.schools ?? s.schools ?? [],
             relationships,
@@ -919,7 +950,7 @@ export const useGameStore = create<GameState>()(
           });
           const nameOf = (id: string) => s.wrestlers.find((w) => w.id === id)?.name ?? id;
           const promoName = (id: string) => s.promotions.find((p) => p.id === id)?.name ?? id;
-          const aiSigned = signing.events
+          const aiSigned = [...signing.events, ...bidding.events, ...filled.events]
             .filter((e) => e.kind === 'signed')
             .map((e) => `${promoName(e.promotionId)}: ${nameOf(e.wrestlerId)}`);
           return { weekEnded: true, payroll: outcome.payroll, expired: [...leftIds].map(nameOf), aiSigned };

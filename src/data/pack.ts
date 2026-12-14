@@ -161,6 +161,7 @@ export function packErrors(pack: DataPack): string[] {
   }
   for (const r of pack.relationships ?? []) {
     if (!wrestlerIds.has(r.aId) || !wrestlerIds.has(r.bId)) errors.push(`A relationship (${r.aId} – ${r.bId}) names a wrestler that is not in the pack.`);
+    if (r.aId === r.bId) errors.push(`A relationship needs two different wrestlers (${nameOf(r.aId)}).`);
   }
   for (const s of pack.schools ?? []) {
     if (s.ownerId !== undefined && !promotionIds.has(s.ownerId)) errors.push(`${s.name} belongs to a promotion that is not in the pack.`);

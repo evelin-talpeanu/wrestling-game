@@ -1,10 +1,11 @@
+import { companySize, rosterMinimum } from './sizeEngine';
 import { potentialOf, yearlyRespect } from './skillEngine';
 import type { RivalOffer } from '@/types/contract';
 import type { Contract, Feud, Promotion, Stable, Title, Wrestler } from '@/types/game';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
 import { AGING, AI, CONTRACTS_II } from './balance';
-import { askingWage, signContract, weeksRemaining } from './contractEngine';
+import { aiClausesFor, askingWage, signContract, weeksRemaining } from './contractEngine';
 import { endFeud, feudMembers } from './feudEngine';
 import { weeklyWage } from './progressionEngine';
 
@@ -184,10 +185,15 @@ export function runBidding(input: BiddingInput): { contracts: Contract[]; offers
       });
     offers = offers.filter((o) => o.wrestlerId !== wrestlerId);
     if (!winner) continue;
+    // Clauze: AI-ul acordă vedetelor creative control și iron clad (salariul licitat rămâne).
+    const winnerPromotion = promotions.find((x) => x.id === winner.promotionId);
+    const signed = byId.get(wrestlerId);
+    const clauses = winnerPromotion && signed ? aiClausesFor(signed, winnerPromotion) : undefined;
     contracts = signContract(contracts, wrestlerId, winner.promotionId, {
       type: 'Exclusive',
       wagePerMonth: winner.wagePerMonth,
       lengthWeeks: AI.contractLength,
+      ...(clauses ? { clauses } : {}),
     }, week);
     events.push({ week, promotionId: winner.promotionId, wrestlerId, kind: 'signed', wagePerMonth: winner.wagePerMonth });
   }
@@ -297,4 +303,37 @@ export function applyNewYear(wrestlers: readonly Wrestler[], rng: Rng = Math.ran
     return { ...yearlyRespect(w), age, inRing, ...(retired ? { retired: true } : {}) };
   });
   return { wrestlers: next, retiredIds };
+}
+
+/**
+ * Rosterul minim (mărimea companiei): o promoție AI (nu filialele) sub minim semnează direct, la începutul săptămânii,
+ * cei mai populari agenți liberi pe care și-i permite (6 salarii lunare), cel mult 2 pe săptămână, exclusiv pe 52 de
+ * săptămâni, la cerere. Absolvenții rezervați jucătorului nu pot fi semnați. Ofertele rivale pentru ei dispar.
+ */
+export function aiFillRoster(input: BiddingInput): { contracts: Contract[]; offers: RivalOffer[]; events: WorldEvent[] } {
+  const { week, playerPromotionId, wrestlers } = input;
+  let contracts = [...input.contracts];
+  let offers = [...input.offers];
+  const events: WorldEvent[] = [];
+  const active = new Set(wrestlers.filter((w) => !w.retired).map((w) => w.id));
+  const ai = input.promotions
+    .filter((p) => p.id !== playerPromotionId && p.parentId === undefined)
+    .toSorted((a, b) => b.prestige - a.prestige);
+  for (const p of ai) {
+    const family = new Set([p.id, ...input.promotions.filter((c) => c.parentId === p.id).map((c) => c.id)]);
+    const count = () => new Set(contracts.filter((c) => family.has(c.promotionId) && active.has(c.wrestlerId)).map((c) => c.wrestlerId)).size;
+    const payroll = () => contracts.filter((c) => family.has(c.promotionId)).reduce((sum, c) => sum + c.wagePerMonth, 0);
+    for (let signed = 0; signed < AI.fillPerWeek && count() < rosterMinimum(companySize(p)); signed++) {
+      const pick = freeAgents(wrestlers, contracts)
+        .filter((w) => !input.reserved?.has(w.id))
+        .toSorted((a, b) => b.popularity - a.popularity)
+        .find((w) => p.money >= (payroll() + askingWage(w, p, 'Exclusive', AI.contractLength)) * AI.affordMonths);
+      if (!pick) break;
+      const wage = askingWage(pick, p, 'Exclusive', AI.contractLength);
+      contracts = signContract(contracts, pick.id, p.id, { type: 'Exclusive', wagePerMonth: wage, lengthWeeks: AI.contractLength }, week);
+      offers = offers.filter((o) => o.wrestlerId !== pick.id);
+      events.push({ week, promotionId: p.id, wrestlerId: pick.id, kind: 'signed', wagePerMonth: wage });
+    }
+  }
+  return { contracts, offers, events };
 }
