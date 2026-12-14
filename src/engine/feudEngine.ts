@@ -1,3 +1,4 @@
+import { expectationHeat } from './rivalryEngine';
 import type { Feud, Segment, Show, Wrestler } from '@/types/game';
 import { FEUDS, STORYLINE } from './balance';
 
@@ -115,7 +116,9 @@ export function applyShowHeat(
   const segments = show.segments.map((segment) => {
     const feud = next.find((f) => f.id === feudForSegment(segment, next)?.id);
     if (!feud || segment.rating === undefined) return segment;
-    const change = segmentHeatChange(segment);
+    // Faza W2: un feud reluat se compară cu amintirea rivalității.
+    const expected = expectationHeat(feud, segment);
+    const change = segmentHeatChange(segment) + expected.change;
     const updated: Feud = { ...feud, heat: clampHeat(feud.heat + change) };
     next = next.map((f) => (f.id === updated.id ? updated : f));
     const [a, b] = feud.wrestlerIds.map(nameOf);
@@ -125,7 +128,7 @@ export function applyShowHeat(
         : change < 0
           ? `The feud between ${a} and ${b} cooled off (${change} heat).`
           : `The feud between ${a} and ${b} held steady.`;
-    return { ...segment, notes: [...(segment.notes ?? []), note] };
+    return { ...segment, notes: [...(segment.notes ?? []), ...(expected.note ? [expected.note] : []), note] };
   });
 
   return { show: { ...show, segments }, feuds: next };

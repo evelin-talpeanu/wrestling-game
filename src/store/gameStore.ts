@@ -1,3 +1,4 @@
+import { reviveFeuds, rivalRespect, rivalryNews, updateRivalries } from '@/engine/rivalryEngine';
 import { archiveFeuds, archiveShows, crownLegends, emptyHistory, trackPeakHeat } from '@/engine/historyEngine';
 import { assistantBook as assistantBookEngine, type AssistantMode } from '@/engine/assistantEngine';
 import { create } from 'zustand';
@@ -260,7 +261,8 @@ export function createInitialGameData(
     schools: cleanSchools(structuredClone(pack?.schools ?? seedSchools), world.promotions),
     firstRefusal: {},
     relationships: cleanRelationships(structuredClone(pack?.relationships ?? seedRelationships), world.wrestlers),
-    ...(pack?.history ? { history: structuredClone(pack.history) } : {}),
+    // Mereu prezentă: un joc nou nu moștenește arhiva jocului anterior (setState face merge).
+    history: pack?.history ? structuredClone(pack.history) : emptyHistory(),
     companyRelations: pack ? {} : { ...COMPANIES.seed },
     loans: [],
   };
@@ -651,8 +653,13 @@ export const useGameStore = create<GameState>()(
                     calculateWeeklyPayroll(s.contracts, promotion.id, appearedInShows(earlier)),
                 };
           // Faza W1: show-ul și storyline-urile încheiate (blow-off) intră în arhivă.
-          const feudsAfter = trackPeakHeat(outcome.feuds);
-          const history = archiveFeuds(archiveShows(s.history ?? emptyHistory(), [show]), s.feuds, feudsAfter, [...s.showHistory, show]);
+          const peaked = trackPeakHeat(outcome.feuds);
+          const archivedShow = archiveFeuds(archiveShows(s.history ?? emptyHistory(), [show]), s.feuds, peaked, [...s.showHistory, show]);
+          // Faza W2: rivalitățile cresc din show; un feud pornit dintr-o provocare poate fi o reluare.
+          const rivalsOfShow = updateRivalries(archivedShow.rivalries ?? [], [show], outcome.feuds, draft.week);
+          const revivedShow = reviveFeuds(s.feuds, peaked, rivalsOfShow.rivalries, archivedShow.feuds, s.relationships ?? [], draft.week);
+          const feudsAfter = revivedShow.feuds;
+          const history = { ...archivedShow, rivalries: revivedShow.rivalries };
           set({
             history,
             titles: outcome.titles,
@@ -668,7 +675,9 @@ export const useGameStore = create<GameState>()(
               ...s.worldNews,
               ...showNews(show, s.titles, outcome.titles),
               ...injuryNews(outcome.injuries, promotion.id, draft.week),
+              ...rivalryNews(rivalsOfShow.recognized, revivedShow.revivals, promotion.id, draft.week),
             ].slice(-WORLD_NEWS_KEPT),
+            relationships: rivalRespect(s.relationships ?? [], rivalsOfShow.recognized, outcome.wrestlers),
             rngState: rng.state(),
             // Cardul se golește după fiecare show, pentru următorul show din program.
             booking: { showName: defaultNameOn(s, s.currentDay + 1), segments: [] },
@@ -922,11 +931,16 @@ export const useGameStore = create<GameState>()(
             feuds,
             [...s.showHistory, ...s.worldShows, ...(ai?.shows ?? [])],
           );
+          // Faza W2: rivalitățile din show-urile AI; feud-urile AI noi pot fi reluări.
+          const rivalWeek = updateRivalries(archived.rivalries ?? [], ai?.shows ?? [], ai?.feuds ?? s.feuds, finishedWeek);
+          const revived = reviveFeuds(s.feuds, feuds, rivalWeek.rivalries, archived.feuds, s.relationships ?? [], finishedWeek);
+          const withRivals = { ...archived, rivalries: revived.rivalries };
           const legends = newYear
-            ? crownLegends(archived, worldWrestlers, contracts.filter((c) => !s.promotions.find((p) => p.id === c.promotionId)?.parentId), titles, finishedWeek)
-            : { history: archived, wrestlers: worldWrestlers, crowned: [] };
+            ? crownLegends(withRivals, worldWrestlers, contracts.filter((c) => !s.promotions.find((p) => p.id === c.promotionId)?.parentId), titles, finishedWeek)
+            : { history: withRivals, wrestlers: worldWrestlers, crowned: [] };
           const news = [
             ...(ai?.news ?? []),
+            ...rivalryNews(rivalWeek.recognized, revived.revivals, undefined, finishedWeek, contracts),
             ...legends.crowned.map((l) => ({ week: finishedWeek, promotionId: l.promotionId, wrestlerId: l.wrestlerId, kind: 'legend' as const })),
             ...(backstage?.news ?? []),
             ...(house ? injuryNews(house.injuries, promotion.id, finishedWeek) : []),
@@ -962,7 +976,7 @@ export const useGameStore = create<GameState>()(
             rivalOffers: filled.offers,
             staff,
             schools: graduation?.schools ?? s.schools ?? [],
-            relationships: [...relationships, ...(graduation?.relationships ?? [])],
+            relationships: rivalRespect([...relationships, ...(graduation?.relationships ?? [])], rivalWeek.recognized, legends.wrestlers),
             history: legends.history,
             companyRelations,
             // Împrumuturile țin doar o săptămână.
@@ -1002,7 +1016,7 @@ export const useGameStore = create<GameState>()(
             // Membrii plecați ies din facțiuni; facțiunile rămase cu un singur membru se desființează.
             stables: pruneStablesByContract(s.stables, contracts),
             titles,
-            feuds,
+            feuds: revived.feuds,
             rngState: rng.state(),
             booking: {
               ...s.booking,
@@ -1385,8 +1399,16 @@ export const useGameStore = create<GameState>()(
             s.wrestlers.filter((w) => signed.has(w.id)),
           );
           if (errors.length > 0) return errors;
-          const feud = createFeud(crypto.randomUUID(), s.playerPromotionId, wrestlerIds, selectCurrentWeek(s));
-          set({ feuds: [...s.feuds, feud] });
+          const week = selectCurrentWeek(s);
+          const feud = createFeud(crypto.randomUUID(), s.playerPromotionId, wrestlerIds, week);
+          // Faza W2: o rivalitate veche reluată pornește cu nostalgie și cu așteptări.
+          const history = s.history ?? emptyHistory();
+          const revived = reviveFeuds(s.feuds, [...s.feuds, feud], history.rivalries ?? [], history.feuds, s.relationships ?? [], week);
+          set({
+            feuds: revived.feuds,
+            history: { ...history, rivalries: revived.rivalries },
+            worldNews: [...s.worldNews, ...rivalryNews([], revived.revivals, s.playerPromotionId, week)].slice(-WORLD_NEWS_KEPT),
+          });
           return [];
         },
 

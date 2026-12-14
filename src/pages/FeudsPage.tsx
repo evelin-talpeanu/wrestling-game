@@ -168,6 +168,11 @@ function FeudCard({ feud }: { feud: Feud }) {
         <div className="w-56 space-y-1">
           <StatBar label={active ? `Heat · ${feudStage(feud)}` : 'Heat'} value={feud.heat} />
           {active && <p className="text-right text-xs text-muted-foreground">Rating bonus +{bonus}</p>}
+          {active && feud.expectation !== undefined && (
+            <p className="text-right text-xs text-orange-300" title="Matches between the rivals at or above this rating add heat; 10 below it cost heat">
+              Revival: fans expect {feud.expectation}+
+            </p>
+          )}
         </div>
         {active && (
           <Button variant="ghost" onClick={() => endFeud(feud.id)}>

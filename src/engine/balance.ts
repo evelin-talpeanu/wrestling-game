@@ -742,3 +742,27 @@ export const HISTORY = {
   legendPopularity: 60,
   legendRespect: 10,
 } as const;
+
+/** Rivalități (Faza W2): cum se recunosc și ce aduce reluarea lor. */
+export const RIVALRY = {
+  /** Un meci între ei (cel mult 4 wrestleri pe meci) aduce `(nota - 50) / 10` puncte dacă nota e cel puțin 55; titlu +2; un angle bun (60+) +1; în feud ×1.5. */
+  minRating: 55,
+  titleBonus: 2,
+  angleRating: 60,
+  anglePoints: 1,
+  feudMultiplier: 1.5,
+  maxMatchWrestlers: 4,
+  /** Recunoscută de la 20 de puncte și 4 meciuri. */
+  recognizePoints: 20,
+  recognizeMatches: 4,
+  /** Reluarea: după cel puțin 26 de săptămâni fără feud între ei, heat de start `+ min(30, puncte / 2) × 0.5^reluări`. */
+  revivalGap: 26,
+  revivalHeatCap: 30,
+  nostalgiaFade: 0.5,
+  /** Așteptarea = media notelor de atunci; un meci peste ea +5 heat, unul cu 10 sub ea -5 heat. */
+  metBonus: 5,
+  missedPenalty: 5,
+  missMargin: 10,
+  /** Recunoașterea aduce respect (prietenie, nivel 1) dacă nu au o relație și niciunul nu are moral sub 40. */
+  respectMorale: 40,
+} as const;

@@ -1,4 +1,4 @@
-import type { ArchivedFeud, ArchivedMatch, ArchivedShow, HistoryArchive, Legend } from '@/types/history';
+import type { ArchivedFeud, ArchivedMatch, ArchivedShow, HistoryArchive, Legend, Rivalry } from '@/types/history';
 import { MAX_TV_DAYS, parseIsoDate, WEEKDAYS } from '@/engine/calendar';
 import type { Weekday } from '@/types/progression';
 import {
@@ -397,6 +397,8 @@ export function parseFeud(raw: unknown, path = 'feud'): Feud {
   if (endedWeek !== undefined) feud.endedWeek = endedWeek;
   const peakHeat = optionalNum(o, 'peakHeat', path, 0, 100);
   if (peakHeat !== undefined) feud.peakHeat = peakHeat;
+  const expectation = optionalNum(o, 'expectation', path, 0, 100);
+  if (expectation !== undefined) feud.expectation = expectation;
   if (o.allies !== undefined) {
     const sides = arr(o.allies, `${path}.allies`);
     const ids = (side: unknown, i: number) =>
@@ -663,5 +665,27 @@ export function parseHistory(raw: unknown, path = 'history'): HistoryArchive {
     const x = obj(l, p);
     return { wrestlerId: str(x, 'wrestlerId', p), promotionId: str(x, 'promotionId', p), sinceWeek: num(x, 'sinceWeek', p, 0, 100_000) };
   });
-  return { matches, shows, feuds, legends };
+  const rivalries = list('rivalries').map((r, i): Rivalry => {
+    const p = `${path}.rivalries[${i}]`;
+    const x = obj(r, p);
+    const opt = (key: string) => optionalNum(x, key, p, 0, 100_000);
+    const recognizedWeek = opt('recognizedWeek');
+    const revivals = opt('revivals');
+    const lastRevivalWeek = opt('lastRevivalWeek');
+    return {
+      aId: str(x, 'aId', p),
+      bId: str(x, 'bId', p),
+      points: num(x, 'points', p, 0, 100_000),
+      matches: num(x, 'matches', p, 0, 100_000),
+      ratingSum: num(x, 'ratingSum', p, 0, 10_000_000),
+      bestRating: num(x, 'bestRating', p, 0, 100),
+      titleMatches: num(x, 'titleMatches', p, 0, 100_000),
+      firstWeek: num(x, 'firstWeek', p, 0, 100_000),
+      lastWeek: num(x, 'lastWeek', p, 0, 100_000),
+      ...(recognizedWeek !== undefined ? { recognizedWeek } : {}),
+      ...(revivals !== undefined ? { revivals } : {}),
+      ...(lastRevivalWeek !== undefined ? { lastRevivalWeek } : {}),
+    };
+  });
+  return { matches, shows, feuds, legends, ...(o.rivalries !== undefined ? { rivalries } : {}) };
 }

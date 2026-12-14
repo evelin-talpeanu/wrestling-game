@@ -5,6 +5,7 @@ import { RatingBadge } from '@/components/RatingBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCalendar } from '@/engine/calendar';
 import { emptyHistory, HISTORY, legendScore } from '@/engine/historyEngine';
+import { isRecognized, rivalryAverage } from '@/engine/rivalryEngine';
 import { reignLength } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import type { TitleReign } from '@/types/game';
@@ -125,6 +126,26 @@ export function HallOfFamePage() {
               ))}
             </div>
           )}
+        </Section>
+
+        <Section title="Great rivalries (all promotions)" empty="No recognised rivalry yet: pairs that keep having good matches, title fights and angles become one.">
+          {(history.rivalries ?? [])
+            .filter(isRecognized)
+            .toSorted((a, b) => b.points - a.points)
+            .slice(0, 10)
+            .map((r) => (
+              <Row key={`${r.aId}|${r.bId}`}>
+                <span className="w-10 font-semibold tabular-nums">{Math.round(r.points)}</span>
+                <span>
+                  {person(r.aId)} vs {person(r.bId)}
+                  <span className="block text-xs text-muted-foreground">
+                    {r.matches} matches, avg {rivalryAverage(r)}, best {r.bestRating}
+                    {r.titleMatches > 0 ? ` · ${r.titleMatches} for titles` : ''}
+                    {r.revivals ? ` · revived ${r.revivals}×` : ''} · since {formatCalendar(r.firstWeek)}
+                  </span>
+                </span>
+              </Row>
+            ))}
         </Section>
 
         <Section title="Greatest storylines" empty="No storyline has ended yet.">

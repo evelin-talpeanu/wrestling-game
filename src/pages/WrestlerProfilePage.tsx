@@ -1,4 +1,5 @@
 import { tradeValue } from '@/engine/companyEngine';
+import { isRecognized, RIVALRY, rivalryAverage } from '@/engine/rivalryEngine';
 import { canMentor, otherOf, relationsOf, relationshipLabel, relationValue } from '@/engine/relationshipEngine';
 import { ArrowLeft, Flame, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -237,6 +238,7 @@ export function WrestlerProfilePage() {
           </CardContent>
         </Card>
         <RelationshipsCard wrestler={wrestler} ours={ours} />
+        <RivalriesCard wrestler={wrestler} />
         {contract && !ours && contract.type === 'Exclusive' && <TradeCard wrestler={wrestler} />}
         <Card className="md:col-span-2 lg:col-span-3">
           <CardHeader>
@@ -436,6 +438,50 @@ function TradeCard({ wrestler }: { wrestler: Wrestler }) {
           Propose trade
         </Button>
         {message && <p className="text-xs text-muted-foreground">{message}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Faza W2: rivalitățile wrestlerului (recunoscute sau pe drum) și dacă pot fi reluate cu nostalgie. */
+function RivalriesCard({ wrestler }: { wrestler: Wrestler }) {
+  const history = useGameStore((s) => s.history);
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const week = useGameStore(selectCurrentWeek);
+  const rivals = (history?.rivalries ?? [])
+    .filter((r) => (r.aId === wrestler.id || r.bId === wrestler.id) && r.matches > 0)
+    .toSorted((a, b) => b.points - a.points)
+    .slice(0, 5);
+  if (rivals.length === 0) return null;
+  const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Rivalries</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        {rivals.map((r) => {
+          const other = r.aId === wrestler.id ? r.bId : r.aId;
+          const recognized = isRecognized(r);
+          const lastFeud = Math.max(
+            r.lastRevivalWeek ?? -Infinity,
+            ...(history?.feuds ?? []).filter((f) => f.wrestlerIds.includes(r.aId) && f.wrestlerIds.includes(r.bId)).map((f) => f.endedWeek),
+          );
+          const since = Number.isFinite(lastFeud) ? lastFeud : r.lastWeek;
+          const ready = recognized && week - since >= RIVALRY.revivalGap;
+          return (
+            <div key={other} className="flex items-center gap-3">
+              <Link to={`/roster/${other}`} className="font-medium hover:underline">
+                {nameOf(other)}
+              </Link>
+              <span className="text-xs text-muted-foreground">
+                {r.matches} matches, avg {rivalryAverage(r)}, best {r.bestRating} · {Math.round(r.points)} pts
+                {recognized ? '' : ` / ${RIVALRY.recognizePoints} to be recognised`}
+              </span>
+              {recognized && <span className="ml-auto rounded border border-orange-400/50 px-1.5 text-xs text-orange-300">{ready ? 'Ready for a revival' : 'Rivalry'}</span>}
+            </div>
+          );
+        })}
       </CardContent>
     </Card>
   );

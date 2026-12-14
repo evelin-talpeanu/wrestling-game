@@ -53,4 +53,24 @@ export interface HistoryArchive {
   shows: ArchivedShow[];
   feuds: ArchivedFeud[];
   legends: Legend[];
+  rivalries?: Rivalry[]; // Faza W2
+}
+
+/**
+ * O rivalitate (Faza W2): perechea de wrestleri care s-au înfruntat des și bine. Punctele vin din meciuri bune,
+ * titluri puse în joc și angle-uri; peste prag, rivalitatea e recunoscută și rămâne în istorie.
+ */
+export interface Rivalry {
+  aId: string; // id-urile sortate
+  bId: string;
+  points: number;
+  matches: number;
+  ratingSum: number; // suma notelor meciurilor dintre ei (media = ratingSum / matches)
+  bestRating: number;
+  titleMatches: number;
+  firstWeek: number;
+  lastWeek: number;
+  recognizedWeek?: number;
+  revivals?: number; // de câte ori a fost reluată
+  lastRevivalWeek?: number;
 }

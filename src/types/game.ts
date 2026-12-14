@@ -313,6 +313,7 @@ export interface Feud {
   endedWeek?: number;   // Lipsește cât timp feud-ul e activ
   allies?: [string[], string[]]; // Storyline (Faza 11): aliații fiecărui rival (cel mult 2 de fiecare parte)
   peakHeat?: number;    // Faza W1: cel mai mare heat atins (lipsă = heat-ul curent)
+  expectation?: number; // Faza W2: reluarea unei rivalități; nota pe care o așteaptă publicul de la meciurile rivalilor
 }
 
 /** Etapa unui storyline, derivată din heat (Faza 11). */

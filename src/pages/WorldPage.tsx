@@ -157,6 +157,19 @@ function NewsFeed() {
             {promoName(e.promotionId)} <span className="text-emerald-400">reached out</span> to {promoName(e.otherPromotionId ?? '')}
           </>
         );
+      case 'rivalry':
+        return (
+          <>
+            {wrestlerLink(e)} and {nameOf(e.opponentIds?.[0] ?? '')} are now a <span className="text-orange-300">recognised rivalry</span>
+          </>
+        );
+      case 'revival':
+        return (
+          <>
+            The rivalry of {wrestlerLink(e)} and {nameOf(e.opponentIds?.[0] ?? '')} is <span className="text-orange-300">back</span>
+            {e.rating ? ` (+${e.rating} heat from nostalgia)` : ' (no nostalgia: they can no longer stand each other)'}
+          </>
+        );
       case 'legend':
         return (
           <>
