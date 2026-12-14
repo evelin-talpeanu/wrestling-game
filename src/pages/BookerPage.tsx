@@ -84,7 +84,7 @@ export function BookerPage() {
           {!showToday && (
             <span className="text-sm text-muted-foreground">
               {next
-                ? `Next: ${nextIsPpv ? 'PPV' : 'TV show'} on ${next.day} (in ${next.daysLeft} day${next.daysLeft === 1 ? '' : 's'})`
+                ? `Next: ${next.ppv ? `PPV ${next.ppv.name}` : 'TV show'} on ${next.day} (in ${next.daysLeft} day${next.daysLeft === 1 ? '' : 's'})`
                 : 'No show on the schedule'}
             </span>
           )}
@@ -101,7 +101,7 @@ export function BookerPage() {
 
       {nextIsPpv && (
         <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-          The next show is a pay-per-view: bigger crowd, bigger gate, and the place to blow off your storylines.
+          The next show is a pay-per-view{next?.ppv ? `: ${next.ppv.name}` : ''}. Bigger crowd, bigger gate, and the place to blow off your storylines.
         </p>
       )}
 

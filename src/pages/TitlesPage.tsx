@@ -15,7 +15,7 @@ function weeks(n: number): string {
 }
 
 function wonLabel(week: number): string {
-  return week === 0 ? 'Before Week 1' : formatCalendar(week);
+  return week === 0 ? 'Before the start' : formatCalendar(week);
 }
 
 export function TitlesPage() {

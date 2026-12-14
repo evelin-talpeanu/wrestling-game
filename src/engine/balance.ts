@@ -339,7 +339,3 @@ export const PPV = {
   blowOffBonus: 2,  // Un blow-off în Climax la PPV: încă +2
   titleBonus: 1,    // Un meci pentru titlu la PPV: +1
 } as const;
-export const SCHEDULE = {
-  minPpvEveryWeeks: 2,
-  maxPpvEveryWeeks: 8,
-} as const;

@@ -2,7 +2,7 @@ import { CalendarArrowUp, CheckCircle2, CircleDashed, CircleSlash, Clapperboard 
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { nextShow, toCalendar, weekdayOf, weekOfDay } from '@/engine/calendar';
+import { formatDate, nextShow } from '@/engine/calendar';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { selectSchedule, selectPlayerPromotion, selectTodayShow, useGameStore } from '@/store/gameStore';
@@ -34,7 +34,6 @@ export function AppLayout() {
     return () => clearTimeout(t);
   }, [flash]);
 
-  const { year, week: weekOfYear } = toCalendar(weekOfDay(day));
   const showToday = next?.daysLeft === 0;
   const label = (type: string) => (type === 'PPV' ? 'PPV' : 'Show');
   // Programul are 1-3 show-uri TV pe săptămână plus PPV-urile; statusul arată show-ul de azi sau următorul.
@@ -44,7 +43,7 @@ export function AppLayout() {
       ? { text: next.type === 'PPV' ? 'PPV tonight' : 'Show day today', icon: Clapperboard, className: 'text-amber-300' }
       : next
         ? {
-            text: `${label(next.type)} on ${next.day} (in ${next.daysLeft} day${next.daysLeft === 1 ? '' : 's'})`,
+            text: `${next.ppv ? next.ppv.name : label(next.type)} on ${next.day} (in ${next.daysLeft} day${next.daysLeft === 1 ? '' : 's'})`,
             icon: CircleDashed,
             className: 'text-muted-foreground',
           }
@@ -74,7 +73,7 @@ export function AppLayout() {
           <div className="text-base font-semibold">{promotion?.name ?? 'No promotion'}</div>
 
           <dl className="flex items-center gap-6 text-sm">
-            <HeaderStat label="Date" value={`${weekdayOf(day)} · Week ${weekOfYear}, Year ${year}`} />
+            <HeaderStat label="Date" value={formatDate(day)} />
             <HeaderStat
               label="Budget"
               value={formatMoney(promotion?.money ?? 0)}

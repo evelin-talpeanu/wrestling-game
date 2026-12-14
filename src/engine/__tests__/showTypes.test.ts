@@ -2,44 +2,59 @@ import { describe, expect, it } from 'vitest';
 import type { Contract, Feud, Show, ShowSchedule, Title } from '@/types/game';
 import { playHouseShow } from '../aiEngine';
 import { PPV, SHOW_TYPE_RULES } from '../balance';
-import { DEFAULT_SCHEDULE, isShowDay, nextPpvWeek, scheduleOf, showsOfWeek, showTypeOfWeek } from '../calendar';
+import {
+  dayOfDate,
+  DEFAULT_SCHEDULE,
+  isShowDay,
+  scheduleOf,
+  showsOfWeek,
+  showTypeOfWeek,
+  upcomingPpvs,
+  weekOfDay,
+} from '../calendar';
 import { advanceWeek, calculateShowRevenue, calculateWeeklyPayroll, processShow } from '../progressionEngine';
 import { weeklyFeudDecay } from '../feudEngine';
 import { runShow } from '../showEngine';
 import { makeContext, makeMatch, makePromotion, makeWrestler, noVariance } from './fixtures';
 
-const schedule: ShowSchedule = { tvDays: ['Monday', 'Wednesday'], ppvDay: 'Sunday', ppvEveryWeeks: 3, houseShows: false };
+// 14 decembrie 2026 e luni; PPV-uri sâmbătă 19 decembrie și miercuri 6 ianuarie 2027.
+const winter = { id: 'w', name: 'Winter Brawl', date: '2026-12-19' };
+const newYear = { id: 'n', name: 'New Year Clash', date: '2027-01-06' };
+const schedule: ShowSchedule = { tvDays: ['Monday', 'Wednesday'], houseShows: false, ppvs: [newYear, winter] };
+const week = (iso: string) => weekOfDay(dayOfDate(iso));
 
 describe('schedule', () => {
-  it('several TV shows a week, plus a PPV every Nth week on its own day', () => {
-    expect(showsOfWeek(schedule, 2)).toEqual([
+  it('several TV shows a week, plus PPVs on the dates picked for them', () => {
+    expect(showsOfWeek(schedule, week('2026-12-14'))).toEqual([
+      { day: 'Monday', type: 'TV' },
+      { day: 'Wednesday', type: 'TV' },
+      { day: 'Saturday', type: 'PPV', ppv: winter },
+    ]);
+    expect(showsOfWeek(schedule, week('2026-12-21'))).toEqual([
       { day: 'Monday', type: 'TV' },
       { day: 'Wednesday', type: 'TV' },
     ]);
-    expect(showsOfWeek(schedule, 3)).toEqual([
-      { day: 'Monday', type: 'TV' },
-      { day: 'Wednesday', type: 'TV' },
-      { day: 'Sunday', type: 'PPV' },
-    ]);
-    expect(showTypeOfWeek(schedule, 3)).toBe('PPV');
-    expect(nextPpvWeek(schedule, 4)).toBe(6);
-    expect(nextPpvWeek(schedule, 6)).toBe(6);
   });
 
   it('a PPV on a TV day takes that show’s place', () => {
-    expect(showsOfWeek({ ...schedule, ppvDay: 'Wednesday' }, 3)).toEqual([
+    expect(showsOfWeek(schedule, week('2027-01-04'))).toEqual([
       { day: 'Monday', type: 'TV' },
-      { day: 'Wednesday', type: 'PPV' },
+      { day: 'Wednesday', type: 'PPV', ppv: newYear },
     ]);
   });
 
-  it('show days follow the schedule (day 15 = Monday of week 3, day 21 = its Sunday)', () => {
-    expect(isShowDay(15, schedule)).toBe(true);
-    expect(isShowDay(17, schedule)).toBe(true);
-    expect(isShowDay(18, schedule)).toBe(false);
-    expect(isShowDay(21, schedule)).toBe(true);
-    expect(isShowDay(14, schedule)).toBe(false); // Sunday of week 2: no PPV
+  it('show days follow the schedule; upcoming PPVs are listed by date', () => {
+    expect(isShowDay(dayOfDate('2026-12-19'), schedule)).toBe(true);
+    expect(isShowDay(dayOfDate('2026-12-26'), schedule)).toBe(false);
+    expect(upcomingPpvs(schedule, dayOfDate('2026-12-14'))).toEqual([winter, newYear]);
+    expect(upcomingPpvs(schedule, dayOfDate('2026-12-20'))).toEqual([newYear]);
     expect(scheduleOf({})).toBe(DEFAULT_SCHEDULE);
+  });
+
+  it('AI shows are PPVs in weeks with a scheduled PPV or the last Sunday of a month', () => {
+    expect(showTypeOfWeek(schedule, week('2026-12-14'))).toBe('PPV');
+    expect(showTypeOfWeek(DEFAULT_SCHEDULE, week('2026-12-14'))).toBe('TV');
+    expect(showTypeOfWeek(DEFAULT_SCHEDULE, week('2026-12-21'))).toBe('PPV'); // 27 decembrie
   });
 });
 

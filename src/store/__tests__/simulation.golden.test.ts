@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { bookAiCard, mainTitleOf } from '@/engine/aiEngine';
-import { isShowDay } from '@/engine/calendar';
+import { isoOfDay, isShowDay } from '@/engine/calendar';
 import { activeTagTeams } from '@/engine/tagTeamEngine';
 import type { GameData } from '@/types/save';
-import { createInitialGameData, selectCurrentWeek, selectTodayShow, signedIdsOf, useGameStore } from '../gameStore';
+import { createInitialGameData, selectCurrentWeek, selectSchedule, selectTodayShow, signedIdsOf, useGameStore } from '../gameStore';
 
 /**
  * Test de referință (golden): 20 de săptămâni de joc cu seed fix, cu un card al jucătorului în fiecare vineri.
@@ -60,6 +60,11 @@ function summary(s: GameData) {
 describe('golden simulation', () => {
   it(`${WEEKS} weeks with seed ${SEED} produce the recorded results`, () => {
     useGameStore.setState(createInitialGameData(SEED));
+    // Patru PPV-uri ale jucătorului, programate duminica, la fiecare 4 săptămâni de la start.
+    const start = useGameStore.getState().currentDay;
+    for (let i = 1; i <= 4; i++) {
+      expect(useGameStore.getState().addPpv(`Golden PPV ${i}`, isoOfDay(start + 28 * i - 1))).toBeNull();
+    }
     let playerShows = 0;
     for (let day = 0; day < WEEKS * 7; day++) {
       const s = useGameStore.getState();
@@ -68,7 +73,7 @@ describe('golden simulation', () => {
       for (const show of s.worldShows.filter((sh) => sh.week === selectCurrentWeek(s))) {
         expect(show.segments.flatMap((x) => x.participantIds).filter((id) => injured.has(id))).toEqual([]);
       }
-      if (isShowDay(s.currentDay) && !selectTodayShow(s)) {
+      if (isShowDay(s.currentDay, selectSchedule(s)) && !selectTodayShow(s)) {
         bookPlayerCard(s);
         if (useGameStore.getState().runShow()) playerShows++;
       }
@@ -79,7 +84,7 @@ describe('golden simulation', () => {
     expect(playerShows).toBeGreaterThanOrEqual(WEEKS - 2);
     expect(end.worldShows.length).toBeGreaterThanOrEqual(WEEKS * 2 - 4);
     // Accidentările apar și se vindecă (cu seed-ul fix: măcar câte una din fiecare).
-    // Faza 14: la fiecare 4 săptămâni show-ul e un PPV, la jucător și la AI.
+    // Faza 14: PPV-urile programate de jucător rulează la datele lor; AI-ul are un PPV pe lună.
     expect(end.showHistory.filter((sh) => sh.type === 'PPV').length).toBeGreaterThanOrEqual(4);
     expect(end.worldShows.some((sh) => sh.type === 'PPV')).toBe(true);
     expect(end.worldNews.some((n) => n.kind === 'injured')).toBe(true);
@@ -93,7 +98,7 @@ describe('golden simulation', () => {
       useGameStore.setState(createInitialGameData(SEED));
       for (let day = 0; day < 4 * 7; day++) {
         const s = useGameStore.getState();
-        if (isShowDay(s.currentDay) && !selectTodayShow(s)) {
+        if (isShowDay(s.currentDay, selectSchedule(s)) && !selectTodayShow(s)) {
           bookPlayerCard(s);
           useGameStore.getState().runShow();
         }

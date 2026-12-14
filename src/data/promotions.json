@@ -12,7 +12,7 @@
     "money": 1200000,
     "prestige": 72,
     "product": { "inRingWeight": 0.3, "popularityWeight": 0.7 },
-    "schedule": { "tvDays": ["Monday", "Thursday"], "ppvDay": "Sunday", "ppvEveryWeeks": 4, "houseShows": false }
+    "schedule": { "tvDays": ["Monday", "Thursday"], "houseShows": false }
   },
   {
     "id": "p-undertow-pro",
@@ -20,6 +20,6 @@
     "money": 90000,
     "prestige": 34,
     "product": { "inRingWeight": 0.8, "popularityWeight": 0.2 },
-    "schedule": { "tvDays": ["Saturday"], "ppvDay": "Saturday", "ppvEveryWeeks": 6, "houseShows": false }
+    "schedule": { "tvDays": ["Saturday"], "houseShows": false }
   }
 ]

@@ -15,7 +15,7 @@ import type {
 import type { ShowPipelineOutcome } from '@/types/progression';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
-import { scheduleOf, showTypeOfWeek, toCalendar } from './calendar';
+import { DAYS_PER_WEEK, firstDayOfWeek, formatShortDay, scheduleOf, showTypeOfWeek } from './calendar';
 import { askingWage, contractedIds, signContract, weeksRemaining } from './contractEngine';
 import { activeFeudOf, createFeud, endFeud, isActive, weeklyFeudDecay } from './feudEngine';
 import { injuryNews } from './injuryEngine';
@@ -306,7 +306,9 @@ export function aiShowName(promotion: Promotion, week: number, type: ShowType = 
     .map((word) => word[0] ?? '')
     .join('')
     .toUpperCase();
-  return type === 'PPV' ? `${initials} Showdown · Week ${toCalendar(week).week}` : `${initials} Week ${toCalendar(week).week}`;
+  // Show-urile AI rulează la final de săptămână: numele poartă data duminicii.
+  const date = formatShortDay(firstDayOfWeek(week) + DAYS_PER_WEEK - 1);
+  return type === 'PPV' ? `${initials} Showdown · ${date}` : `${initials} · ${date}`;
 }
 
 export interface AiWeekInput {
@@ -526,7 +528,7 @@ export function playHouseShow(input: HouseShowInput, rng: Rng = Math.random): Sh
   const roster = input.wrestlers.filter((w) => signed.has(w.id) && !w.injury);
   const segments = bookAiCard(roster, `${promotion.id}-house-w${week}`, rng);
   if (segments.length === 0) return undefined;
-  const draft: Show = { id: `${promotion.id}-house-w${week}`, name: `House Show · Week ${toCalendar(week).week}`, week, promotionId: promotion.id, segments, type: 'House' };
+  const draft: Show = { id: `${promotion.id}-house-w${week}`, name: `House Show · ${formatShortDay(firstDayOfWeek(week) + DAYS_PER_WEEK - 1)}`, week, promotionId: promotion.id, segments, type: 'House' };
   return playShow(
     {
       draft,

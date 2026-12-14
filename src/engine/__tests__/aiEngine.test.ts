@@ -95,8 +95,9 @@ describe('bookAiCard', () => {
 });
 
 describe('aiShowName', () => {
-  it('uses the promotion initials and the week of the year', () => {
-    expect(aiShowName(promo('p', 'Apex Spectacle Entertainment'), 55)).toBe('ASE Week 3');
+  it("uses the promotion initials and the date of the week's Sunday", () => {
+    expect(aiShowName(promo('p', 'Apex Spectacle Entertainment'), 55)).toBe('ASE · 20 Jan 1991');
+    expect(aiShowName(promo('p', 'Apex Spectacle Entertainment'), 55, 'PPV')).toBe('ASE Showdown · 20 Jan 1991');
   });
 });
 
@@ -249,8 +250,8 @@ describe('runAiWeek', () => {
 
   it('runs one show per AI promotion that can book a card', () => {
     expect(out.shows).toHaveLength(1);
-    // Săptămâna 4 e săptămână de PPV în programul implicit (Faza 14).
-    expect(out.shows[0]).toMatchObject({ id: 'ai-w4', week: 4, promotionId: 'ai', name: 'UP Showdown · Week 4', type: 'PPV' });
+    // Săptămâna 4 (22-28 ianuarie 1990) are ultima duminică din lună: PPV-ul lunar al AI-ului.
+    expect(out.shows[0]).toMatchObject({ id: 'ai-w4', week: 4, promotionId: 'ai', name: 'UP Showdown · 28 Jan 1990', type: 'PPV' });
     expect(out.shows[0]?.overallRating).toBeGreaterThan(0);
   });
 

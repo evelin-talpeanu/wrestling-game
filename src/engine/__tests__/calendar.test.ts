@@ -6,24 +6,40 @@ import {
   formatDate,
   isLastDayOfWeek,
   isShowDay,
-  toCalendar,
+  dayOfDate,
+  hasMonthEndSunday,
+  isoOfDay,
+  parseIsoDate,
   weekdayOf,
   weekOfDay,
 } from '../calendar';
 
-describe('weeks', () => {
-  it('maps absolute weeks to week-of-year and year (52 weeks per year)', () => {
-    expect(toCalendar(1)).toEqual({ year: 1, week: 1 });
-    expect(toCalendar(52)).toEqual({ year: 1, week: 52 });
-    expect(toCalendar(53)).toEqual({ year: 2, week: 1 });
-    expect(toCalendar(105)).toEqual({ year: 3, week: 1 });
+describe('real calendar', () => {
+  it('day 1 is Monday 1 January 1990; dates map both ways', () => {
+    expect(dayOfDate('1990-01-01')).toBe(1);
+    expect(isoOfDay(dayOfDate('2026-12-14'))).toBe('2026-12-14');
+    expect(weekdayOf(dayOfDate('2026-12-14'))).toBe('Monday');
+    expect(weekdayOf(dayOfDate('2020-06-01'))).toBe('Monday');
+    expect(weekdayOf(dayOfDate('2026-12-01'))).toBe('Tuesday');
+    expect(isoOfDay(dayOfDate('2024-02-28') + 1)).toBe('2024-02-29'); // an bisect
   });
 
-  it('formats as "Week N, Year Y"', () => {
-    expect(formatCalendar(54)).toBe('Week 2, Year 2');
+  it('rejects invalid dates and dates before 1990', () => {
+    expect(parseIsoDate('2026-02-30')).toBeUndefined();
+    expect(parseIsoDate('14.12.2026')).toBeUndefined();
+    expect(parseIsoDate('1989-12-31')).toBeUndefined();
+  });
+
+  it('formats real dates and weeks', () => {
+    expect(formatDate(dayOfDate('2026-12-14'))).toBe('Monday, 14 December 2026');
+    expect(formatCalendar(weekOfDay(dayOfDate('2026-12-17')))).toBe('week of 14 Dec 2026');
+  });
+
+  it('knows the weeks that hold the last Sunday of a month', () => {
+    expect(hasMonthEndSunday(weekOfDay(dayOfDate('2026-12-27')))).toBe(true);
+    expect(hasMonthEndSunday(weekOfDay(dayOfDate('2026-12-20')))).toBe(false);
   });
 });
-
 describe('days', () => {
   it('day 1 is Monday of week 1; day 7 is Sunday; day 8 starts week 2', () => {
     expect(weekdayOf(1)).toBe('Monday');
@@ -51,13 +67,5 @@ describe('days', () => {
     expect(nextShow(1)).toEqual({ day: 'Friday', type: 'TV', daysLeft: 4 }); // Monday → Friday
     expect(nextShow(5)?.daysLeft).toBe(0); // Friday
     expect(nextShow(6)).toEqual({ day: 'Friday', type: 'TV', daysLeft: 6 }); // Saturday → next Friday
-    expect(nextShow(26)).toEqual({ day: 'Friday', type: 'TV', daysLeft: 0 }); // Friday of week 4
-    expect(nextShow(27)).toEqual({ day: 'Sunday', type: 'PPV', daysLeft: 1 }); // week 4 adds a Sunday PPV
-  });
-
-  it('formats a full date, rolling into year 2 after 364 days', () => {
-    expect(formatDate(5)).toBe('Friday, Week 1, Year 1');
-    expect(formatDate(364)).toBe('Sunday, Week 52, Year 1');
-    expect(formatDate(365)).toBe('Monday, Week 1, Year 2');
   });
 });

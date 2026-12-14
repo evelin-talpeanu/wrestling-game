@@ -1,6 +1,5 @@
-import { MAX_TV_DAYS, WEEKDAYS } from '@/engine/calendar';
+import { MAX_TV_DAYS, parseIsoDate, WEEKDAYS } from '@/engine/calendar';
 import type { Weekday } from '@/types/progression';
-import { SCHEDULE } from '@/engine/balance';
 import {
   ALIGNMENTS,
   PUSH_LEVELS,
@@ -18,6 +17,7 @@ import {
   PERSONALITIES,
   TITLE_TIERS,
   SHOW_TYPES,
+  type PpvEvent,
   type Promotion,
   type Stable,
   type PushLevel,
@@ -147,10 +147,9 @@ export function parsePromotion(raw: unknown, path = 'promotion'): Promotion {
     if (typeof s.houseShows !== 'boolean') fail(`${sp}.houseShows`, 'expected true or false');
     promotion.schedule = {
       tvDays: parseTvDays(s.tvDays, sp),
-      ppvDay: oneOf(s, 'ppvDay', WEEKDAYS, sp),
-      ppvEveryWeeks: num(s, 'ppvEveryWeeks', sp, SCHEDULE.minPpvEveryWeeks, SCHEDULE.maxPpvEveryWeeks),
       houseShows: s.houseShows,
     };
+    if (s.ppvs !== undefined) promotion.schedule.ppvs = parseList(s.ppvs, parsePpvEvent, `${sp}.ppvs`);
   }
   return promotion;
 }
@@ -367,4 +366,19 @@ function parseTvDays(raw: unknown, path: string): Weekday[] {
   });
   if (new Set(days).size !== days.length) fail(`${path}.tvDays`, 'days must be different');
   return days;
+}
+/** Un PPV programat (`{ id, name, date: "YYYY-MM-DD" }`). */
+export function parsePpvEvent(raw: unknown, path = 'ppv'): PpvEvent {
+  const o = obj(raw, path);
+  const date = str(o, 'date', path);
+  if (parseIsoDate(date) === undefined) fail(`${path}.date`, 'expected a date YYYY-MM-DD from 1990-01-01 on');
+  return { id: str(o, 'id', path), name: str(o, 'name', path), date };
+}
+
+/** Setările lumii din baza de date (`world.json`): data de start a unui joc nou. */
+export function parseWorld(raw: unknown, path = 'world'): { startDate: string } {
+  const o = obj(raw, path);
+  const startDate = str(o, 'startDate', path);
+  if (parseIsoDate(startDate) === undefined) fail(`${path}.startDate`, 'expected a date YYYY-MM-DD from 1990-01-01 on');
+  return { startDate };
 }

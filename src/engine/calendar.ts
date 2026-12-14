@@ -1,10 +1,10 @@
-import type { Promotion, ShowSchedule, ShowType } from '@/types/game';
-import type { CalendarDate, Weekday } from '@/types/progression';
+import type { PpvEvent, Promotion, ShowSchedule, ShowType } from '@/types/game';
+import type { Weekday } from '@/types/progression';
 
 export const WEEKS_PER_YEAR = 52;
 export const DAYS_PER_WEEK = 7;
 
-/** Ziua 1 din joc este o luni. */
+/** Ziua 1 din joc este o luni (1 ianuarie 1990). */
 export const WEEKDAYS: readonly Weekday[] = [
   'Monday',
   'Tuesday',
@@ -15,8 +15,8 @@ export const WEEKDAYS: readonly Weekday[] = [
   'Sunday',
 ];
 
-/** Programul implicit (Faza 14): TV vinerea, PPV duminica la fiecare 4 săptămâni, fără house shows. */
-export const DEFAULT_SCHEDULE: ShowSchedule = { tvDays: ['Friday'], ppvDay: 'Sunday', ppvEveryWeeks: 4, houseShows: false };
+/** Programul implicit: TV vinerea, fără PPV-uri programate, fără house shows. */
+export const DEFAULT_SCHEDULE: ShowSchedule = { tvDays: ['Friday'], houseShows: false };
 
 /** Cele mai multe show-uri TV pe săptămână. */
 export const MAX_TV_DAYS = 3;
@@ -26,26 +26,26 @@ export function scheduleOf(promotion: Pick<Promotion, 'schedule'> | undefined): 
   return promotion?.schedule ?? DEFAULT_SCHEDULE;
 }
 
-/** Săptămâna are PPV (la fiecare `ppvEveryWeeks` săptămâni). */
-export function isPpvWeek(schedule: ShowSchedule, absoluteWeek: number): boolean {
-  return absoluteWeek % schedule.ppvEveryWeeks === 0;
-}
-
-/** Tipul show-ului AI dintr-o săptămână (AI-ul are un singur show): PPV în săptămânile de PPV, altfel TV. */
-export function showTypeOfWeek(schedule: ShowSchedule, absoluteWeek: number): Exclude<ShowType, 'House'> {
-  return isPpvWeek(schedule, absoluteWeek) ? 'PPV' : 'TV';
-}
-
 export interface ShowSlot {
   day: Weekday;
   type: Exclude<ShowType, 'House'>;
+  /** Doar la PPV: evenimentul programat. */
+  ppv?: PpvEvent;
 }
 
-/** Show-urile principale dintr-o săptămână, în ordinea zilelor (PPV-ul ține locul TV-ului din aceeași zi). */
+/** PPV-urile programate în săptămâna dată, în ordinea datelor. */
+export function ppvsOfWeek(schedule: ShowSchedule, absoluteWeek: number): PpvEvent[] {
+  return (schedule.ppvs ?? [])
+    .filter((e) => weekOfDay(dayOfDate(e.date)) === absoluteWeek)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Show-urile principale dintr-o săptămână, în ordinea zilelor (un PPV ține locul TV-ului din aceeași zi). */
 export function showsOfWeek(schedule: ShowSchedule, absoluteWeek: number): ShowSlot[] {
-  const ppv = isPpvWeek(schedule, absoluteWeek);
+  const ppvs = ppvsOfWeek(schedule, absoluteWeek);
   return WEEKDAYS.flatMap((day): ShowSlot[] => {
-    if (ppv && day === schedule.ppvDay) return [{ day, type: 'PPV' }];
+    const ppv = ppvs.find((e) => weekdayOf(dayOfDate(e.date)) === day);
+    if (ppv) return [{ day, type: 'PPV', ppv }];
     return schedule.tvDays.includes(day) ? [{ day, type: 'TV' }] : [];
   });
 }
@@ -56,12 +56,23 @@ export function showSlotOn(schedule: ShowSchedule, absoluteDay: number): ShowSlo
   return showsOfWeek(schedule, weekOfDay(absoluteDay)).find((slot) => slot.day === day);
 }
 
-/** Prima săptămână cu PPV de la `absoluteWeek` încolo (inclusiv). */
-export function nextPpvWeek(schedule: ShowSchedule, absoluteWeek: number): number {
-  const every = schedule.ppvEveryWeeks;
-  return Math.ceil(Math.max(1, absoluteWeek) / every) * every;
+/** PPV-urile de azi încolo, în ordinea datelor. */
+export function upcomingPpvs(schedule: ShowSchedule, absoluteDay: number): PpvEvent[] {
+  return (schedule.ppvs ?? [])
+    .filter((e) => dayOfDate(e.date) >= absoluteDay)
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** Săptămâna conține ultima duminică a unei luni (PPV-ul lunar al promoțiilor AI). */
+export function hasMonthEndSunday(absoluteWeek: number): boolean {
+  const sunday = firstDayOfWeek(absoluteWeek) + DAYS_PER_WEEK - 1;
+  return dateOfDay(sunday + DAYS_PER_WEEK).month !== dateOfDay(sunday).month;
+}
+
+/** Tipul show-ului AI dintr-o săptămână (AI-ul are un singur show): PPV dacă are unul programat sau e ultima săptămână din lună. */
+export function showTypeOfWeek(schedule: ShowSchedule, absoluteWeek: number): Exclude<ShowType, 'House'> {
+  return ppvsOfWeek(schedule, absoluteWeek).length > 0 || hasMonthEndSunday(absoluteWeek) ? 'PPV' : 'TV';
+}
 /** Numărul absolut al săptămânii (1, 2, 3, ...) pentru o zi absolută (1, 2, 3, ...). */
 export function weekOfDay(absoluteDay: number): number {
   return Math.floor((Math.max(1, absoluteDay) - 1) / DAYS_PER_WEEK) + 1;
@@ -97,22 +108,68 @@ export function nextShow(
   return undefined;
 }
 
-/** Transformă numărul absolut al săptămânii în { year, week }. */
-export function toCalendar(absoluteWeek: number): CalendarDate {
-  const index = Math.max(0, absoluteWeek - 1);
-  return {
-    year: Math.floor(index / WEEKS_PER_YEAR) + 1,
-    week: (index % WEEKS_PER_YEAR) + 1,
-  };
+// ---- Calendarul real ----
+// Ziua absolută 1 este luni, 1 ianuarie 1990 (UTC); orice dată de după se poate folosi ca start de joc.
+const EPOCH_UTC = Date.UTC(1990, 0, 1);
+const MS_PER_DAY = 86_400_000;
+export const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+] as const;
+
+export interface RealDate {
+  year: number;
+  month: number; // 1-12
+  day: number;
 }
 
-/** „Week N, Year Y” pentru o săptămână absolută. */
+/** Data reală a unei zile absolute. */
+export function dateOfDay(absoluteDay: number): RealDate {
+  const d = new Date(EPOCH_UTC + (absoluteDay - 1) * MS_PER_DAY);
+  return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+}
+
+/** `YYYY-MM-DD` valid (și de la 1 ianuarie 1990 încolo), altfel `undefined`. */
+export function parseIsoDate(iso: string): number | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return undefined;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const utc = Date.UTC(y, mo - 1, d);
+  const back = new Date(utc);
+  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) return undefined;
+  const day = Math.round((utc - EPOCH_UTC) / MS_PER_DAY) + 1;
+  return day >= 1 ? day : undefined;
+}
+
+/** Ziua absolută a unei date `YYYY-MM-DD` (o dată invalidă dă ziua 1). */
+export function dayOfDate(iso: string): number {
+  return parseIsoDate(iso) ?? 1;
+}
+
+/** Data `YYYY-MM-DD` a unei zile absolute. */
+export function isoOfDay(absoluteDay: number): string {
+  const { year, month, day } = dateOfDay(absoluteDay);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** „14 December 2026”. */
+export function formatDay(absoluteDay: number): string {
+  const { year, month, day } = dateOfDay(absoluteDay);
+  return `${day} ${MONTHS[month - 1] ?? ''} ${year}`;
+}
+
+/** „14 Dec 2026”. */
+export function formatShortDay(absoluteDay: number): string {
+  const { year, month, day } = dateOfDay(absoluteDay);
+  return `${day} ${(MONTHS[month - 1] ?? '').slice(0, 3)} ${year}`;
+}
+
+/** O săptămână absolută, după lunea ei: „week of 14 Dec 2026”. */
 export function formatCalendar(absoluteWeek: number): string {
-  const { year, week } = toCalendar(absoluteWeek);
-  return `Week ${week}, Year ${year}`;
+  return `week of ${formatShortDay(firstDayOfWeek(absoluteWeek))}`;
 }
 
-/** „Friday, Week N, Year Y” pentru o zi absolută. */
+/** „Monday, 14 December 2026”. */
 export function formatDate(absoluteDay: number): string {
-  return `${weekdayOf(absoluteDay)}, ${formatCalendar(weekOfDay(absoluteDay))}`;
+  return `${weekdayOf(absoluteDay)}, ${formatDay(absoluteDay)}`;
 }
