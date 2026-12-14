@@ -13,8 +13,8 @@ import {
   runAiWeek,
   updateAiFeuds,
 } from '../aiEngine';
-import { advanceWeek, calculateShowRevenue, calculateWeeklyPayroll } from '../progressionEngine';
-import { SHOW_TYPE_RULES } from '../balance';
+import { advanceWeek, calculateWeeklyPayroll } from '../progressionEngine';
+import { OWN_MEDIA } from '../balance';
 import { makeWrestler, noVariance } from './fixtures';
 
 function w(id: string, push: PushLevel, popularity: number, extra: Partial<Wrestler> = {}): Wrestler {
@@ -258,8 +258,8 @@ describe('runAiWeek', () => {
   it('applies revenue and pays wages for AI promotions; leaves the player alone', () => {
     const show = out.shows[0];
     const aiAfter = out.promotions.find((p) => p.id === 'ai');
-    const revenue = Math.round(calculateShowRevenue(ai.prestige, show?.overallRating ?? 0) * SHOW_TYPE_RULES.PPV.revenue);
-    expect(show?.finance?.broadcast).toBe(revenue);
+    // Show-ul AI din test e un PPV: banii de difuzare vin din cumpărări (Faza 17).
+    expect(show?.finance?.broadcast).toBe((show?.finance?.ppvBuys ?? 0) * OWN_MEDIA.ppvShare);
     expect(show?.expenses).toBe(calculateWeeklyPayroll(contracts, 'ai', new Set(roster.map((x) => x.id))));
     const f = show?.finance;
     expect(aiAfter?.money).toBe(ai.money + (show?.revenue ?? 0) - (f?.production ?? 0) - (f?.venueRent ?? 0) - (show?.expenses ?? 0));

@@ -40,9 +40,10 @@ import { randomSeed, seededRng } from '@/engine/rng';
 import { playShow } from '@/engine/showPipeline';
 import { homeRegion, seedRegions } from '@/engine/regionEngine';
 import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
+import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from '@/engine/broadcastEngine';
 import { titleInactivity, vacateTitles } from '@/engine/titleEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
-import type { Feud, RegionId, Segment, Show, ShowSchedule, Title, VenueId } from '@/types/game';
+import type { DealMonths, Feud, MediaPartnerId, RegionId, Segment, Show, ShowSchedule, SponsorId, Title, VenueId } from '@/types/game';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_STORAGE_KEY, SAVE_VERSION, serializeGame } from './saveGame';
 
@@ -55,6 +56,9 @@ interface GameActions {
   /** Faza 16: sala și prețul biletului pentru show-ul în lucru (undefined = automat). */
   setVenue: (venueId: VenueId | undefined) => void;
   setTicketPrice: (price: number | undefined) => void;
+  /** Faza 17: semnează un contract TV / un sponsor; returnează eroarea sau null. */
+  signMediaDeal: (partnerId: MediaPartnerId, regions: RegionId[], months: DealMonths) => string | null;
+  signSponsor: (sponsorId: SponsorId) => string | null;
   addSegment: (type: Segment['type']) => void;
   updateSegment: (id: string, patch: SegmentPatch) => void;
   /** Atașează un manager (alt wrestler din roster) sau îl scoate (`undefined`). */
@@ -150,7 +154,8 @@ export function createInitialGameData(seed: number = randomSeed(), startDate: st
     currentDay: startDay,
     playerPromotionId: PLAYER_PROMOTION_ID,
     wrestlers: seedRegions(seedWrestlers, seedContracts, seedPromotions),
-    promotions: structuredClone(seedPromotions),
+    // Faza 17: promoțiile AI pornesc cu cea mai bună rețea liberă și un sponsor.
+    promotions: aiBroadcastDeals(structuredClone(seedPromotions), PLAYER_PROMOTION_ID, weekOfDay(startDay)),
     chemistry: structuredClone(seedChemistry),
     contracts: seedContracts.map((c) => ({ ...c, expiresWeek: c.expiresWeek + shift })),
     titles: structuredClone(seedTitles),
@@ -271,6 +276,26 @@ export const useGameStore = create<GameState>()(
         ...createInitialGameData(),
 
         setShowName: (showName) => set((s) => ({ booking: { ...s.booking, showName } })),
+
+        signMediaDeal: (partnerId, regions, months) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          if (!promotion) return 'No promotion.';
+          const result = signMediaDeal(promotion, s.promotions, partnerId, regions, months, selectCurrentWeek(s));
+          if (typeof result === 'string') return result;
+          set({ promotions: s.promotions.map((p) => (p.id === promotion.id ? result : p)) });
+          return null;
+        },
+
+        signSponsor: (sponsorId) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          if (!promotion) return 'No promotion.';
+          const result = signSponsor(promotion, s.promotions, sponsorId, selectCurrentWeek(s));
+          if (typeof result === 'string') return result;
+          set({ promotions: s.promotions.map((p) => (p.id === promotion.id ? result : p)) });
+          return null;
+        },
 
         setVenue: (venueId) =>
           set((s) => {
@@ -608,7 +633,11 @@ export const useGameStore = create<GameState>()(
             anyLeftIds,
             finishedWeek,
           );
-          const promotions = (ai?.promotions ?? s.promotions).map((p) => (p.id === promotion.id ? outcome.promotion : p));
+          const afterShows = (ai?.promotions ?? s.promotions).map((p) => (p.id === promotion.id ? outcome.promotion : p));
+          // Faza 17: sponsorii plătesc, contractele TV expirate se încheie; apoi AI-ul își caută rețele și sponsori.
+          const weekly = afterShows.map((p) => weeklyBroadcasting(p, finishedWeek));
+          const sponsorIncome = weekly.find((w) => w.promotion.id === promotion.id)?.sponsorIncome ?? 0;
+          const promotions = aiBroadcastDeals(weekly.map((w) => w.promotion), s.playerPromotionId, finishedWeek + 1);
           // Promoțiile AI reînnoiesc și semnează la începutul săptămânii noi, după expirări.
           const signing = runAiSigning({
             week: finishedWeek + 1,
@@ -640,6 +669,9 @@ export const useGameStore = create<GameState>()(
             ledger: [
               ...(s.ledger ?? []),
               ...(house ? ledgerForShow(house.show, s.currentDay) : []),
+              ...(sponsorIncome !== 0
+                ? [{ day: s.currentDay, category: 'Sponsors' as const, amount: sponsorIncome, label: 'Sponsors' }]
+                : []),
               ...(outcome.payroll !== 0
                 ? [{ day: s.currentDay, category: 'Wages' as const, amount: -outcome.payroll, label: 'Weekly wages' }]
                 : []),

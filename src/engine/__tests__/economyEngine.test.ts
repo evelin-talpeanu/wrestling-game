@@ -64,7 +64,8 @@ describe('economyEngine', () => {
     const f = calculateShowFinance({ ...show, venueId: 'Arena', ticketPrice: 35 }, wrestlers, promotion);
     expect(f.venueId).toBe('Arena');
     expect(f.ticketPrice).toBe(35);
-    expect(f.broadcast).toBe(50 * 100 + 60 * 50);
+    expect(f.broadcast).toBe(50 * 40 + 60 * 20); // streaming (Faza 17)
+    expect(f.broadcastSource).toBe('Own');
     const auto = calculateShowFinance(show, wrestlers, promotion);
     expect(auto.ticketPrice).toBe(ECONOMY.referencePrice);
   });

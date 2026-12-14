@@ -1,4 +1,5 @@
 import { Flame, Globe, Newspaper, Trophy, Users } from 'lucide-react';
+import { MEDIA_PARTNERS, SPONSORS } from '@/engine/broadcastEngine';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { RatingBadge } from '@/components/RatingBadge';
@@ -161,6 +162,14 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
           <Stat label="Prestige" value={String(promotion.prestige)} />
           <Stat label="Roster" value={String(roster.length)} />
           <Stat label="Last show" value={latest ? String(latest.overallRating ?? 0) : '—'} />
+          <Stat
+            label="Media"
+            value={(promotion.mediaDeals ?? []).map((d) => MEDIA_PARTNERS[d.partnerId].name).join(', ') || 'Own streaming'}
+          />
+          <Stat
+            label="Sponsors"
+            value={(promotion.sponsors ?? []).map((s) => SPONSORS[s.sponsorId].name).join(', ') || '—'}
+          />
         </dl>
         <div className="flex flex-wrap gap-2 pt-2">
           {promoTitles.map((title) => {

@@ -244,8 +244,8 @@ describe('processShow', () => {
   it('adds revenue, records expenses, updates prestige and roster', () => {
     const out = processShow({ show, wrestlers: roster, promotion, contracts });
     const f = out.show.finance;
-    expect(f?.broadcast).toBe(8000);
-    expect(out.show.revenue).toBe((f?.tickets ?? 0) + (f?.merch ?? 0) + 8000);
+    expect(f?.broadcast).toBe(45 * 40 + 70 * 20); // streaming, fără contract TV (Faza 17)
+    expect(out.show.revenue).toBe((f?.tickets ?? 0) + (f?.merch ?? 0) + (f?.broadcast ?? 0));
     expect(out.show.expenses).toBe(1200 + 600);
     // Salariile se scad la Advance Week; producția și sala la show (Faza 16).
     expect(out.promotion.money).toBe(10_000 + (out.show.revenue ?? 0) - (f?.production ?? 0) - (f?.venueRent ?? 0));

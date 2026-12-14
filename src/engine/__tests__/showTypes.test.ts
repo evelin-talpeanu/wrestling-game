@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Contract, Feud, Show, ShowSchedule, Title } from '@/types/game';
 import { playHouseShow } from '../aiEngine';
-import { PPV, SHOW_TYPE_RULES } from '../balance';
+import { OWN_MEDIA, PPV } from '../balance';
 import {
   dayOfDate,
   DEFAULT_SCHEDULE,
@@ -12,7 +12,7 @@ import {
   upcomingPpvs,
   weekOfDay,
 } from '../calendar';
-import { advanceWeek, calculateShowRevenue, calculateWeeklyPayroll, processShow } from '../progressionEngine';
+import { advanceWeek, calculateWeeklyPayroll, processShow } from '../progressionEngine';
 import { weeklyFeudDecay } from '../feudEngine';
 import { runShow } from '../showEngine';
 import { makeContext, makeMatch, makePromotion, makeWrestler, noVariance } from './fixtures';
@@ -100,11 +100,12 @@ describe('show types: money and progression', () => {
     id: w.id, wrestlerId: w.id, promotionId: 'p', type: 'Exclusive', wagePerMonth: 1000, expiresWeek: 99,
   }));
 
-  it('PPV earns ×2.5, a house show ×0.4 and pays no wages', () => {
-    const base = calculateShowRevenue(promotion.prestige, 60);
-    expect(processShow({ show: show('PPV'), wrestlers, promotion, contracts }).show.finance?.broadcast).toBe(base * SHOW_TYPE_RULES.PPV.revenue);
+  it('a PPV earns from buys, a house show has no broadcast money and pays no wages', () => {
+    const ppv = processShow({ show: show('PPV'), wrestlers, promotion, contracts }).show.finance;
+    expect(ppv?.broadcastSource).toBe('Own');
+    expect(ppv?.broadcast).toBe((ppv?.ppvBuys ?? 0) * OWN_MEDIA.ppvShare);
     const house = processShow({ show: show('House'), wrestlers, promotion, contracts });
-    expect(house.show.finance?.broadcast).toBe(Math.round(base * SHOW_TYPE_RULES.House.revenue));
+    expect(house.show.finance?.broadcast).toBe(0);
     expect(house.show.expenses).toBe(0);
   });
 

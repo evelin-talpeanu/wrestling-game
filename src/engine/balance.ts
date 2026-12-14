@@ -374,3 +374,46 @@ export const ECONOMY = {
   production: { TV: 4000, PPV: 12000, House: 500 },
   ledgerKept: 2000,
 } as const;
+/** Parteneri media (Faza 17), fictivi: tip, notorietate (0-100), regiuni, prestigiu și rating minim. */
+export const MEDIA_PARTNERS = {
+  StreamVault: { name: 'StreamVault', type: 'Streaming', fame: 90, minPrestige: 55, minRating: 50, regions: ['NorthAmerica', 'LatinAmerica', 'Europe', 'Asia', 'Oceania'] },
+  PlayWave: { name: 'PlayWave', type: 'Streaming', fame: 70, minPrestige: 40, minRating: 42, regions: ['NorthAmerica', 'LatinAmerica', 'Europe'] },
+  KaijuPlus: { name: 'Kaiju+', type: 'Streaming', fame: 60, minPrestige: 30, minRating: 38, regions: ['Asia', 'Oceania'] },
+  Vortex: { name: 'Vortex TV', type: 'TV', fame: 85, minPrestige: 60, minRating: 55, regions: ['NorthAmerica'] },
+  Summit: { name: 'Summit Network', type: 'TV', fame: 65, minPrestige: 45, minRating: 48, regions: ['NorthAmerica', 'LatinAmerica'] },
+  Continental: { name: 'Continental One', type: 'TV', fame: 75, minPrestige: 45, minRating: 48, regions: ['Europe'] },
+  PacificNine: { name: 'Pacific Nine', type: 'TV', fame: 60, minPrestige: 35, minRating: 40, regions: ['Asia', 'Oceania'] },
+  Metro: { name: 'Metro Sports Channel', type: 'TV', fame: 30, minPrestige: 0, minRating: 30, regions: ['NorthAmerica', 'Europe'] },
+  GlobeCast: { name: 'GlobeCast PPV', type: 'PPV', fame: 80, minPrestige: 50, minRating: 0, regions: ['NorthAmerica', 'LatinAmerica', 'Europe', 'Asia', 'Oceania'] },
+  SkyBox: { name: 'SkyBox PPV', type: 'PPV', fame: 70, minPrestige: 30, minRating: 0, regions: ['NorthAmerica', 'LatinAmerica'] },
+  RingsideDirect: { name: 'Ringside Direct', type: 'PPV', fame: 40, minPrestige: 0, minRating: 0, regions: ['NorthAmerica'] },
+} as const;
+export const MEDIA = {
+  /** Taxa pe show TV la notorietate 100, toată lumea (suma ponderilor regiunilor = 1) și prestigiu 50. */
+  baseFee: { TV: 40000, Streaming: 30000 },
+  /** PPV: $ pe cumpărare (× notorietate / 100, minim $8) și cumpărări = cererea PPV × 3 × notorietate/100 × regiuni. */
+  ppvShare: 20,
+  ppvBuysPerReach: 3,
+  /** Multiplicatorul de prestigiu: 0.5 + prestige / 100. */
+  prestigeBase: 0.5,
+  /** Pe termen scurt partenerul plătește mai mult pe show; pe termen lung mai puțin, dar e sigur. */
+  durationFactor: { 1: 1.15, 3: 1.1, 6: 1.05, 12: 1, 24: 0.97, 36: 0.95, 48: 0.93, 60: 0.9 },
+  maxStrikes: 3,
+} as const;
+/** Fără contracte: TV-ul pe streamingul propriu (prestige × 40 + rating × 20), PPV-ul vândut singur. */
+export const OWN_MEDIA = {
+  perPrestige: 40,
+  perRating: 20,
+  ppvBuysFactor: 0.4, // Cumpărări = cererea PPV × 0.4
+  ppvShare: 10,
+} as const;export const SPONSORS = {
+  Ironclad: { name: 'Ironclad Energy Drink', minPrestige: 30, weeklyPay: 2500 },
+  Redline: { name: 'Redline Auto Parts', minPrestige: 45, weeklyPay: 4000 },
+  PeakProtein: { name: 'Peak Protein', minPrestige: 20, weeklyPay: 1500 },
+  Nimbus: { name: 'Nimbus Mobile', minPrestige: 60, weeklyPay: 6000 },
+} as const;
+export const SPONSORSHIP = {
+  weeks: 26,
+  maxPerPromotion: 2,
+  leaveMargin: 5,       // Sponsorul pleacă dacă prestigiul scade cu 5 sub minimul lui
+} as const;

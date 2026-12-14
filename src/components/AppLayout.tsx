@@ -15,6 +15,7 @@ const NAV = [
   { to: '/feuds', label: 'Feuds' },
   { to: '/contracts', label: 'Contracts' },
   { to: '/finances', label: 'Finances' },
+  { to: '/broadcasting', label: 'Media' },
   { to: '/world', label: 'World' },
   { to: '/history', label: 'History' },
   { to: '/save', label: 'Save' },

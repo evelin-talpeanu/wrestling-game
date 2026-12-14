@@ -25,6 +25,15 @@ import {
   type LedgerCategory,
   type LedgerEntry,
   type ShowFinance,
+  MEDIA_PARTNER_IDS,
+  type MediaPartnerId,
+  DEAL_MONTHS,
+  type DealMonths,
+  type MediaDeal,
+  SPONSOR_IDS,
+  type SponsorId,
+  type Sponsorship,
+  type BroadcastSource,
   type PpvEvent,
   type Promotion,
   type Stable,
@@ -171,6 +180,8 @@ export function parsePromotion(raw: unknown, path = 'promotion'): Promotion {
     if (s.ppvs !== undefined) promotion.schedule.ppvs = parseList(s.ppvs, parsePpvEvent, `${sp}.ppvs`);
   }
   if (o.region !== undefined) promotion.region = oneOf<RegionId>(o, 'region', REGION_IDS, path);
+  if (o.mediaDeals !== undefined) promotion.mediaDeals = parseList(o.mediaDeals, parseMediaDeal, path + '.mediaDeals');
+  if (o.sponsors !== undefined) promotion.sponsors = parseList(o.sponsors, parseSponsorship, path + '.sponsors');
   return promotion;
 }
 
@@ -427,6 +438,10 @@ export function parseShowFinance(raw: unknown, path = 'finance'): ShowFinance {
     broadcast: money('broadcast'),
     production: money('production'),
     venueRent: money('venueRent'),
+    ...(o.broadcastSource !== undefined
+      ? { broadcastSource: oneOf<BroadcastSource>(o, 'broadcastSource', BROADCAST_SOURCES, path) }
+      : {}),
+    ...(o.ppvBuys !== undefined ? { ppvBuys: num(o, 'ppvBuys', path, 0, 100_000_000) } : {}),
   };
 }
 
@@ -438,5 +453,39 @@ export function parseLedgerEntry(raw: unknown, path = 'ledger'): LedgerEntry {
     category: oneOf<LedgerCategory>(o, 'category', LEDGER_CATEGORIES, path),
     amount: num(o, 'amount', path, -MAX_MONEY, MAX_MONEY),
     label: str(o, 'label', path),
+  };
+}
+
+const BROADCAST_SOURCES: readonly BroadcastSource[] = ['Deals', 'Own', 'None'];
+
+/** Un contract media (Faza 17). */
+export function parseMediaDeal(raw: unknown, path = 'mediaDeal'): MediaDeal {
+  const o = obj(raw, path);
+  const months = DEAL_MONTHS.find((m) => m === o.months);
+  if (months === undefined) fail(`${path}.months`, `expected one of ${DEAL_MONTHS.join(', ')}`);
+  const regions = arr(o.regions, `${path}.regions`).map((r, i) => {
+    const region = REGION_IDS.find((x) => x === r);
+    if (!region) fail(`${path}.regions[${i}]`, 'unknown region');
+    return region;
+  });
+  return {
+    id: str(o, 'id', path),
+    partnerId: oneOf<MediaPartnerId>(o, 'partnerId', MEDIA_PARTNER_IDS, path),
+    regions,
+    months: months as DealMonths,
+    fee: num(o, 'fee', path, 0, MAX_MONEY),
+    minRating: stat(o, 'minRating', path),
+    startWeek: num(o, 'startWeek', path, 0, 100_000),
+    endWeek: num(o, 'endWeek', path, 0, 100_000),
+    strikes: num(o, 'strikes', path, 0, 100),
+  };
+}
+/** O sponsorizare (Faza 17). */
+export function parseSponsorship(raw: unknown, path = 'sponsor'): Sponsorship {
+  const o = obj(raw, path);
+  return {
+    sponsorId: oneOf<SponsorId>(o, 'sponsorId', SPONSOR_IDS, path),
+    weeklyPay: num(o, 'weeklyPay', path, 0, MAX_MONEY),
+    endWeek: num(o, 'endWeek', path, 0, 100_000),
   };
 }

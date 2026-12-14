@@ -8,7 +8,8 @@ import {
   type VenueId,
   type Wrestler,
 } from '@/types/game';
-import { ECONOMY, PROGRESSION, SHOW_TYPE_RULES, VENUES } from './balance';
+import { ECONOMY, VENUES } from './balance';
+import { broadcastIncome } from './broadcastEngine';
 import { dateOfDay, formatCalendar, MONTHS, weekOfDay } from './calendar';
 
 export { ECONOMY, VENUES } from './balance';
@@ -94,11 +95,10 @@ export function calculateShowFinance(show: Show, wrestlers: readonly Wrestler[],
   const type = show.type ?? 'TV';
   const star = starPower(show, wrestlers);
   const base = baseDemand(promotion.prestige, star, type);
-  const broadcast = Math.round(
-    (promotion.prestige * PROGRESSION.revenuePerPrestige + (show.overallRating ?? 0) * PROGRESSION.revenuePerRating) *
-      SHOW_TYPE_RULES[type].revenue,
-  );
-  return financeFor(show.venueId ?? bestVenue(base, star, type), show.ticketPrice ?? ECONOMY.referencePrice, base, star, type, broadcast);
+  // Faza 17: contract TV, streaming sau cumpărări PPV (cererea PPV = cererea de bilete la prețul de referință).
+  const income = broadcastIncome(type, promotion, show.overallRating ?? 0, base);
+  const finance = financeFor(show.venueId ?? bestVenue(base, star, type), show.ticketPrice ?? ECONOMY.referencePrice, base, star, type, income.amount);
+  return { ...finance, broadcastSource: income.source, ...(income.ppvBuys !== undefined ? { ppvBuys: income.ppvBuys } : {}) };
 }
 
 /** Intrările de registru ale unui show (venituri pozitive, costuri negative; sumele zero se omit). */
@@ -109,7 +109,7 @@ export function ledgerForShow(show: Show, day: number): LedgerEntry[] {
   const entries: LedgerEntry[] = [
     { day, category: 'Tickets', amount: f.tickets, label },
     { day, category: 'Merchandise', amount: f.merch, label },
-    { day, category: 'Broadcast', amount: f.broadcast, label },
+    { day, category: 'Broadcast', amount: f.broadcast, label: f.broadcastSource ? `${label} · ${f.broadcastSource}` : label },
     { day, category: 'Production', amount: -f.production, label },
     { day, category: 'Venue', amount: -f.venueRent, label: `${label} · ${VENUES[f.venueId].name}` },
   ];

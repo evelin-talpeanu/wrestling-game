@@ -16,6 +16,7 @@ import { AIMS, ANGLE_OUTCOMES, PROGRESSION, RUN_IN, STIPULATION_RULES, STORY } f
 import { weeklyRecovery } from './injuryEngine';
 import { spreadPopularity } from './regionEngine';
 import { calculateShowFinance } from './economyEngine';
+import { applyTvRating } from './broadcastEngine';
 
 export { PROGRESSION } from './balance';
 
@@ -253,11 +254,16 @@ export function processShow({ show, wrestlers, promotion, contracts }: ShowProce
     show: { ...show, revenue, expenses, finance },
     wrestlers: progressed,
     changes: progression.changes,
-    promotion: {
-      ...promotion,
-      money: promotion.money + revenue - costs,
-      prestige: house ? promotion.prestige : updatePrestige(promotion.prestige, rating),
-    },
+    // Faza 17: un show TV sub minimul rețelei primește un avertisment (al treilea rupe contractul TV).
+    promotion: applyTvRating(
+      {
+        ...promotion,
+        money: promotion.money + revenue - costs,
+        prestige: house ? promotion.prestige : updatePrestige(promotion.prestige, rating),
+      },
+      type,
+      rating,
+    ),
   };
 }
 

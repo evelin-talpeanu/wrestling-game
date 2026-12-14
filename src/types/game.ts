@@ -75,13 +75,15 @@ export interface ShowFinance {
   tickets: number;
   merch: number;
   broadcast: number;
+  broadcastSource?: BroadcastSource; // Faza 17
+  ppvBuys?: number;                  // Faza 17: cumpărările PPV
   production: number;
   venueRent: number;
 }
 
 /** O intrare în registrul financiar al jucătorului (Faza 16). Sumele negative sunt cheltuieli. */
-export type LedgerCategory = 'Tickets' | 'Merchandise' | 'Broadcast' | 'Production' | 'Venue' | 'Wages';
-export const LEDGER_CATEGORIES: readonly LedgerCategory[] = ['Tickets', 'Merchandise', 'Broadcast', 'Production', 'Venue', 'Wages'];
+export type LedgerCategory = 'Tickets' | 'Merchandise' | 'Broadcast' | 'Sponsors' | 'Production' | 'Venue' | 'Wages';
+export const LEDGER_CATEGORIES: readonly LedgerCategory[] = ['Tickets', 'Merchandise', 'Broadcast', 'Sponsors', 'Production', 'Venue', 'Wages'];
 export interface LedgerEntry {
   day: number;
   category: LedgerCategory;
@@ -131,7 +133,71 @@ export interface Promotion {
   };
   schedule?: ShowSchedule; // Faza 14; lipsește = programul implicit (DEFAULT_SCHEDULE)
   region?: RegionId;       // Faza 15: regiunea de bază (TV, house shows, AI); lipsește = NorthAmerica
+  mediaDeals?: MediaDeal[]; // Faza 17: contractele cu parteneri media (TV, streaming, PPV)
+  sponsors?: Sponsorship[]; // Faza 17
 }
+
+/** Tipul unui partener media (Faza 17): canal TV, platformă de streaming sau distribuitor de PPV. */
+export type MediaType = 'TV' | 'Streaming' | 'PPV';
+export const MEDIA_TYPES: readonly MediaType[] = ['TV', 'Streaming', 'PPV'];
+
+/** Partenerii media (Faza 17), fictivi; fiecare e prezent în anumite regiuni (`MEDIA_PARTNERS` în `balance.ts`). */
+export type MediaPartnerId =
+  | 'StreamVault'
+  | 'PlayWave'
+  | 'KaijuPlus'
+  | 'Vortex'
+  | 'Summit'
+  | 'Continental'
+  | 'PacificNine'
+  | 'Metro'
+  | 'GlobeCast'
+  | 'SkyBox'
+  | 'RingsideDirect';
+export const MEDIA_PARTNER_IDS: readonly MediaPartnerId[] = [
+  'StreamVault',
+  'PlayWave',
+  'KaijuPlus',
+  'Vortex',
+  'Summit',
+  'Continental',
+  'PacificNine',
+  'Metro',
+  'GlobeCast',
+  'SkyBox',
+  'RingsideDirect',
+];
+
+/** Duratele posibile ale unui contract media, în luni. */
+export const DEAL_MONTHS = [1, 3, 6, 12, 24, 36, 48, 60] as const;
+export type DealMonths = (typeof DEAL_MONTHS)[number];
+
+/**
+ * Un contract media negociat pe regiuni. TV și streaming plătesc `fee` la fiecare show TV; PPV plătește `fee` pe
+ * cumpărare la fiecare PPV. Un show TV sub `minRating` e un avertisment (doar TV și streaming).
+ */
+export interface MediaDeal {
+  id: string;
+  partnerId: MediaPartnerId;
+  regions: RegionId[];
+  months: DealMonths;
+  fee: number;
+  minRating: number;
+  startWeek: number;
+  endWeek: number;   // Ultima săptămână acoperită
+  strikes: number;   // La MEDIA.maxStrikes partenerul rupe contractul
+}
+/** Sponsorii (Faza 17), fictivi. Un sponsor plătește o singură promoție odată. */
+export type SponsorId = 'Ironclad' | 'Redline' | 'PeakProtein' | 'Nimbus';
+export const SPONSOR_IDS: readonly SponsorId[] = ['Ironclad', 'Redline', 'PeakProtein', 'Nimbus'];
+export interface Sponsorship {
+  sponsorId: SponsorId;
+  weeklyPay: number;
+  endWeek: number;
+}
+
+/** De unde vin banii de difuzare ai unui show (Faza 17). */
+export type BroadcastSource = 'Deals' | 'Own' | 'None'; // Contracte media / streaming propriu / nimic
 
 /** Tipul unui show (Faza 14). */
 export type ShowType = 'TV' | 'PPV' | 'House';
