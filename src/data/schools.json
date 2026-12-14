@@ -1,0 +1,8 @@
+[
+  { "id": "sch-harborline", "name": "Harborline Wrestling Academy", "region": "NorthAmerica", "kind": "School", "facility": 3, "training": 3 },
+  { "id": "sch-apex-pc", "name": "Apex Performance Centre", "region": "NorthAmerica", "kind": "Dojo", "facility": 4, "training": 4, "ownerId": "p-apex-spectacle" },
+  { "id": "sch-iron-coast", "name": "Iron Coast Dojo", "region": "Europe", "kind": "School", "facility": 2, "training": 3, "affiliateIds": ["p-undertow-pro"] },
+  { "id": "sch-sol-lona", "name": "Sol y Lona Escuela", "region": "LatinAmerica", "kind": "School", "facility": 3, "training": 2 },
+  { "id": "sch-kitsune", "name": "Kitsune Wrestling Dojo", "region": "Asia", "kind": "School", "facility": 2, "training": 4 },
+  { "id": "sch-southern-cross", "name": "Southern Cross Training Hall", "region": "Oceania", "kind": "School", "facility": 2, "training": 2 }
+]

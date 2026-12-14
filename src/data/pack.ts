@@ -6,6 +6,7 @@ import {
   PLAYER_PROMOTION_ID,
   seedChemistry,
   seedStaff,
+  seedSchools,
   seedContracts,
   seedPromotions,
   seedTagTeams,
@@ -13,7 +14,7 @@ import {
   seedWorld,
   seedWrestlers,
 } from './index';
-import { parseChemistry, parseContract, parseList, parsePromotion, parseStaffMember, parseTagTeam, parseTitle, parseWrestler } from './parse';
+import { parseChemistry, parseContract, parseList, parsePromotion, parseSchool, parseStaffMember, parseTagTeam, parseTitle, parseWrestler } from './parse';
 
 /** Id-ul pachetului implicit (datele din seed, ficționale). */
 export const DEFAULT_PACK_ID = 'default';
@@ -35,6 +36,7 @@ export function seedPack(): DataPack {
     tagTeams: seedTagTeams,
     chemistry: seedChemistry,
     staff: seedStaff,
+    schools: seedSchools,
   });
 }
 
@@ -66,6 +68,7 @@ export function parsePack(raw: unknown): DataPack {
     tagTeams: parseList(raw.tagTeams ?? [], parseTagTeam, 'tagTeams'),
     chemistry: parseList(raw.chemistry ?? [], parseChemistry, 'chemistry'),
     ...(raw.staff !== undefined ? { staff: parseList(raw.staff, parseStaffMember, 'staff') } : {}),
+    ...(raw.schools !== undefined ? { schools: parseList(raw.schools, parseSchool, 'schools') } : {}),
   };
 }
 
@@ -152,6 +155,10 @@ export function packErrors(pack: DataPack): string[] {
       errors.push(`${s.name} works for a promotion that is not in the pack.`);
     }
   }
+  for (const s of pack.schools ?? []) {
+    if (s.ownerId !== undefined && !promotionIds.has(s.ownerId)) errors.push(`${s.name} belongs to a promotion that is not in the pack.`);
+    if ((s.affiliateIds ?? []).some((a) => !promotionIds.has(a))) errors.push(`${s.name} has an affiliate that is not in the pack.`);
+  }
   for (const c of pack.chemistry) {
     if (!wrestlerIds.has(c.wrestlerAId) || !wrestlerIds.has(c.wrestlerBId)) errors.push('A chemistry entry names a wrestler who is not in the pack.');
   }
@@ -193,5 +200,6 @@ export function packFromGame(data: GameData, id: string, name: string): DataPack
     tagTeams: data.tagTeams.filter((t) => t.wrestlerIds.every((x) => kept.has(x))),
     chemistry: data.chemistry.filter((c) => kept.has(c.wrestlerAId) && kept.has(c.wrestlerBId)),
     ...(data.staff ? { staff: structuredClone(data.staff) } : {}),
+    ...(data.schools ? { schools: structuredClone(data.schools) } : {}),
   });
 }

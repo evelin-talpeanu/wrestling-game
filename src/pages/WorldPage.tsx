@@ -92,7 +92,7 @@ type NewsFilter = 'All' | 'Results' | 'Contracts' | 'Injuries' | 'Rumours';
 const NEWS_FILTERS: Record<NewsFilter, readonly WorldEvent['kind'][] | null> = {
   All: null,
   Results: ['result', 'titleChange'],
-  Contracts: ['signed', 'renewed', 'left', 'released', 'retired', 'calledUp', 'sentDown'],
+  Contracts: ['signed', 'renewed', 'left', 'released', 'retired', 'calledUp', 'sentDown', 'graduated'],
   Injuries: ['injured', 'returned', 'incident'],
   Rumours: ['rumour'],
 };
@@ -108,6 +108,9 @@ function NewsFeed() {
   const promotions = useGameStore((s) => s.promotions);
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
   const promoName = (id: string) => promotions.find((p) => p.id === id)?.name ?? id;
+  const schools = useGameStore((s) => s.schools);
+  const playerPromotionId = useGameStore((s) => s.playerPromotionId);
+  const schoolName = (id?: string) => schools?.find((x) => x.id === id)?.name ?? 'a training school';
 
   const wrestlerLink = (e: WorldEvent) => (
     <Link to={`/roster/${e.wrestlerId}`} className="font-medium underline-offset-4 hover:underline">
@@ -130,6 +133,13 @@ function NewsFeed() {
           <>
             <span className="text-amber-300">New champion:</span> {wrestlerLink(e)} won the{' '}
             {titles.find((t) => t.id === e.titleId)?.name ?? 'title'}
+          </>
+        );
+      case 'graduated':
+        return (
+          <>
+            {wrestlerLink(e)} <span className="text-sky-300">graduated</span> from {schoolName(e.schoolId)}
+            {e.promotionId ? <> and {e.promotionId === playerPromotionId ? 'you have first refusal' : <>joined {promoName(e.promotionId)}</>}</> : ' and is a free agent'}
           </>
         );
       case 'calledUp':

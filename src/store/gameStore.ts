@@ -5,6 +5,7 @@ import {
   seedChemistry,
   seedContracts,
   seedStaff,
+  seedSchools,
   seedWorld,
   seedPromotions,
   seedTagTeams,
@@ -42,6 +43,8 @@ import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
 import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from '@/engine/broadcastEngine';
 import { titleInactivity } from '@/engine/titleEngine';
 import { applyRosterMinimum } from '@/engine/sizeEngine';
+import { SCHOOLS } from '@/engine/balance';
+import { cleanSchools, graduateYear, newDojo, paySchools, pruneFirstRefusal, reservedFor, setAffiliation } from '@/engine/schoolEngine';
 import { aiHireStaff, crewOf, fireStaff, freeOrphans, hireStaff, payStaff } from '@/engine/staffEngine';
 import { aiDevelopmentMoves, developmentTraining, familyContract, moveContract, settleChildFinances } from '@/engine/developmentEngine';
 import { plannedAiShows, rivalShow, rumourNews, showNews } from '@/engine/worldEngine';
@@ -114,6 +117,13 @@ interface GameActions {
   moveDevelopmental: (wrestlerId: string, to: string) => string | null;
   /** Personalul: angajează un membru liber pentru promoția jucătorului sau o filială a lui (eroare sau null). */
   hireStaffMember: (staffId: string, promotionId: string) => string | null;
+  /** Școli: afiliere (25% din costuri, drept de prim refuz) sau încheierea ei. */
+  setSchoolAffiliation: (schoolId: string, on: boolean) => string | null;
+  /** Școli: un dojo propriu (unul singur). */
+  buildDojo: (region: RegionId, name: string) => string | null;
+  upgradeDojo: (schoolId: string, what: 'facility' | 'training') => string | null;
+  /** Închide dojo-ul jucătorului: devine o școală independentă. */
+  closeDojo: (schoolId: string) => void;
   /** Concediază un membru al personalului jucătorului; returnează compensația plătită. */
   fireStaffMember: (staffId: string) => number;
   /** Pornește un feud între doi wrestleri. Returnează erorile (listă goală = pornit). */
@@ -216,6 +226,8 @@ export function createInitialGameData(
     rivalOffers: [],
     // Personalul: un membru al unei promoții care nu există în pachet devine liber.
     staff: freeOrphans(structuredClone(pack?.staff ?? seedStaff), world.promotions),
+    schools: cleanSchools(structuredClone(pack?.schools ?? seedSchools), world.promotions),
+    firstRefusal: {},
   };
 }
 
@@ -241,6 +253,8 @@ export function pickGameData(s: GameData): GameData {
     ...(s.ledger ? { ledger: s.ledger } : {}),
     ...(s.rivalOffers ? { rivalOffers: s.rivalOffers } : {}),
     ...(s.staff ? { staff: s.staff } : {}),
+    ...(s.schools ? { schools: s.schools } : {}),
+    ...(s.firstRefusal ? { firstRefusal: s.firstRefusal } : {}),
     rngState: s.rngState,
   };
 }
@@ -700,7 +714,10 @@ export const useGameStore = create<GameState>()(
           const staffPaid = payStaff(weekly.map((w) => w.promotion), s.staff ?? []);
           const playerFamilyIds = new Set([promotion.id, ...s.promotions.filter((p) => p.parentId === promotion.id).map((p) => p.id)]);
           const staffWages = Object.entries(staffPaid.paid).reduce((sum, [id, amount]) => (playerFamilyIds.has(id) ? sum + amount : sum), 0);
-          const settled = settleChildFinances(aiBroadcastDeals(staffPaid.promotions, s.playerPromotionId, nextWeek));
+          // Școlile: dojo-urile și afilierile se plătesc săptămânal.
+          const schoolPaid = paySchools(staffPaid.promotions, s.schools ?? []);
+          const schoolCost = Object.entries(schoolPaid.paid).reduce((sum, [id, amount]) => (playerFamilyIds.has(id) ? sum + amount : sum), 0);
+          const settled = settleChildFinances(aiBroadcastDeals(schoolPaid.promotions, s.playerPromotionId, nextWeek));
           const staff = aiHireStaff(settled.promotions, s.staff ?? [], s.playerPromotionId);
           // Mărimea companiei: sub rosterul minim, prestigiul scade cu 1.
           const promotions = applyRosterMinimum(settled.promotions, rivals.contracts, outcome.wrestlers).promotions;
@@ -722,6 +739,23 @@ export const useGameStore = create<GameState>()(
               : undefined;
           const retired = new Set(newYear?.retiredIds ?? []);
           const yearWrestlers = newYear?.wrestlers ?? trained;
+          // Școlile: absolvenții anului (o dată pe an), înaintea licitațiilor.
+          const graduation = newYear
+            ? graduateYear(
+                {
+                  schools: s.schools ?? [],
+                  promotions,
+                  playerPromotionId: s.playerPromotionId,
+                  wrestlers: yearWrestlers,
+                  contracts: signing.contracts.filter((c) => !retired.has(c.wrestlerId)),
+                  year: dateOfDay(firstDayOfWeek(nextWeek)).year,
+                  week: nextWeek,
+                },
+                rng.next,
+              )
+            : undefined;
+          const worldWrestlers = graduation?.wrestlers ?? yearWrestlers;
+          const firstRefusal = pruneFirstRefusal({ ...s.firstRefusal, ...graduation?.firstRefusal }, nextWeek);
           const retirementNews = signing.contracts
             .filter((c) => retired.has(c.wrestlerId))
             .map((c) => ({ week: finishedWeek, promotionId: c.promotionId, wrestlerId: c.wrestlerId, kind: 'retired' as const }));
@@ -729,12 +763,13 @@ export const useGameStore = create<GameState>()(
             week: nextWeek,
             playerPromotionId: s.playerPromotionId,
             promotions,
-            wrestlers: yearWrestlers,
-            contracts: signing.contracts.filter((c) => !retired.has(c.wrestlerId)),
+            wrestlers: worldWrestlers,
+            contracts: graduation?.contracts ?? signing.contracts.filter((c) => !retired.has(c.wrestlerId)),
             offers: rivals.offers,
+            reserved: reservedFor(firstRefusal, nextWeek),
           });
           // Developmental: promoțiile AI își aduc sus vedetele filialei și trimit jos tinerii nepopulari.
-          const dev = aiDevelopmentMoves(promotions, s.playerPromotionId, yearWrestlers, bidding.contracts, nextWeek);
+          const dev = aiDevelopmentMoves(promotions, s.playerPromotionId, worldWrestlers, bidding.contracts, nextWeek);
           const contracts = dev.contracts;
           // Toate plecările săptămânii (expirări, concedieri AI, retrageri): titluri vacante, storyline-uri încheiate.
           const remaining = new Set(contracts.map((c) => `${c.wrestlerId}|${c.promotionId}`));
@@ -762,19 +797,22 @@ export const useGameStore = create<GameState>()(
             ...retirementNews,
             ...bidding.events,
             ...dev.events,
+            ...(graduation?.events ?? []),
             // Faza 19: ofertele noi ale săptămânii apar ca zvonuri.
             ...rumourNews(rivals.offers, bidding.offers, contracts, nextWeek),
           ];
           set({
             currentDay: outcome.currentDay,
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
-            wrestlers: releaseManagersByContract(yearWrestlers, contracts),
+            wrestlers: releaseManagersByContract(worldWrestlers, contracts),
             promotions,
             worldShows: [...s.worldShows, ...(ai?.shows ?? [])].slice(-WORLD_SHOWS_KEPT),
             worldNews: [...s.worldNews, ...news].slice(-WORLD_NEWS_KEPT),
             contracts,
             rivalOffers: bidding.offers,
             staff,
+            schools: graduation?.schools ?? s.schools ?? [],
+            firstRefusal,
             chemistry: ai?.chemistry ?? base.chemistry,
             tagTeams: ai?.tagTeams ?? base.tagTeams,
             showHistory: house ? [...s.showHistory, house.show] : s.showHistory,
@@ -787,6 +825,9 @@ export const useGameStore = create<GameState>()(
                 : []),
               ...(outcome.payroll !== 0
                 ? [{ day: s.currentDay, category: 'Wages' as const, amount: -outcome.payroll, label: 'Weekly wages' }]
+                : []),
+              ...(schoolCost !== 0
+                ? [{ day: s.currentDay, category: 'Training' as const, amount: -schoolCost, label: 'Training schools' }]
                 : []),
               ...(staffWages !== 0
                 ? [{ day: s.currentDay, category: 'Wages' as const, amount: -staffWages, label: 'Staff wages' }]
@@ -847,6 +888,55 @@ export const useGameStore = create<GameState>()(
             });
           }
           return outcome;
+        },
+
+        setSchoolAffiliation: (schoolId, on) => {
+          const s = get();
+          const school = (s.schools ?? []).find((x) => x.id === schoolId);
+          if (!school || school.kind !== 'School') return 'Only independent schools take affiliates.';
+          set({ schools: setAffiliation(s.schools ?? [], schoolId, s.playerPromotionId, on) });
+          return null;
+        },
+
+        buildDojo: (region, name) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          if (!promotion) return 'No promotion.';
+          if ((s.schools ?? []).some((x) => x.ownerId === promotion.id)) return 'You already have a dojo.';
+          if (name.trim() === '') return 'Give the dojo a name.';
+          if (promotion.money < SCHOOLS.dojoCost) return `A dojo costs ${SCHOOLS.dojoCost.toLocaleString('en-US')}.`;
+          set({
+            schools: newDojo(s.schools ?? [], promotion, region, name.trim()),
+            promotions: s.promotions.map((p) => (p.id === promotion.id ? { ...p, money: p.money - SCHOOLS.dojoCost } : p)),
+            ledger: [...(s.ledger ?? []), { day: s.currentDay, category: 'Training' as const, amount: -SCHOOLS.dojoCost, label: `Built ${name.trim()}` }].slice(-ECONOMY.ledgerKept),
+          });
+          return null;
+        },
+
+        upgradeDojo: (schoolId, what) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          const school = (s.schools ?? []).find((x) => x.id === schoolId);
+          if (!promotion || !school || school.ownerId !== promotion.id) return 'That is not your dojo.';
+          const level = what === 'facility' ? school.facility : school.training;
+          const max = what === 'facility' ? SCHOOLS.maxFacility : SCHOOLS.maxTraining;
+          const cost = what === 'facility' ? SCHOOLS.facilityUpgrade : SCHOOLS.trainingUpgrade;
+          if (level >= max) return 'Already at the top level.';
+          if (promotion.money < cost) return 'Not enough money.';
+          set({
+            schools: (s.schools ?? []).map((x) => (x.id === schoolId ? { ...x, [what]: level + 1 } : x)),
+            promotions: s.promotions.map((p) => (p.id === promotion.id ? { ...p, money: p.money - cost } : p)),
+            ledger: [...(s.ledger ?? []), { day: s.currentDay, category: 'Training' as const, amount: -cost, label: `${school.name}: ${what} upgrade` }].slice(-ECONOMY.ledgerKept),
+          });
+          return null;
+        },
+
+        closeDojo: (schoolId) => {
+          const s = get();
+          const school = (s.schools ?? []).find((x) => x.id === schoolId);
+          if (!school || school.ownerId !== s.playerPromotionId) return;
+          // Dojo-ul nu dispare: devine o școală independentă.
+          set({ schools: (s.schools ?? []).map((x) => (x.id === schoolId ? cleanSchools([x], [])[0] ?? x : x)) });
         },
 
         hireStaffMember: (staffId, promotionId) => {

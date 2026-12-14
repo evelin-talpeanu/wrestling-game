@@ -548,3 +548,37 @@ export const SIZE = {
   /** Main Event-ul unui show cu participanți în medie Unknown pentru companie: `-3`. */
   unknownMainEvent: -3,
 } as const;
+/** Școli de antrenament (după TEW IX). */
+export const SCHOOLS = {
+  /** Absolvenți pe an = facility × 2; vârsta 18-23. */
+  graduatesPerFacility: 2,
+  minAge: 18,
+  maxAge: 23,
+  /** Abilitățile de ring: `20 + training × 6 ± 10`; restul (entertainment) `25 + training × 4 ± 12`. */
+  ringBase: 20,
+  ringPerTraining: 6,
+  ringSpread: 10,
+  entBase: 25,
+  entPerTraining: 4,
+  entSpread: 12,
+  /** Potențialul: `45 + training × 6 + 0..20`, cel mult 95. */
+  potentialBase: 45,
+  potentialPerTraining: 6,
+  potentialSpread: 20,
+  /** Popularitatea de start: 3-12 acasă (regiunea școlii), restul jumătate. */
+  popularityMin: 3,
+  popularitySpread: 9,
+  /** Costul săptămânal al unei școli: `500 + facility × 200 + training × 300`. Afiliații plătesc 25%. */
+  costBase: 500,
+  costPerFacility: 200,
+  costPerTraining: 300,
+  affiliateShare: 0.25,
+  /** Dreptul de prim refuz: AI-ul nu poate semna absolventul 8 săptămâni. */
+  firstRefusalWeeks: 8,
+  /** Un dojo nou costă $50,000 (facility 3, training 2) și se poate îmbunătăți: +1 facility $40,000, +1 training $60,000. */
+  dojoCost: 50_000,
+  facilityUpgrade: 40_000,
+  trainingUpgrade: 60_000,
+  maxFacility: 6,
+  maxTraining: 5,
+} as const;

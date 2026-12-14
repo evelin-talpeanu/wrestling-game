@@ -64,6 +64,8 @@ export interface Wrestler {
   skills?: Partial<ExtraSkills>;
   /** Plafonul abilităților de ring (0-100) până la care pot crește prin învățare; lipsă = dedus (`potentialOf`). */
   potential?: number;
+  /** Școala de antrenament care l-a format (absolvenții generați în joc). */
+  trainedAt?: string;
 }
 
 /** Abilitățile extinse (0-100). */
@@ -106,8 +108,8 @@ export interface ShowFinance {
 }
 
 /** O intrare în registrul financiar al jucătorului (Faza 16). Sumele negative sunt cheltuieli. */
-export type LedgerCategory = 'Tickets' | 'Merchandise' | 'Broadcast' | 'Sponsors' | 'Production' | 'Venue' | 'Wages' | 'Developmental';
-export const LEDGER_CATEGORIES: readonly LedgerCategory[] = ['Tickets', 'Merchandise', 'Broadcast', 'Sponsors', 'Production', 'Venue', 'Wages', 'Developmental'];
+export type LedgerCategory = 'Tickets' | 'Merchandise' | 'Broadcast' | 'Sponsors' | 'Production' | 'Venue' | 'Wages' | 'Developmental' | 'Training';
+export const LEDGER_CATEGORIES: readonly LedgerCategory[] = ['Tickets', 'Merchandise', 'Broadcast', 'Sponsors', 'Production', 'Venue', 'Wages', 'Developmental', 'Training'];
 export interface LedgerEntry {
   day: number;
   category: LedgerCategory;
@@ -418,3 +420,18 @@ export const COMPANY_SIZES: readonly CompanySize[] = ['Insignificant', 'Tiny', '
 
 /** Percepția unui wrestler față de o companie (după TEW IX): popularitatea lui comparată cu prestigiul ei. */
 export type Perception = 'MajorStar' | 'Star' | 'WellKnown' | 'Recognisable' | 'Unknown';
+
+/** Școală de antrenament (după TEW IX). */
+export type SchoolKind = 'School' | 'Dojo';
+export interface TrainingSchool {
+  id: string;
+  name: string;
+  region: RegionId;
+  kind: SchoolKind;        // School = independentă; Dojo = a unei promoții (`ownerId`)
+  facility: number;        // 1-6: câți absolvenți pe an (facility × 2)
+  training: number;        // 1-5: calitatea absolvenților
+  ownerId?: string;        // Dojo: promoția care o deține și plătește tot
+  affiliateIds?: string[]; // School: promoțiile afiliate (plătesc 25% și au drept de prim refuz)
+  /** Anul calendaristic al ultimei promoții de absolvenți. */
+  lastGraduationYear?: number;
+}

@@ -1,3 +1,4 @@
+import { cleanSchools } from '@/engine/schoolEngine';
 import { freeOrphans } from '@/engine/staffEngine';
 import type { Contract, Promotion, TagTeam, Title, Wrestler } from '@/types/game';
 import type { DataPack } from '@/types/pack';
@@ -94,6 +95,8 @@ export function removePromotion(pack: DataPack, promotionId: string): DataPack {
   if (promotionId === pack.playerPromotionId) return pack;
   return {
     ...pack,
+    // Școlile ei devin independente.
+    ...(pack.schools ? { schools: cleanSchools(pack.schools, pack.promotions.filter((p) => p.id !== promotionId)) } : {}),
     // Personalul ei devine liber.
     ...(pack.staff ? { staff: freeOrphans(pack.staff, pack.promotions.filter((p) => p.id !== promotionId)) } : {}),
     // Filialele ei devin independente.

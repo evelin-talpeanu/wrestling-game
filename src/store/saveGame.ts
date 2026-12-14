@@ -10,12 +10,14 @@ import {
   defaultGimmick,
   parseStable,
   parseStaffMember,
+  parseSchool,
   parseTagTeam,
   parseTitle,
   parseWrestler,
 } from '@/data/parse';
-import { seedChemistry, seedContracts, seedStaff, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
+import { seedChemistry, seedContracts, seedSchools, seedStaff, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
 import { freeOrphans } from '@/engine/staffEngine';
+import { cleanSchools } from '@/engine/schoolEngine';
 import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
 import { isRngState, randomSeed } from '@/engine/rng';
 import { VENUE_IDS, type Chemistry, type Contract, type Title, type TitleTier, type VenueId, type Wrestler } from '@/types/game';
@@ -117,6 +119,7 @@ function parseWorldNews(raw: unknown): WorldEvent[] {
     if (Array.isArray(e.opponentIds)) event.opponentIds = e.opponentIds.filter((x): x is string => typeof x === 'string');
     if (typeof e.titleId === 'string') event.titleId = e.titleId;
     if (typeof e.otherPromotionId === 'string') event.otherPromotionId = e.otherPromotionId;
+    if (typeof e.schoolId === 'string') event.schoolId = e.schoolId;
     return event;
   });
 }
@@ -357,6 +360,20 @@ function validateGameData(d: RawData): GameData {
     d.staff !== undefined ? parseList(d.staff, parseStaffMember, 'staff') : structuredClone(seedStaff),
     data.promotions,
   );
+  // Școlile: o salvare fără ele primește școlile din seed.
+  data.schools = cleanSchools(
+    d.schools !== undefined ? parseList(d.schools, parseSchool, 'schools') : structuredClone(seedSchools),
+    data.promotions,
+  );
+  if (d.firstRefusal !== undefined) {
+    if (!isObject(d.firstRefusal)) throw new Error('Invalid save: firstRefusal');
+    const refusal: Record<string, { promotionId: string; untilWeek: number }> = {};
+    for (const [id, r] of Object.entries(d.firstRefusal)) {
+      if (!isObject(r) || typeof r.promotionId !== 'string' || typeof r.untilWeek !== 'number') throw new Error(`Invalid save: firstRefusal.${id}`);
+      refusal[id] = { promotionId: r.promotionId, untilWeek: r.untilWeek };
+    }
+    data.firstRefusal = refusal;
+  }
 
   if (!data.promotions.some((p) => p.id === data.playerPromotionId)) {
     throw new Error('Invalid save: player promotion not found');

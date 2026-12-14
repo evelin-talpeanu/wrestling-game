@@ -17,6 +17,8 @@ import {
   PERSONALITIES,
   STAFF_ROLES,
   type StaffMember,
+  type TrainingSchool,
+  type SchoolKind,
   type ShowCrew,
   type StaffRole,
   EXTRA_SKILLS,
@@ -136,6 +138,7 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
   if (o.managerId !== undefined) wrestler.managerId = str(o, 'managerId', path);
   if (o.retired === true) wrestler.retired = true;
   if (o.potential !== undefined) wrestler.potential = stat(o, 'potential', path);
+  if (o.trainedAt !== undefined) wrestler.trainedAt = str(o, 'trainedAt', path);
   if (o.skills !== undefined) {
     const skPath = `${path}.skills`;
     const sk = obj(o.skills, skPath);
@@ -540,4 +543,24 @@ export function parseStaffMember(raw: unknown, path: string): StaffMember {
     member.wagePerMonth = num(o, 'wagePerMonth', path, 0, 1_000_000);
   }
   return member;
+}
+
+/** O școală de antrenament. */
+export function parseSchool(raw: unknown, path: string): TrainingSchool {
+  const o = obj(raw, path);
+  const school: TrainingSchool = {
+    id: str(o, 'id', path),
+    name: str(o, 'name', path),
+    region: oneOf<RegionId>(o, 'region', REGION_IDS, path),
+    kind: oneOf<SchoolKind>(o, 'kind', ['School', 'Dojo'], path),
+    facility: num(o, 'facility', path, 1, 6),
+    training: num(o, 'training', path, 1, 5),
+  };
+  if (o.ownerId !== undefined) school.ownerId = str(o, 'ownerId', path);
+  if (o.affiliateIds !== undefined) {
+    if (!Array.isArray(o.affiliateIds) || !o.affiliateIds.every((x) => typeof x === 'string')) fail(`${path}.affiliateIds`, 'must be a list of ids');
+    school.affiliateIds = [...(o.affiliateIds as string[])];
+  }
+  if (o.lastGraduationYear !== undefined) school.lastGraduationYear = num(o, 'lastGraduationYear', path, 1900, 3000);
+  return school;
 }

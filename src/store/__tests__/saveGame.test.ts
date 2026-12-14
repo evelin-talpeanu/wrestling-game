@@ -16,6 +16,7 @@ function sampleData(): GameData {
   return {
     rngState: 2026,
     staff: [],
+    schools: [],
     currentDay: 47, // Friday, Week 7
     playerPromotionId: PLAYER_PROMOTION_ID,
     wrestlers: structuredClone(seedWrestlers),
@@ -382,5 +383,15 @@ describe('staff in saves', () => {
     expect(loaded.staff).toHaveLength(seedStaff.length);
     expect(loaded.staff?.find((s) => s.id === 's-rico-vance')?.promotionId).toBeUndefined();
     expect(loaded.staff?.find((s) => s.id === 's-ruth-calder')?.promotionId).toBe(PLAYER_PROMOTION_ID);
+  });
+});
+
+describe('schools in saves', () => {
+  it('keeps the school of a graduation news item and the first refusal', () => {
+    const data = { ...sampleData(), firstRefusal: { 'w-x': { promotionId: PLAYER_PROMOTION_ID, untilWeek: 9 } } };
+    data.worldNews = [{ week: 3, promotionId: '', wrestlerId: 'w-x', kind: 'graduated', schoolId: 'sch-harborline' }];
+    const loaded = parseSaveGame(serializeGame(data));
+    expect(loaded.worldNews[0]?.schoolId).toBe('sch-harborline');
+    expect(loaded.firstRefusal).toEqual({ 'w-x': { promotionId: PLAYER_PROMOTION_ID, untilWeek: 9 } });
   });
 });

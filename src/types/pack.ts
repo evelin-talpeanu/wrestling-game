@@ -1,4 +1,4 @@
-import type { Chemistry, Contract, Promotion, StaffMember, TagTeam, Title, Wrestler } from './game';
+import type { Chemistry, Contract, Promotion, StaffMember, TagTeam, Title, TrainingSchool, Wrestler } from './game';
 
 export const PACK_FORMAT = 'wrestling-game-pack';
 export const PACK_VERSION = 1;
@@ -22,4 +22,5 @@ export interface DataPack {
   tagTeams: TagTeam[];
   chemistry: Chemistry[];
   staff?: StaffMember[]; // Personalul; lipsă = cel din seed
+  schools?: TrainingSchool[]; // Școlile de antrenament; lipsă = cele din seed
 }

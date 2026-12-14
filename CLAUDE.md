@@ -448,3 +448,15 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Percepție (`perceptionOf`):** popularitatea wrestlerului în regiunea de bază a companiei comparată cu prestigiul ei: Major Star peste prestigiu + 6, Star >= 90%, Well Known >= 75%, Recognisable >= 50%, altfel Unknown. Profilul o arată (față de angajator sau, la agenții liberi, față de promoția jucătorului).
 - **Efecte:** cererea salarială ×1.2 pentru un Major Star și ×0.9 pentru un Unknown (`askingWage`; se aplică și la „salariul corect” din moral). Un Major Star cu push sub Upper Midcard pierde 2 moral pe săptămână. Main Event-ul unui show (ultimul segment) cu participanți în medie Unknown (rang mediu sub Recognisable / 2) primește `-3` în `runShow`.
 - **Nu există încă:** pragurile de storyline pe mărime din TEW, pauza de 6 luni după o scădere din Big, merchandise pe niveluri.
+
+**Școli de antrenament (după TEW IX, `schoolEngine.ts`, `SCHOOLS` în `balance.ts`)**
+- **Schemă:** `TrainingSchool { id, name, region, kind: School | Dojo, facility 1-6, training 1-5, ownerId?, affiliateIds?, lastGraduationYear? }`, în `GameData.schools`. Seed ficțional (`schools.json`): 5 școli independente (Iron Coast are ca afiliat Undertow) și Apex Performance Centre, dojo-ul lui Apex. `Wrestler.trainedAt` = școala care l-a format.
+- **Absolvenți (`graduateYear`, la anul nou, după `applyNewYear`, o dată pe an și școală):** fiecare școală scoate `facility × 2` wrestleri de 18-23 de ani, cu nume ficționale combinate la întâmplare. Abilitățile de ring sunt `20 + training × 6 ± 10`, entertainment `25 + training × 4 ± 12`, potențialul `45 + training × 6 + 0..20` (cel mult 95). Popularitatea e 3-12 în regiunea școlii și jumătate în rest. Push Jobber, gimmick „Rookie”. Știre `graduated`.
+- **Cine îi ia:**
+  - Dojo-ul unei promoții AI: proprietarul îi semnează pe toți (la filiala lui dacă are una), exclusiv pe 52 de săptămâni, la cerere.
+  - Dojo-ul jucătorului sau o școală la care jucătorul e afiliat: jucătorul are drept de prim refuz 8 săptămâni (`GameData.firstRefusal`). Licitațiile AI îi exclud (`BiddingInput.reserved`); jucătorul îi semnează din Contracts.
+  - O școală cu afiliați AI (fără jucător): primul afiliat îi semnează pe cei cu potențial `>= 70`, dacă are 6 salarii în bani.
+  - Restul sunt agenți liberi.
+- **Bani:** costul săptămânal al unei școli e `500 + facility × 200 + training × 300`. Proprietarul plătește tot, fiecare afiliat 25% (`paySchools`, la final de săptămână, după personal; registru `Training`). Un dojo propriu costă $50,000 (pornește cu facility 3, training 2). Îmbunătățirile costă +1 facility $40,000 și +1 training $60,000. Închis, dojo-ul devine școală independentă.
+- **Pagina Schools:** toate școlile (absolvenți pe an, nivel, cost, cine le conduce), afilierea, dojo-ul propriu (construire, îmbunătățiri, închidere), absolvenții cu drept de prim refuz și absolvenții recenți.
+- **Salvare și pachete:** o salvare sau un pachet fără școli le primește pe cele din seed; proprietarii și afiliații care lipsesc se scot (`cleanSchools`). Prima promoție de absolvenți vine în ianuarie.

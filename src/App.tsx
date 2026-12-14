@@ -10,6 +10,7 @@ import { SavePage } from '@/pages/SavePage';
 import { EditorPage } from '@/pages/EditorPage';
 import { DevelopmentalPage } from '@/pages/DevelopmentalPage';
 import { StaffPage } from '@/pages/StaffPage';
+import { SchoolsPage } from '@/pages/SchoolsPage';
 import { ShowHistoryPage } from '@/pages/ShowHistoryPage';
 import { ShowResultsPage } from '@/pages/ShowResultsPage';
 import { TitlesPage } from '@/pages/TitlesPage';
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="editor" element={<EditorPage />} />
           <Route path="developmental" element={<DevelopmentalPage />} />
           <Route path="staff" element={<StaffPage />} />
+          <Route path="schools" element={<SchoolsPage />} />
           <Route path="*" element={<Navigate to="/roster" replace />} />
         </Route>
       </Routes>

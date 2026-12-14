@@ -141,6 +141,8 @@ export interface BiddingInput {
   wrestlers: readonly Wrestler[];
   contracts: readonly Contract[];
   offers: readonly RivalOffer[];
+  /** Școli: absolvenții cu drept de prim refuz al jucătorului (nu pot fi licitați). */
+  reserved?: ReadonlySet<string>;
 }
 
 /**
@@ -194,7 +196,10 @@ export function runBidding(input: BiddingInput): { contracts: Contract[]; offers
   const ai = promotions
     .filter((p) => p.id !== playerPromotionId && p.parentId === undefined)
     .toSorted((a, b) => b.prestige - a.prestige);
-  const freeNow = freeAgents(wrestlers, contracts).toSorted((a, b) => b.popularity - a.popularity);
+  // Școli: absolvenții cu drept de prim refuz al jucătorului nu pot fi licitați încă.
+  const freeNow = freeAgents(wrestlers, contracts)
+    .filter((w) => !input.reserved?.has(w.id))
+    .toSorted((a, b) => b.popularity - a.popularity);
   for (const p of ai) {
     const offerFor = (w: Wrestler) => Math.round((askingWage(w, p, 'Exclusive', AI.contractLength) * CONTRACTS_II.premium) / 50) * 50;
     const has = (wrestlerId: string) => offers.some((o) => o.wrestlerId === wrestlerId && o.promotionId === p.id);
