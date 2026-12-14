@@ -24,5 +24,25 @@
     "prestige": 34,
     "product": { "inRingWeight": 0.8, "popularityWeight": 0.2 },
     "schedule": { "tvDays": ["Saturday"], "houseShows": false }
+  },
+{
+    "id": "p-chw-proving-ground",
+    "name": "CHW Proving Ground",
+    "parentId": "p-crimson-harbor",
+    "region": "NorthAmerica",
+    "money": 0,
+    "prestige": 18,
+    "product": { "inRingWeight": 0.7, "popularityWeight": 0.3 },
+    "bookingStyle": "Workrate"
+  },
+  {
+    "id": "p-apex-next",
+    "name": "Apex Next",
+    "parentId": "p-apex-spectacle",
+    "region": "NorthAmerica",
+    "money": 0,
+    "prestige": 25,
+    "product": { "inRingWeight": 0.4, "popularityWeight": 0.6 },
+    "bookingStyle": "Stars"
   }
 ]

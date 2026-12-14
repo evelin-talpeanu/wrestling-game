@@ -76,8 +76,11 @@ export function rivalShow(
   shows: readonly ScheduledShow[],
   promotions: readonly Promotion[],
 ): ShowRival | undefined {
+  // Mama și filialele ei nu-și fac concurență.
+  const rootOf = (id: string) => promotions.find((p) => p.id === id)?.parentId ?? id;
+  const family = rootOf(promotionId);
   return shows
-    .filter((s) => s.promotionId !== promotionId && s.day === day && s.region === region && s.type !== 'House')
+    .filter((s) => rootOf(s.promotionId) !== family && s.day === day && s.region === region && s.type !== 'House')
     .map((s) => promotions.find((p) => p.id === s.promotionId))
     .filter((p): p is Promotion => p !== undefined)
     .toSorted((a, b) => b.prestige - a.prestige)

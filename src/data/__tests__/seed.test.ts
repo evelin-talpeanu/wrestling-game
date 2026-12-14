@@ -19,8 +19,9 @@ describe('seed data', () => {
   });
 
   it('every AI promotion has a roster big enough for a 4-segment card', () => {
+    // Filialele (developmental) au rostere mai mici, de tineri.
     for (const p of seedPromotions.filter((x) => x.id !== PLAYER_PROMOTION_ID)) {
-      expect(seedContracts.filter((c) => c.promotionId === p.id).length).toBeGreaterThanOrEqual(7);
+      expect(seedContracts.filter((c) => c.promotionId === p.id).length).toBeGreaterThanOrEqual(p.parentId ? 4 : 7);
     }
   });
 
@@ -60,7 +61,7 @@ describe('seed data', () => {
 
   it('every promotion has a tag team whose members are both under contract with it', () => {
     expect(new Set(seedTagTeams.map((t) => t.id)).size).toBe(seedTagTeams.length);
-    for (const p of seedPromotions) {
+    for (const p of seedPromotions.filter((x) => x.parentId === undefined)) {
       expect(seedTagTeams.some((t) => t.promotionId === p.id)).toBe(true);
     }
     for (const t of seedTagTeams) {

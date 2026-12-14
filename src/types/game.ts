@@ -90,8 +90,8 @@ export interface ShowFinance {
 }
 
 /** O intrare în registrul financiar al jucătorului (Faza 16). Sumele negative sunt cheltuieli. */
-export type LedgerCategory = 'Tickets' | 'Merchandise' | 'Broadcast' | 'Sponsors' | 'Production' | 'Venue' | 'Wages';
-export const LEDGER_CATEGORIES: readonly LedgerCategory[] = ['Tickets', 'Merchandise', 'Broadcast', 'Sponsors', 'Production', 'Venue', 'Wages'];
+export type LedgerCategory = 'Tickets' | 'Merchandise' | 'Broadcast' | 'Sponsors' | 'Production' | 'Venue' | 'Wages' | 'Developmental';
+export const LEDGER_CATEGORIES: readonly LedgerCategory[] = ['Tickets', 'Merchandise', 'Broadcast', 'Sponsors', 'Production', 'Venue', 'Wages', 'Developmental'];
 export interface LedgerEntry {
   day: number;
   category: LedgerCategory;
@@ -144,6 +144,7 @@ export interface Promotion {
   mediaDeals?: MediaDeal[]; // Faza 17: contractele cu parteneri media (TV, streaming, PPV)
   sponsors?: Sponsorship[]; // Faza 17
   bookingStyle?: BookingStyle; // Faza 19: stilul de booking al AI-ului (lipsă = dedus din product)
+  parentId?: string; // Developmental: filiala unei alte promoții (fără bani proprii, rosterul îl gestionează mama)
 }
 
 /** Stilul de booking al unei promoții AI (Faza 19): meciuri bune, povești sau staruri. */

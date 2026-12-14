@@ -32,5 +32,77 @@
   { "id": "c-jonah-pike", "wrestlerId": "w-jonah-pike", "promotionId": "p-undertow-pro", "type": "PayPerAppearance", "wagePerMonth": 1200, "expiresWeek": 52 },
   { "id": "c-ines-varga", "wrestlerId": "w-ines-varga", "promotionId": "p-undertow-pro", "type": "PayPerAppearance", "wagePerMonth": 1100, "expiresWeek": 40 },
   { "id": "c-colt-maddox", "wrestlerId": "w-colt-maddox", "promotionId": "p-undertow-pro", "type": "PayPerAppearance", "wagePerMonth": 700, "expiresWeek": 52 },
-  { "id": "c-silvio-brandt", "wrestlerId": "w-silvio-brandt", "promotionId": "p-undertow-pro", "type": "PayPerAppearance", "wagePerMonth": 500, "expiresWeek": 26 }
+  { "id": "c-silvio-brandt", "wrestlerId": "w-silvio-brandt", "promotionId": "p-undertow-pro", "type": "PayPerAppearance", "wagePerMonth": 500, "expiresWeek": 26 },
+{
+    "id": "c-milo-vance",
+    "wrestlerId": "w-milo-vance",
+    "promotionId": "p-chw-proving-ground",
+    "type": "Exclusive",
+    "wagePerMonth": 600,
+    "expiresWeek": 78
+  },
+  {
+    "id": "c-tessa-crane",
+    "wrestlerId": "w-tessa-crane",
+    "promotionId": "p-chw-proving-ground",
+    "type": "Exclusive",
+    "wagePerMonth": 650,
+    "expiresWeek": 78
+  },
+  {
+    "id": "c-jory-banks",
+    "wrestlerId": "w-jory-banks",
+    "promotionId": "p-chw-proving-ground",
+    "type": "Exclusive",
+    "wagePerMonth": 500,
+    "expiresWeek": 78
+  },
+  {
+    "id": "c-rhea-solano",
+    "wrestlerId": "w-rhea-solano",
+    "promotionId": "p-chw-proving-ground",
+    "type": "Exclusive",
+    "wagePerMonth": 700,
+    "expiresWeek": 78
+  },
+  {
+    "id": "c-otis-greer",
+    "wrestlerId": "w-otis-greer",
+    "promotionId": "p-chw-proving-ground",
+    "type": "Exclusive",
+    "wagePerMonth": 550,
+    "expiresWeek": 78
+  },
+  {
+    "id": "c-kenji-hale",
+    "wrestlerId": "w-kenji-hale",
+    "promotionId": "p-apex-next",
+    "type": "Exclusive",
+    "wagePerMonth": 800,
+    "expiresWeek": 78
+  },
+  {
+    "id": "c-sable-quinn",
+    "wrestlerId": "w-sable-quinn",
+    "promotionId": "p-apex-next",
+    "type": "Exclusive",
+    "wagePerMonth": 850,
+    "expiresWeek": 78
+  },
+  {
+    "id": "c-darius-pike",
+    "wrestlerId": "w-darius-pike",
+    "promotionId": "p-apex-next",
+    "type": "Exclusive",
+    "wagePerMonth": 700,
+    "expiresWeek": 78
+  },
+  {
+    "id": "c-lena-voss",
+    "wrestlerId": "w-lena-voss",
+    "promotionId": "p-apex-next",
+    "type": "Exclusive",
+    "wagePerMonth": 600,
+    "expiresWeek": 78
+  }
 ]

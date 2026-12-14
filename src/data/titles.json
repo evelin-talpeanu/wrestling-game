@@ -88,5 +88,23 @@
     "prestige": 36,
     "holderIds": ["w-jonah-pike", "w-colt-maddox"],
     "history": [{ "holderIds": ["w-jonah-pike", "w-colt-maddox"], "wonWeek": 0, "defenses": 1 }]
+  },
+{
+    "id": "t-chw-pg",
+    "name": "Proving Ground Championship",
+    "promotionId": "p-chw-proving-ground",
+    "tier": "World",
+    "prestige": 30,
+    "holderIds": ["w-rhea-solano"],
+    "history": [{ "holderIds": ["w-rhea-solano"], "wonWeek": 0, "defenses": 1 }]
+  },
+  {
+    "id": "t-apex-next",
+    "name": "Apex Next Championship",
+    "promotionId": "p-apex-next",
+    "tier": "World",
+    "prestige": 35,
+    "holderIds": ["w-sable-quinn"],
+    "history": [{ "holderIds": ["w-sable-quinn"], "wonWeek": 0, "defenses": 2 }]
   }
 ]

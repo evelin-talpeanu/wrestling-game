@@ -189,7 +189,10 @@ export function runBidding(input: BiddingInput): { contracts: Contract[]; offers
   }
 
   // 2. Oferte noi.
-  const ai = promotions.filter((p) => p.id !== playerPromotionId).toSorted((a, b) => b.prestige - a.prestige);
+  // Filialele (developmental) nu licitează: rosterul lor îl gestionează mama.
+  const ai = promotions
+    .filter((p) => p.id !== playerPromotionId && p.parentId === undefined)
+    .toSorted((a, b) => b.prestige - a.prestige);
   const freeNow = freeAgents(wrestlers, contracts).toSorted((a, b) => b.popularity - a.popularity);
   for (const p of ai) {
     const offerFor = (w: Wrestler) => Math.round((askingWage(w, p, 'Exclusive', AI.contractLength) * CONTRACTS_II.premium) / 50) * 50;

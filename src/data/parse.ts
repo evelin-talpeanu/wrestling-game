@@ -183,6 +183,7 @@ export function parsePromotion(raw: unknown, path = 'promotion'): Promotion {
     if (s.ppvs !== undefined) promotion.schedule.ppvs = parseList(s.ppvs, parsePpvEvent, `${sp}.ppvs`);
   }
   if (o.region !== undefined) promotion.region = oneOf<RegionId>(o, 'region', REGION_IDS, path);
+  if (o.parentId !== undefined) promotion.parentId = str(o, 'parentId', path);
   if (o.bookingStyle !== undefined) promotion.bookingStyle = oneOf<BookingStyle>(o, 'bookingStyle', BOOKING_STYLES, path);
   if (o.mediaDeals !== undefined) promotion.mediaDeals = parseList(o.mediaDeals, parseMediaDeal, path + '.mediaDeals');
   if (o.sponsors !== undefined) promotion.sponsors = parseList(o.sponsors, parseSponsorship, path + '.sponsors');

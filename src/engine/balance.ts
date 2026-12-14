@@ -451,3 +451,19 @@ export const WORLD_II = {
   /** Stilul Workrate lungește Main Event-ul cu atâtea minute. */
   workrateExtraMinutes: 3,
 } as const;
+/** Developmental (filiale, ca în TEW IX). */
+export const DEVELOPMENT = {
+  /** Antrenamentul săptămânal la filială: șansa de +1 la o abilitate de ring, după vârstă. */
+  youngUntil: 23,
+  youngChance: 0.25,
+  midUntil: 28,
+  midChance: 0.12,
+  /** Antrenamentul nu duce o abilitate peste atât (restul vine din meciuri mari și din ani). */
+  trainingCap: 80,
+  /** AI-ul mamă aduce în rosterul principal un wrestler al filialei cu popularitate >= 45 (cel mult unul pe săptămână). */
+  callUpPopularity: 45,
+  /** ...și trimite la filială un wrestler de cel mult 25 de ani cu popularitate < 30, cât timp filiala are sub 10. */
+  sendDownMaxAge: 25,
+  sendDownPopularity: 30,
+  childRosterTarget: 10,
+} as const;

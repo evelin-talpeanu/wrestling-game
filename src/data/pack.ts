@@ -98,6 +98,12 @@ export function packErrors(pack: DataPack): string[] {
 
   for (const p of pack.promotions) {
     if (p.name.trim() === '') errors.push(`Promotion "${p.id}" needs a name.`);
+    if (p.parentId !== undefined) {
+      const parent = pack.promotions.find((x) => x.id === p.parentId);
+      if (!parent || parent.id === p.id) errors.push(`${p.name}: the parent promotion is not in the pack.`);
+      else if (parent.parentId !== undefined) errors.push(`${p.name}: a developmental promotion cannot belong to another developmental one.`);
+      if (p.id === pack.playerPromotionId) errors.push('The player promotion cannot be a developmental promotion.');
+    }
     if (Math.abs(p.product.inRingWeight + p.product.popularityWeight - 1) > 0.01) {
       errors.push(`${p.name}: in-ring and popularity weights must add up to 1.`);
     }

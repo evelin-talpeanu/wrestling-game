@@ -302,7 +302,9 @@ describe('save game', () => {
     // Saved on Friday, Week 7: a seed contract that ended in week 26 now ends in week 32.
     const otto = loaded.contracts.find((c) => c.wrestlerId === 'w-big-otto');
     expect(otto).toMatchObject({ promotionId: 'p-apex-spectacle', expiresWeek: 32 });
-    expect(loaded.contracts.filter((c) => c.promotionId !== PLAYER_PROMOTION_ID)).toHaveLength(16);
+    expect(loaded.contracts.filter((c) => c.promotionId !== PLAYER_PROMOTION_ID)).toHaveLength(
+      seedContracts.filter((c) => c.promotionId !== PLAYER_PROMOTION_ID).length,
+    );
   });
 
   it('does not give the player new contracts, and keeps wrestlers that are already in the save', () => {

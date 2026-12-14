@@ -91,7 +91,7 @@ type NewsFilter = 'All' | 'Results' | 'Contracts' | 'Injuries' | 'Rumours';
 const NEWS_FILTERS: Record<NewsFilter, readonly WorldEvent['kind'][] | null> = {
   All: null,
   Results: ['result', 'titleChange'],
-  Contracts: ['signed', 'renewed', 'left', 'released', 'retired'],
+  Contracts: ['signed', 'renewed', 'left', 'released', 'retired', 'calledUp', 'sentDown'],
   Injuries: ['injured', 'returned', 'incident'],
   Rumours: ['rumour'],
 };
@@ -129,6 +129,18 @@ function NewsFeed() {
           <>
             <span className="text-amber-300">New champion:</span> {wrestlerLink(e)} won the{' '}
             {titles.find((t) => t.id === e.titleId)?.name ?? 'title'}
+          </>
+        );
+      case 'calledUp':
+        return (
+          <>
+            {promoName(e.promotionId)} <span className="text-emerald-400">called up</span> {wrestlerLink(e)} from developmental
+          </>
+        );
+      case 'sentDown':
+        return (
+          <>
+            {promoName(e.promotionId)} <span className="text-sky-300">sent</span> {wrestlerLink(e)} to developmental
           </>
         );
       case 'rumour':
@@ -242,6 +254,7 @@ const STYLE_LABEL: Record<BookingStyle, string> = {
 
 function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }) {
   const wrestlers = useGameStore((s) => s.wrestlers);
+  const promotions = useGameStore((s) => s.promotions);
   const contracts = useGameStore((s) => s.contracts);
   const titles = useGameStore((s) => s.titles);
   const feuds = useGameStore((s) => s.feuds);
@@ -265,6 +278,9 @@ function RivalCard({ promotion, shows }: { promotion: Promotion; shows: Show[] }
         <CardTitle className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xl">
           {promotion.name}
           <Badge variant="secondary">{STYLE_LABEL[style]}</Badge>
+          {promotion.parentId && (
+            <Badge variant="outline">Developmental of {promotions.find((p) => p.id === promotion.parentId)?.name ?? promotion.parentId}</Badge>
+          )}
         </CardTitle>
         <dl className="flex flex-wrap gap-x-8 gap-y-2 pt-1 text-sm">
           <Stat label="Money" value={formatMoney(promotion.money)} />

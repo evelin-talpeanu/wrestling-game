@@ -36,13 +36,12 @@ export function ContractsPage() {
   const currentWeek = useGameStore(selectCurrentWeek);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const ours = useMemo(
-    () =>
-      contracts
-        .filter((c) => c.promotionId === playerPromotionId)
-        .toSorted((a, b) => a.expiresWeek - b.expiresWeek),
-    [contracts, playerPromotionId],
-  );
+  const promotionsAll = useGameStore((s) => s.promotions);
+  // Contractele jucătorului, inclusiv ale wrestlerilor trimiși la filialele lui (developmental).
+  const ours = useMemo(() => {
+    const family = new Set([playerPromotionId, ...promotionsAll.filter((p) => p.parentId === playerPromotionId).map((p) => p.id)]);
+    return contracts.filter((c) => family.has(c.promotionId)).toSorted((a, b) => a.expiresWeek - b.expiresWeek);
+  }, [contracts, playerPromotionId, promotionsAll]);
   const rivalOffers = useGameStore((s) => s.rivalOffers);
   const promotions = useGameStore((s) => s.promotions);
   const releaseWrestler = useGameStore((s) => s.releaseWrestler);
@@ -136,7 +135,12 @@ export function ContractsPage() {
                         {nameOf(c.wrestlerId)}
                       </Link>
                     </TableCell>
-                    <TableCell>{TYPE_LABEL[c.type]}</TableCell>
+                    <TableCell>
+                      {TYPE_LABEL[c.type]}
+                      {c.promotionId !== playerPromotionId && (
+                        <div className="text-xs text-sky-300">At {promoName(c.promotionId)}</div>
+                      )}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">{formatMoney(c.wagePerMonth)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatMoney(weeklyWage(c))}</TableCell>
                     <TableCell className={cn(left <= CONTRACTS.expiringSoonWeeks && 'text-amber-300')}>

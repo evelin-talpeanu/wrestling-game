@@ -40,6 +40,7 @@ import { homeRegion, seedRegions } from '@/engine/regionEngine';
 import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
 import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from '@/engine/broadcastEngine';
 import { titleInactivity } from '@/engine/titleEngine';
+import { aiDevelopmentMoves, developmentTraining, familyContract, moveContract, settleChildFinances } from '@/engine/developmentEngine';
 import { plannedAiShows, rivalShow, rumourNews, showNews } from '@/engine/worldEngine';
 import {
   applyNewYear,
@@ -106,6 +107,8 @@ interface GameActions {
   negotiate: (wrestlerId: string, offer: ContractOffer) => NegotiationResult;
   /** Faza 18: concediază un wrestler (compensație pentru exclusivi). Returnează compensația plătită. */
   releaseWrestler: (wrestlerId: string) => number;
+  /** Developmental: trimite un wrestler la o filială a jucătorului sau îl aduce în rosterul principal (	o = promoția). */
+  moveDevelopmental: (wrestlerId: string, to: string) => string | null;
   /** Pornește un feud între doi wrestleri. Returnează erorile (listă goală = pornit). */
   startFeud: (wrestlerIds: [string, string]) => string[];
   endFeud: (id: string) => void;
@@ -679,22 +682,27 @@ export const useGameStore = create<GameState>()(
           // Faza 17: sponsorii plătesc, contractele media expirate se încheie; apoi AI-ul își caută parteneri și sponsori.
           const weekly = afterShows.map((p) => weeklyBroadcasting(p, finishedWeek));
           const sponsorIncome = weekly.find((w) => w.promotion.id === promotion.id)?.sponsorIncome ?? 0;
-          const promotions = aiBroadcastDeals(weekly.map((w) => w.promotion), s.playerPromotionId, nextWeek);
+          // Developmental: soldul săptămânii al fiecărei filiale trece la mamă.
+          const settled = settleChildFinances(aiBroadcastDeals(weekly.map((w) => w.promotion), s.playerPromotionId, nextWeek));
+          const promotions = settled.promotions;
+          const devIncome = settled.transfers[promotion.id] ?? 0;
+          // Developmental: antrenamentul săptămânal al wrestlerilor de la filiale.
+          const trained = developmentTraining(outcome.wrestlers, rivals.contracts, promotions, rng.next).wrestlers;
           // Promoțiile AI reînnoiesc (și concediază când sunt pe minus) la începutul săptămânii noi, după expirări.
           const signing = runAiSigning({
             week: nextWeek,
             playerPromotionId: s.playerPromotionId,
             promotions,
-            wrestlers: outcome.wrestlers,
+            wrestlers: trained,
             contracts: rivals.contracts,
           });
           // Faza 18: anul nou (îmbătrânire, dezvoltare, retrageri), înaintea licitațiilor.
           const newYear =
             dateOfDay(firstDayOfWeek(nextWeek)).year !== dateOfDay(firstDayOfWeek(finishedWeek)).year
-              ? applyNewYear(outcome.wrestlers, rng.next)
+              ? applyNewYear(trained, rng.next)
               : undefined;
           const retired = new Set(newYear?.retiredIds ?? []);
-          const yearWrestlers = newYear?.wrestlers ?? outcome.wrestlers;
+          const yearWrestlers = newYear?.wrestlers ?? trained;
           const retirementNews = signing.contracts
             .filter((c) => retired.has(c.wrestlerId))
             .map((c) => ({ week: finishedWeek, promotionId: c.promotionId, wrestlerId: c.wrestlerId, kind: 'retired' as const }));
@@ -706,7 +714,9 @@ export const useGameStore = create<GameState>()(
             contracts: signing.contracts.filter((c) => !retired.has(c.wrestlerId)),
             offers: rivals.offers,
           });
-          const contracts = bidding.contracts;
+          // Developmental: promoțiile AI își aduc sus vedetele filialei și trimit jos tinerii nepopulari.
+          const dev = aiDevelopmentMoves(promotions, s.playerPromotionId, yearWrestlers, bidding.contracts, nextWeek);
+          const contracts = dev.contracts;
           // Toate plecările săptămânii (expirări, concedieri AI, retrageri): titluri vacante, storyline-uri încheiate.
           const remaining = new Set(contracts.map((c) => `${c.wrestlerId}|${c.promotionId}`));
           const departures = departuresOf(
@@ -732,9 +742,11 @@ export const useGameStore = create<GameState>()(
             ...signing.events,
             ...retirementNews,
             ...bidding.events,
+            ...dev.events,
             // Faza 19: ofertele noi ale săptămânii apar ca zvonuri.
             ...rumourNews(rivals.offers, bidding.offers, contracts, nextWeek),
-          ];          set({
+          ];
+          set({
             currentDay: outcome.currentDay,
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
             wrestlers: releaseManagersByContract(yearWrestlers, contracts),
@@ -755,6 +767,9 @@ export const useGameStore = create<GameState>()(
                 : []),
               ...(outcome.payroll !== 0
                 ? [{ day: s.currentDay, category: 'Wages' as const, amount: -outcome.payroll, label: 'Weekly wages' }]
+                : []),
+              ...(devIncome !== 0
+                ? [{ day: s.currentDay, category: 'Developmental' as const, amount: devIncome, label: 'Developmental week' }]
                 : []),
             ].slice(-ECONOMY.ledgerKept),
             // Membrii plecați ies din facțiuni; facțiunile rămase cu un singur membru se desființează.
@@ -781,8 +796,10 @@ export const useGameStore = create<GameState>()(
           const wrestler = s.wrestlers.find((w) => w.id === wrestlerId);
           const week = selectCurrentWeek(s);
           if (!promotion || !wrestler) return { kind: 'rejected', asking: 0 };
+          // Developmental: un wrestler de la filiala jucătorului se reînnoiește tot acolo.
+          const at = familyContract(s.contracts, s.promotions, wrestlerId, promotion.id)?.promotionId ?? promotion.id;
           // Faza 18: un contract exclusiv în altă parte blochează; unul per apariție permite doar tot per apariție.
-          const open = availability(wrestler, s.contracts, promotion.id);
+          const open = availability(wrestler, s.contracts, at);
           if (!open.available) return { kind: 'unavailable' };
           if (open.ppaOnly && offer.type !== 'PayPerAppearance') return { kind: 'ppaOnly' };
           const lockedUntil = s.negotiationLocks[wrestlerId];
@@ -794,7 +811,7 @@ export const useGameStore = create<GameState>()(
           const outcome = evaluateOffer(offer, wrestler, promotion, week, rival?.wagePerMonth ?? 0);
           if (outcome.kind === 'accepted') {
             set({
-              contracts: signContract(s.contracts, wrestlerId, promotion.id, offer, week),
+              contracts: signContract(s.contracts, wrestlerId, at, offer, week),
               // A semnat: ofertele rivale pentru el dispar.
               rivalOffers: (s.rivalOffers ?? []).filter((o) => o.wrestlerId !== wrestlerId),
             });
@@ -809,12 +826,43 @@ export const useGameStore = create<GameState>()(
           return outcome;
         },
 
+        moveDevelopmental: (wrestlerId, to) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          if (!promotion) return 'No promotion.';
+          const week = selectCurrentWeek(s);
+          const contract = familyContract(s.contracts, s.promotions, wrestlerId, promotion.id);
+          const family = [promotion.id, ...s.promotions.filter((p) => p.parentId === promotion.id).map((p) => p.id)];
+          if (!contract || !family.includes(to)) return 'That wrestler is not under contract with you.';
+          if (contract.promotionId === to) return null;
+          const contracts = moveContract(s.contracts, wrestlerId, contract.promotionId, to);
+          const departures = [{ wrestlerId, promotionId: contract.promotionId }];
+          set({
+            contracts,
+            titles: vacateDeparted(s.titles, departures, week),
+            feuds: endDepartedFeuds(s.feuds, departures, week),
+            stables: pruneStablesByContract(s.stables, contracts),
+            wrestlers: releaseManagersByContract(s.wrestlers, contracts),
+            booking: {
+              ...s.booking,
+              segments: s.booking.segments.filter((seg) => !seg.participantIds.includes(wrestlerId) && seg.runInId !== wrestlerId),
+            },
+            worldNews: [
+              ...s.worldNews,
+              { week, promotionId: promotion.id, wrestlerId, kind: to === promotion.id ? ('calledUp' as const) : ('sentDown' as const) },
+            ].slice(-WORLD_NEWS_KEPT),
+          });
+          return null;
+        },
+
         releaseWrestler: (wrestlerId) => {
           const s = get();
           const promotion = selectPlayerPromotion(s);
           const week = selectCurrentWeek(s);
           if (!promotion) return 0;
-          const out = releaseContract(s.contracts, wrestlerId, promotion.id, week);
+          // Developmental: și wrestlerii trimiși la filiala jucătorului (mama plătește compensația).
+          const at = familyContract(s.contracts, s.promotions, wrestlerId, promotion.id)?.promotionId ?? promotion.id;
+          const out = releaseContract(s.contracts, wrestlerId, at, week);
           if (!out.released) return 0;
           const departures = departuresOf([out.released], out.contracts);
           const name = s.wrestlers.find((w) => w.id === wrestlerId)?.name ?? wrestlerId;
@@ -832,7 +880,7 @@ export const useGameStore = create<GameState>()(
                 (seg) => !seg.participantIds.includes(wrestlerId) && seg.runInId !== wrestlerId,
               ),
             },
-            worldNews: [...s.worldNews, { week, promotionId: promotion.id, wrestlerId, kind: 'released' as const }].slice(
+            worldNews: [...s.worldNews, { week, promotionId: at, wrestlerId, kind: 'released' as const }].slice(
               -WORLD_NEWS_KEPT,
             ),
             ledger:

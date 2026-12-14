@@ -200,7 +200,8 @@ export function weeklyBroadcasting(promotion: Promotion, week: number): WeeklyBr
  */
 export function aiBroadcastDeals(promotions: readonly Promotion[], playerPromotionId: string, week: number): Promotion[] {
   let all = [...promotions];
-  const order = all.filter((p) => p.id !== playerPromotionId).toSorted((a, b) => b.prestige - a.prestige);
+  // Filialele (developmental) nu semnează parteneri media sau sponsori: folosesc streamingul propriu.
+  const order = all.filter((p) => p.id !== playerPromotionId && p.parentId === undefined).toSorted((a, b) => b.prestige - a.prestige);
   for (const ai of order) {
     let p = all.find((x) => x.id === ai.id) ?? ai;
     for (const type of ['TV', 'Streaming', 'PPV'] as const) {

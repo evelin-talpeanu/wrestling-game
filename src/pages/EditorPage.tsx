@@ -442,6 +442,16 @@ function PromotionsTab({ pack, onChange }: TabProps) {
               value={Math.round(p.product.inRingWeight * 100)}
               onChange={(v) => update({ product: { inRingWeight: v / 100, popularityWeight: (100 - v) / 100 } })}
             />
+            <Field label="Developmental of">
+              <NativeSelect
+                value={p.parentId ?? ''}
+                onChange={(v) => {
+                  const { parentId: _p, ...rest } = p;
+                  onChange({ ...pack, promotions: upsert(pack.promotions, v ? { ...rest, parentId: v, money: 0 } : rest) });
+                }}
+                options={[['', 'Independent'], ...pack.promotions.filter((x) => x.id !== p.id && x.parentId === undefined).map((x): [string, string] => [x.id, x.name])]}
+              />
+            </Field>
             <Field label="AI booking style">
               <NativeSelect
                 value={p.bookingStyle ?? ''}

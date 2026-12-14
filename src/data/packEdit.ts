@@ -93,7 +93,14 @@ export function removePromotion(pack: DataPack, promotionId: string): DataPack {
   if (promotionId === pack.playerPromotionId) return pack;
   return {
     ...pack,
-    promotions: pack.promotions.filter((p) => p.id !== promotionId),
+    // Filialele ei devin independente.
+    promotions: pack.promotions
+      .filter((p) => p.id !== promotionId)
+      .map((p) => {
+        if (p.parentId !== promotionId) return p;
+        const { parentId: _p, ...rest } = p;
+        return rest;
+      }),
     contracts: pack.contracts.filter((c) => c.promotionId !== promotionId),
     titles: pack.titles.filter((t) => t.promotionId !== promotionId),
     tagTeams: pack.tagTeams.filter((t) => t.promotionId !== promotionId),

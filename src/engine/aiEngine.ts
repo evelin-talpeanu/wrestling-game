@@ -25,7 +25,7 @@ import { calculateWeeklyPayroll } from './progressionEngine';
 import { playShow } from './showPipeline';
 import { activeTagTeams, TAG_TEAM_SIZE } from './tagTeamEngine';
 import { byTier, isVacant, vacateTitles } from './titleEngine';
-import { AI } from './balance';
+import { AI, DEVELOPMENT } from './balance';
 
 export { AI } from './balance';
 
@@ -479,9 +479,11 @@ export function runAiSigning(input: AiSigningInput): { contracts: Contract[]; ev
   let contracts: Contract[] = [...input.contracts];
   const events: WorldEvent[] = [];
   const byId = new Map(wrestlers.map((w) => [w.id, w]));
+  // Filialele (developmental) nu semnează singure: mama le reînnoiește contractele (cele ale jucătorului, jucătorul).
   const ai = input.promotions
-    .filter((p) => p.id !== playerPromotionId)
+    .filter((p) => p.id !== playerPromotionId && p.parentId === undefined)
     .toSorted((a, b) => b.prestige - a.prestige);
+  const childIdsOf = (parentId: string) => new Set(input.promotions.filter((p) => p.parentId === parentId).map((p) => p.id));
 
   const offerFor = (w: Wrestler, p: Promotion) => ({
     type: 'Exclusive' as const,
@@ -492,16 +494,22 @@ export function runAiSigning(input: AiSigningInput): { contracts: Contract[]; ev
 
   for (const promotion of ai) {
     // 1. Reînnoiri (cei mai populari întâi).
+    //    Contractele filialelor ei se reînnoiesc tot la filială; tinerii de acolo rămân chiar dacă nu sunt încă populari.
+    const children = childIdsOf(promotion.id);
     const expiring = contracts
-      .filter((c) => c.promotionId === promotion.id && weeksRemaining(c, week) <= AI.renewWithinWeeks)
-      .map((c) => byId.get(c.wrestlerId))
-      .filter((w): w is Wrestler => w !== undefined && w.popularity >= AI.releaseBelowPopularity)
-      .toSorted((a, b) => b.popularity - a.popularity);
-    for (const w of expiring) {
+      .filter((c) => (c.promotionId === promotion.id || children.has(c.promotionId)) && weeksRemaining(c, week) <= AI.renewWithinWeeks)
+      .flatMap((c) => {
+        const w = byId.get(c.wrestlerId);
+        if (!w) return [];
+        const keep = w.popularity >= AI.releaseBelowPopularity || (children.has(c.promotionId) && w.age <= DEVELOPMENT.sendDownMaxAge);
+        return keep ? [{ w, at: c.promotionId }] : [];
+      })
+      .toSorted((a, b) => b.w.popularity - a.w.popularity);
+    for (const { w, at } of expiring) {
       const offer = offerFor(w, promotion);
       if (!affords(promotion, offer.wagePerMonth)) continue;
-      contracts = signContract(contracts, w.id, promotion.id, offer, week);
-      events.push({ week, promotionId: promotion.id, wrestlerId: w.id, kind: 'renewed', wagePerMonth: offer.wagePerMonth });
+      contracts = signContract(contracts, w.id, at, offer, week);
+      events.push({ week, promotionId: at, wrestlerId: w.id, kind: 'renewed', wagePerMonth: offer.wagePerMonth });
     }
 
     // 2. Faza 18: agenții liberi se semnează prin licitații (`runBidding`). O promoție pe minus își concediază

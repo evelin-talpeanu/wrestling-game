@@ -10,9 +10,11 @@ export type WorldEventKind =
   | 'retired' // S-a retras (Faza 18)
   | 'result' // Main Event-ul unui show (Faza 19): wrestlerId = câștigătorul
   | 'titleChange' // Titlu nou câștigat (Faza 19): wrestlerId = noul campion
-  | 'rumour'; // Zvon (Faza 19): otherPromotionId vrea să-l semneze pe wrestlerId
+  | 'rumour' // Zvon (Faza 19): otherPromotionId vrea să-l semneze pe wrestlerId
+  | 'calledUp' // Developmental: adus în rosterul principal (promotionId = mama)
+  | 'sentDown'; // Developmental: trimis la filială (promotionId = mama)
 
-export const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left', 'injured', 'returned', 'incident', 'released', 'retired', 'result', 'titleChange', 'rumour'];
+export const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left', 'injured', 'returned', 'incident', 'released', 'retired', 'result', 'titleChange', 'rumour', 'calledUp', 'sentDown'];
 
 /** O știre din lume (pagina World). */
 export interface WorldEvent {
