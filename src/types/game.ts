@@ -61,6 +61,34 @@ export interface Wrestler {
   regionalPopularity?: Partial<Record<RegionId, number>>;
 }
 
+/** Sălile în care se poate ține un show (Faza 16). */
+export type VenueId = 'Hall' | 'Theater' | 'Arena' | 'Stadium';
+export const VENUE_IDS: readonly VenueId[] = ['Hall', 'Theater', 'Arena', 'Stadium'];
+
+/** Banii unui show (Faza 16). `Show.revenue` = tickets + merch + broadcast; costurile se plătesc la show. */
+export interface ShowFinance {
+  venueId: VenueId;
+  ticketPrice: number;
+  capacity: number;
+  demand: number;      // Câți ar fi vrut să vină la prețul ales
+  attendance: number;  // min(capacitate, cerere)
+  tickets: number;
+  merch: number;
+  broadcast: number;
+  production: number;
+  venueRent: number;
+}
+
+/** O intrare în registrul financiar al jucătorului (Faza 16). Sumele negative sunt cheltuieli. */
+export type LedgerCategory = 'Tickets' | 'Merchandise' | 'Broadcast' | 'Production' | 'Venue' | 'Wages';
+export const LEDGER_CATEGORIES: readonly LedgerCategory[] = ['Tickets', 'Merchandise', 'Broadcast', 'Production', 'Venue', 'Wages'];
+export interface LedgerEntry {
+  day: number;
+  category: LedgerCategory;
+  amount: number;
+  label: string;
+}
+
 /** Regiunile lumii (Faza 15), pe continente. */
 export type RegionId = 'NorthAmerica' | 'LatinAmerica' | 'Europe' | 'Asia' | 'Oceania';
 export const REGION_IDS: readonly RegionId[] = ['NorthAmerica', 'LatinAmerica', 'Europe', 'Asia', 'Oceania'];
@@ -254,6 +282,9 @@ export interface Show {
   type?: ShowType;      // Faza 14; lipsește = TV
   day?: number;         // Faza 14: ziua absolută în care a rulat (lipsă = salvare veche: orice zi din săptămână)
   region?: RegionId;    // Faza 15: unde are loc; lipsește = regiunea promoției
+  venueId?: VenueId;    // Faza 16: sala aleasă (lipsă = aleasă automat)
+  ticketPrice?: number; // Faza 16: prețul biletului (lipsă = prețul de referință)
+  finance?: ShowFinance; // Faza 16: detaliile financiare (după Run Show)
   overallRating?: number;
   revenue?: number;
   expenses?: number;

@@ -1,0 +1,119 @@
+import { useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatShortDay } from '@/engine/calendar';
+import { monthlyReport, weeklyReport, type FinanceRow } from '@/engine/economyEngine';
+import { formatMoney, formatSignedMoney } from '@/lib/format';
+import { selectPlayerPromotion, useGameStore } from '@/store/gameStore';
+import { LEDGER_CATEGORIES, type LedgerEntry } from '@/types/game';
+
+const EMPTY: LedgerEntry[] = [];
+const ROWS_SHOWN = 12;
+
+function money(value: number | undefined) {
+  if (!value) return <span className="text-muted-foreground">–</span>;
+  return <span className={value < 0 ? 'text-red-400' : ''}>{formatSignedMoney(value)}</span>;
+}
+
+function ReportTable({ rows }: { rows: FinanceRow[] }) {
+  if (rows.length === 0) return <p className="text-sm text-muted-foreground">Nothing recorded yet: run a show.</p>;
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Period</TableHead>
+          {LEDGER_CATEGORIES.map((c) => (
+            <TableHead key={c} className="text-right">
+              {c}
+            </TableHead>
+          ))}
+          <TableHead className="text-right">Net</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.slice(0, ROWS_SHOWN).map((r) => (
+          <TableRow key={r.key}>
+            <TableCell className="font-medium">{r.label}</TableCell>
+            {LEDGER_CATEGORIES.map((c) => (
+              <TableCell key={c} className="text-right tabular-nums">
+                {money(r.totals[c])}
+              </TableCell>
+            ))}
+            <TableCell className="text-right font-medium tabular-nums">{money(r.net)}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+/** Finanțele jucătorului (Faza 16): rapoarte pe săptămâni și luni, plus registrul. */
+export function FinancesPage() {
+  const ledger = useGameStore((s) => s.ledger ?? EMPTY);
+  const promotion = useGameStore(selectPlayerPromotion);
+  const [period, setPeriod] = useState<'week' | 'month'>('week');
+  const rows = useMemo(() => (period === 'week' ? weeklyReport(ledger) : monthlyReport(ledger)), [ledger, period]);
+  const recent = useMemo(() => ledger.slice(-30).toReversed(), [ledger]);
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Finances</h1>
+        <p className="text-sm text-muted-foreground">
+          Balance {formatMoney(promotion?.money ?? 0)} · ticket sales, merchandise and TV money come in at each show;
+          production and venue rent are paid at the show, wages at the end of the week.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Report</CardTitle>
+          <div className="flex gap-1">
+            <Button size="sm" variant={period === 'week' ? 'default' : 'outline'} onClick={() => setPeriod('week')}>
+              Weekly
+            </Button>
+            <Button size="sm" variant={period === 'month' ? 'default' : 'outline'} onClick={() => setPeriod('month')}>
+              Monthly
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <ReportTable rows={rows} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Ledger</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {recent.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No entries yet.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Item</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {recent.map((e, i) => (
+                  <TableRow key={`${e.day}-${e.category}-${i}`}>
+                    <TableCell>{formatShortDay(e.day)}</TableCell>
+                    <TableCell>{e.category}</TableCell>
+                    <TableCell>{e.label}</TableCell>
+                    <TableCell className="text-right tabular-nums">{money(e.amount)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

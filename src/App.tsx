@@ -3,6 +3,7 @@ import { AppLayout } from '@/components/AppLayout';
 import { BookerPage } from '@/pages/BookerPage';
 import { ContractsPage } from '@/pages/ContractsPage';
 import { FeudsPage } from '@/pages/FeudsPage';
+import { FinancesPage } from '@/pages/FinancesPage';
 import { RosterPage } from '@/pages/RosterPage';
 import { SavePage } from '@/pages/SavePage';
 import { ShowHistoryPage } from '@/pages/ShowHistoryPage';
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="titles" element={<TitlesPage />} />
           <Route path="feuds" element={<FeudsPage />} />
           <Route path="contracts" element={<ContractsPage />} />
+          <Route path="finances" element={<FinancesPage />} />
           <Route path="world" element={<WorldPage />} />
           <Route path="save" element={<SavePage />} />
           <Route path="*" element={<Navigate to="/roster" replace />} />

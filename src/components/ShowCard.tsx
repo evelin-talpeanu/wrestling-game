@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cardPositionLabel, ROAD_AGENT_NOTE_LABELS } from '@/lib/card';
 import { formatMoney, formatSignedMoney } from '@/lib/format';
 import { showProfit } from '@/lib/show';
+import { VENUES } from '@/engine/economyEngine';
 import {
   AIM_LABELS,
   FINISH_LABELS,
@@ -127,6 +128,7 @@ function MatchTitle({ segment, nameOf }: { segment: Segment; nameOf: NameOf }) {
 /** Venit / salarii / profit pentru un show. */
 export function ShowFinances({ show, className }: { show: Show; className?: string }) {
   const profit = showProfit(show);
+  const f = show.finance;
   return (
     <dl className={cn('grid grid-cols-3 gap-4 text-sm', className)}>
       <div>
@@ -143,6 +145,13 @@ export function ShowFinances({ show, className }: { show: Show; className?: stri
           {formatSignedMoney(profit)}
         </dd>
       </div>
+      {f && (
+        <div className="col-span-3 text-xs text-muted-foreground">
+          {VENUES[f.venueId].name}: {f.attendance.toLocaleString('en-US')} / {f.capacity.toLocaleString('en-US')} at{' '}
+          {formatMoney(f.ticketPrice)} · tickets {formatMoney(f.tickets)} · merch {formatMoney(f.merch)} · TV{' '}
+          {formatMoney(f.broadcast)} · production −{formatMoney(f.production)} · rent −{formatMoney(f.venueRent)}
+        </div>
+      )}
     </dl>
   );
 }

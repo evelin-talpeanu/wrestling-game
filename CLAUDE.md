@@ -362,3 +362,13 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Joc nou:** `seedRegions`: acasă (regiunea promoției cu care are contract; agenții liberi: America de Nord) `+8`, vecinii la fel, restul `-12`; apoi popularitatea globală se recalculează.
 - **Profil:** popularitatea pe fiecare regiune. Booker → Schedule: regiunea PPV-ului.
 - **Salvare:** câmpurile noi sunt opționale; salvările vechi au aceeași popularitate peste tot până la primul show. Versiunea rămâne 15. (Tot acum: `Show.day` se validează și se păstrează la încărcare.)
+
+**Economie (Faza 16, `economyEngine.ts`, `VENUES` / `ECONOMY` în `balance.ts`)**
+- **Săli (`VenueId`):** Community Hall (800 locuri, chirie $1,000), Theater (2,500, $4,000), Arena (8,000, $15,000), Stadium (25,000, $50,000).
+- **Cererea de bilete:** `(prestige × 3 + putere de star × 5) × tip` (TV 1, PPV 2.5, House 0.4). Puterea de star = media popularității celor mai populari 4 participanți, în regiunea show-ului (Faza 15). La prețul `p`: `cerere × (20 / p)^1.3` (preț între $5 și $200, referință $20). Spectatori = `min(capacitate, cerere)`.
+- **Venituri:** bilete = spectatori × preț; merchandise = spectatori × 2 × (putere de star / 50); televiziune = formula veche de venit (§6.4) × tipul show-ului. `Show.revenue` = suma lor.
+- **Costuri la show:** producție (TV $4,000, PPV $12,000, House $500) și chiria sălii, scăzute imediat din bani. Salariile rămân la final de săptămână (`show.expenses`). `Show.finance` (`ShowFinance`) păstrează detaliile.
+- **Alegerea sălii:** jucătorul alege sala și prețul în Booker (`booking.venueId` / `ticketPrice`, păstrate de la un show la altul până la Run Show); fără alegere, `bestVenue` ia sala cu cel mai mare profit la prețul de referință. AI-ul și house show-urile folosesc mereu `bestVenue` și prețul de referință.
+- **Registru (`GameData.ledger`, `LedgerEntry { day, category, amount, label }`, ultimele 2000):** doar pentru jucător. Fiecare show adaugă Tickets, Merchandise, Broadcast, Production, Venue (costurile negative); finalul de săptămână adaugă house show-ul și `Wages`. Pagina Finances arată rapoarte pe săptămâni și pe luni calendaristice (`weeklyReport`, `monthlyReport`) și ultimele intrări.
+- **Profitul unui show (`lib/show.ts`):** venit − salarii − producție − chirie.
+- **Salvare:** câmpurile noi sunt opționale (salvările vechi pornesc cu registrul gol); versiunea rămâne 15.

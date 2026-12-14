@@ -19,6 +19,12 @@ import {
   SHOW_TYPES,
   REGION_IDS,
   type RegionId,
+  VENUE_IDS,
+  type VenueId,
+  LEDGER_CATEGORIES,
+  type LedgerCategory,
+  type LedgerEntry,
+  type ShowFinance,
   type PpvEvent,
   type Promotion,
   type Stable,
@@ -259,6 +265,10 @@ export function parseShow(raw: unknown, path = 'show'): Show {
   const day = optionalNum(o, 'day', path, 1, 1_000_000);
   if (day !== undefined) show.day = day;
   if (o.region !== undefined) show.region = oneOf<RegionId>(o, 'region', REGION_IDS, path);
+  if (o.venueId !== undefined) show.venueId = oneOf<VenueId>(o, 'venueId', VENUE_IDS, path);
+  const ticketPrice = optionalNum(o, 'ticketPrice', path, 0, 100_000);
+  if (ticketPrice !== undefined) show.ticketPrice = ticketPrice;
+  if (o.finance !== undefined) show.finance = parseShowFinance(o.finance, path + '.finance');
   return show;
 }
 
@@ -400,4 +410,33 @@ export function parseWorld(raw: unknown, path = 'world'): { startDate: string } 
   const startDate = str(o, 'startDate', path);
   if (parseIsoDate(startDate) === undefined) fail(`${path}.startDate`, 'expected a date YYYY-MM-DD from 1990-01-01 on');
   return { startDate };
+}
+
+/** Banii unui show (Faza 16). */
+export function parseShowFinance(raw: unknown, path = 'finance'): ShowFinance {
+  const o = obj(raw, path);
+  const money = (key: string) => num(o, key, path, -MAX_MONEY, MAX_MONEY);
+  return {
+    venueId: oneOf<VenueId>(o, 'venueId', VENUE_IDS, path),
+    ticketPrice: num(o, 'ticketPrice', path, 0, 100_000),
+    capacity: num(o, 'capacity', path, 0, 10_000_000),
+    demand: num(o, 'demand', path, 0, 100_000_000),
+    attendance: num(o, 'attendance', path, 0, 10_000_000),
+    tickets: money('tickets'),
+    merch: money('merch'),
+    broadcast: money('broadcast'),
+    production: money('production'),
+    venueRent: money('venueRent'),
+  };
+}
+
+/** O intrare din registrul financiar (Faza 16). */
+export function parseLedgerEntry(raw: unknown, path = 'ledger'): LedgerEntry {
+  const o = obj(raw, path);
+  return {
+    day: num(o, 'day', path, 1, 1_000_000),
+    category: oneOf<LedgerCategory>(o, 'category', LEDGER_CATEGORIES, path),
+    amount: num(o, 'amount', path, -MAX_MONEY, MAX_MONEY),
+    label: str(o, 'label', path),
+  };
 }

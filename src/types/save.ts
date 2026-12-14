@@ -1,4 +1,4 @@
-import type { Chemistry, Contract, Feud, Promotion, Segment, Show, Stable, TagTeam, Title, Wrestler } from './game';
+import type { Chemistry, Contract, Feud, LedgerEntry, Promotion, Segment, Show, Stable, TagTeam, Title, VenueId, Wrestler } from './game';
 import type { StatChanges } from './progression';
 import type { WorldEvent } from './world';
 
@@ -6,6 +6,8 @@ import type { WorldEvent } from './world';
 export interface BookingCard {
   showName: string;
   segments: Segment[]; // Ordinea de pe card: ultimul = Main Event
+  venueId?: VenueId;    // Faza 16; lipsă = sala recomandată
+  ticketPrice?: number; // Faza 16; lipsă = prețul de referință
 }
 
 /** Starea serializabilă a jocului (se salvează în localStorage și la Export JSON). */
@@ -27,6 +29,7 @@ export interface GameData {
   worldShows: Show[]; // Show-urile promoțiilor AI, în ordine cronologică (ultimele WORLD_SHOWS_KEPT)
   worldNews: WorldEvent[]; // Mișcările de contracte ale promoțiilor AI, în ordine cronologică (ultimele WORLD_NEWS_KEPT)
   lastShowChanges: StatChanges; // Schimbările aplicate de ultimul show rulat
+  ledger?: LedgerEntry[]; // Faza 16: registrul financiar al jucătorului (ultimele LEDGER_KEPT intrări)
   rngState: number; // Starea generatorului aleatoriu (uint32): același joc salvat continuă identic
 }
 

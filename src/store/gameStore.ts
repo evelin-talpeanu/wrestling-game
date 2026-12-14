@@ -39,9 +39,10 @@ import { advanceDay as advanceDayEngine, appearedIds, calculateWeeklyPayroll } f
 import { randomSeed, seededRng } from '@/engine/rng';
 import { playShow } from '@/engine/showPipeline';
 import { homeRegion, seedRegions } from '@/engine/regionEngine';
+import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
 import { titleInactivity, vacateTitles } from '@/engine/titleEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
-import type { Feud, RegionId, Segment, Show, ShowSchedule, Title } from '@/types/game';
+import type { Feud, RegionId, Segment, Show, ShowSchedule, Title, VenueId } from '@/types/game';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_STORAGE_KEY, SAVE_VERSION, serializeGame } from './saveGame';
 
@@ -51,6 +52,9 @@ type SegmentPatch = Partial<Omit<Segment, 'id' | 'rating' | 'notes'>>;
 
 interface GameActions {
   setShowName: (name: string) => void;
+  /** Faza 16: sala și prețul biletului pentru show-ul în lucru (undefined = automat). */
+  setVenue: (venueId: VenueId | undefined) => void;
+  setTicketPrice: (price: number | undefined) => void;
   addSegment: (type: Segment['type']) => void;
   updateSegment: (id: string, patch: SegmentPatch) => void;
   /** Atașează un manager (alt wrestler din roster) sau îl scoate (`undefined`). */
@@ -159,6 +163,7 @@ export function createInitialGameData(seed: number = randomSeed(), startDate: st
     worldShows: [],
     worldNews: [],
     lastShowChanges: {},
+    ledger: [],
   };
 }
 
@@ -181,6 +186,7 @@ export function pickGameData(s: GameData): GameData {
     worldShows: s.worldShows,
     worldNews: s.worldNews,
     lastShowChanges: s.lastShowChanges,
+    ...(s.ledger ? { ledger: s.ledger } : {}),
     rngState: s.rngState,
   };
 }
@@ -265,6 +271,18 @@ export const useGameStore = create<GameState>()(
         ...createInitialGameData(),
 
         setShowName: (showName) => set((s) => ({ booking: { ...s.booking, showName } })),
+
+        setVenue: (venueId) =>
+          set((s) => {
+            const { venueId: _old, ...rest } = s.booking;
+            return { booking: venueId ? { ...rest, venueId } : rest };
+          }),
+
+        setTicketPrice: (price) =>
+          set((s) => {
+            const { ticketPrice: _old, ...rest } = s.booking;
+            return { booking: price === undefined ? rest : { ...rest, ticketPrice: clampPrice(price) } };
+          }),
 
         addSegment: (type) => updateSegments((segs) => [...segs, newSegment(type)]),
 
@@ -443,6 +461,8 @@ export const useGameStore = create<GameState>()(
             type: showSlotOn(scheduleOf(promotion), s.currentDay)?.type ?? 'TV',
             day: s.currentDay,
             region: showSlotOn(scheduleOf(promotion), s.currentDay)?.ppv?.region ?? homeRegion(promotion),
+            ...(s.booking.venueId ? { venueId: s.booking.venueId } : {}),
+            ...(s.booking.ticketPrice !== undefined ? { ticketPrice: s.booking.ticketPrice } : {}),
           };
           const rng = seededRng(s.rngState);
           const outcome = playShow(
@@ -481,6 +501,7 @@ export const useGameStore = create<GameState>()(
             tagTeams: outcome.tagTeams,
             promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
             showHistory: [...s.showHistory, show],
+            ledger: [...(s.ledger ?? []), ...ledgerForShow(show, s.currentDay)].slice(-ECONOMY.ledgerKept),
             lastShowChanges: outcome.changes,
             worldNews: [...s.worldNews, ...injuryNews(outcome.injuries, promotion.id, draft.week)].slice(-WORLD_NEWS_KEPT),
             rngState: rng.state(),
@@ -615,14 +636,22 @@ export const useGameStore = create<GameState>()(
             chemistry: ai?.chemistry ?? base.chemistry,
             tagTeams: ai?.tagTeams ?? base.tagTeams,
             showHistory: house ? [...s.showHistory, house.show] : s.showHistory,
+            // Registrul: house show-ul și salariile săptămânii (Faza 16).
+            ledger: [
+              ...(s.ledger ?? []),
+              ...(house ? ledgerForShow(house.show, s.currentDay) : []),
+              ...(outcome.payroll !== 0
+                ? [{ day: s.currentDay, category: 'Wages' as const, amount: -outcome.payroll, label: 'Weekly wages' }]
+                : []),
+            ].slice(-ECONOMY.ledgerKept),
             // Membrii plecați ies din facțiuni; facțiunile rămase cu un singur membru se desființează.
             stables: pruneStables(s.stables, signing.contracts),
             titles,
             feuds,
             rngState: rng.state(),
             booking: {
+              ...s.booking,
               showName: keepName ? s.booking.showName : defaultNameOn(s, outcome.currentDay),
-              segments: s.booking.segments,
             },
           });
           const nameOf = (id: string) => s.wrestlers.find((w) => w.id === id)?.name ?? id;

@@ -259,9 +259,10 @@ describe('runAiWeek', () => {
     const show = out.shows[0];
     const aiAfter = out.promotions.find((p) => p.id === 'ai');
     const revenue = Math.round(calculateShowRevenue(ai.prestige, show?.overallRating ?? 0) * SHOW_TYPE_RULES.PPV.revenue);
-    expect(show?.revenue).toBe(revenue);
+    expect(show?.finance?.broadcast).toBe(revenue);
     expect(show?.expenses).toBe(calculateWeeklyPayroll(contracts, 'ai', new Set(roster.map((x) => x.id))));
-    expect(aiAfter?.money).toBe(ai.money + revenue - (show?.expenses ?? 0));
+    const f = show?.finance;
+    expect(aiAfter?.money).toBe(ai.money + (show?.revenue ?? 0) - (f?.production ?? 0) - (f?.venueRent ?? 0) - (show?.expenses ?? 0));
     expect(out.promotions.find((p) => p.id === 'player')).toBe(player);
   });
 

@@ -354,3 +354,23 @@ export const REGIONAL = {
   seedNeighbor: 0,     // la vecini la fel,
   seedFar: -12,        // în rest -12
 } as const;
+/** Economie (Faza 16). */
+export const VENUES = {
+  Hall: { name: 'Community Hall', capacity: 800, rent: 1000 },
+  Theater: { name: 'Theater', capacity: 2500, rent: 4000 },
+  Arena: { name: 'Arena', capacity: 8000, rent: 15000 },
+  Stadium: { name: 'Stadium', capacity: 25000, rent: 50000 },
+} as const;
+export const ECONOMY = {
+  fansPerPrestige: 3,     // Cererea de bilete: prestige × 3
+  fansPerStar: 5,         // + puterea de star a cardului × 5 (media celor mai populari 4, în regiunea show-ului)
+  starCount: 4,
+  demandMultiplier: { TV: 1, PPV: 2.5, House: 0.4 },
+  referencePrice: 20,     // La prețul acesta cererea e cea de bază
+  priceElasticity: 1.3,   // cerere × (referință / preț)^1.3
+  minPrice: 5,
+  maxPrice: 200,
+  merchPerFan: 2,         // Merchandise: spectatori × 2 × (putere de star / 50)
+  production: { TV: 4000, PPV: 12000, House: 500 },
+  ledgerKept: 2000,
+} as const;

@@ -4,7 +4,7 @@ import { RatingBadge } from '@/components/RatingBadge';
 import { SegmentResultList, ShowFinances } from '@/components/ShowCard';
 import { formatCalendar } from '@/engine/calendar';
 import { formatMoney, formatSignedMoney } from '@/lib/format';
-import { showProfit } from '@/lib/show';
+import { showCosts, showProfit } from '@/lib/show';
 import { cn } from '@/lib/utils';
 import { useGameStore } from '@/store/gameStore';
 
@@ -69,7 +69,7 @@ export function ShowHistoryPage() {
                 </div>
                 <div className="hidden text-right text-sm sm:block">
                   <div className="text-muted-foreground">
-                    {formatMoney(show.revenue ?? 0)} − {formatMoney(show.expenses ?? 0)}
+                    {formatMoney(show.revenue ?? 0)} − {formatMoney(showCosts(show))}
                   </div>
                 </div>
                 <div

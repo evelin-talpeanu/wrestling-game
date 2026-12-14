@@ -6,6 +6,7 @@ import {
   parseSegment,
   parseFeud,
   parseShow,
+  parseLedgerEntry,
   defaultGimmick,
   parseStable,
   parseTagTeam,
@@ -15,7 +16,8 @@ import {
 import { seedChemistry, seedContracts, seedTagTeams, seedTitles, seedWrestlers } from '@/data';
 import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
 import { isRngState, randomSeed } from '@/engine/rng';
-import type { Chemistry, Contract, Title, TitleTier, Wrestler } from '@/types/game';
+import { VENUE_IDS, type Chemistry, type Contract, type Title, type TitleTier, type VenueId, type Wrestler } from '@/types/game';
+import { clampPrice } from '@/engine/economyEngine';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
 import { INCIDENT_TYPES, WORLD_EVENT_KINDS, type IncidentType, type WorldEvent, type WorldEventKind } from '@/types/world';
@@ -325,13 +327,21 @@ function validateGameData(d: RawData): GameData {
     stables: parseList(d.stables, parseStable, 'stables'),
     feuds: parseList(d.feuds, parseFeud, 'feuds'),
     negotiationLocks: parseLocks(d.negotiationLocks),
-    booking: { showName: booking.showName, segments: parseList(booking.segments, parseSegment, 'booking.segments') },
+    booking: {
+      showName: booking.showName,
+      segments: parseList(booking.segments, parseSegment, 'booking.segments'),
+      ...(VENUE_IDS.some((v) => v === booking.venueId) ? { venueId: booking.venueId as VenueId } : {}),
+      ...(typeof booking.ticketPrice === 'number' && Number.isFinite(booking.ticketPrice)
+        ? { ticketPrice: clampPrice(booking.ticketPrice) }
+        : {}),
+    },
     showHistory: parseList(d.showHistory, parseShow, 'showHistory'),
     worldShows: parseList(d.worldShows, parseShow, 'worldShows'),
     worldNews: parseWorldNews(d.worldNews),
     lastShowChanges: parseChanges(d.lastShowChanges),
     rngState: parseRngState(d.rngState),
   };
+  if (d.ledger !== undefined) data.ledger = parseList(d.ledger, parseLedgerEntry, 'ledger');
 
   if (!data.promotions.some((p) => p.id === data.playerPromotionId)) {
     throw new Error('Invalid save: player promotion not found');

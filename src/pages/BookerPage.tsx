@@ -9,6 +9,7 @@ import { validateCard } from '@/engine/bookingValidation';
 import { signedIds } from '@/engine/contractEngine';
 import { formatDate, nextShow } from '@/engine/calendar';
 import { ScheduleCard } from '@/components/ScheduleCard';
+import { VenueCard } from '@/components/VenueCard';
 import { playerTitlesOf, selectSchedule, selectTodayShow, useGameStore } from '@/store/gameStore';
 
 export function BookerPage() {
@@ -108,6 +109,8 @@ export function BookerPage() {
       )}
 
       <ScheduleCard />
+
+      <VenueCard />
 
       <label className="block max-w-md space-y-1.5">
         <span className="text-sm font-medium">Show name</span>

@@ -12,9 +12,10 @@ import type {
 import { isLastDayOfWeek, weekOfDay, WEEKS_PER_YEAR } from './calendar';
 import { isNonFinish, winnerIdsOf } from './sidesEngine';
 import { average } from './utils';
-import { AIMS, ANGLE_OUTCOMES, PROGRESSION, RUN_IN, SHOW_TYPE_RULES, STIPULATION_RULES, STORY } from './balance';
+import { AIMS, ANGLE_OUTCOMES, PROGRESSION, RUN_IN, STIPULATION_RULES, STORY } from './balance';
 import { weeklyRecovery } from './injuryEngine';
 import { spreadPopularity } from './regionEngine';
+import { calculateShowFinance } from './economyEngine';
 
 export { PROGRESSION } from './balance';
 
@@ -233,7 +234,10 @@ export function processShow({ show, wrestlers, promotion, contracts }: ShowProce
   const rating = show.overallRating ?? 0;
   const type = show.type ?? 'TV';
   // Faza 14: PPV-ul aduce mai mulți bani, house show-ul mai puțini; salariile se plătesc o dată, cu show-ul principal.
-  const revenue = Math.round(calculateShowRevenue(promotion.prestige, rating) * SHOW_TYPE_RULES[type].revenue);
+  // Faza 16: bilete + merchandise + televiziune; producția și chiria sălii se plătesc la show.
+  const finance = calculateShowFinance(show, wrestlers, promotion);
+  const revenue = finance.tickets + finance.merch + finance.broadcast;
+  const costs = finance.production + finance.venueRent;
   const house = type === 'House';
   const expenses = house ? 0 : calculateWeeklyPayroll(contracts, promotion.id, appearedIds(show));
   const progression = applyShowProgression(wrestlers, show);
@@ -246,12 +250,12 @@ export function processShow({ show, wrestlers, promotion, contracts }: ShowProce
       })
     : progression.wrestlers;
   return {
-    show: { ...show, revenue, expenses },
+    show: { ...show, revenue, expenses, finance },
     wrestlers: progressed,
     changes: progression.changes,
     promotion: {
       ...promotion,
-      money: promotion.money + revenue,
+      money: promotion.money + revenue - costs,
       prestige: house ? promotion.prestige : updatePrestige(promotion.prestige, rating),
     },
   };

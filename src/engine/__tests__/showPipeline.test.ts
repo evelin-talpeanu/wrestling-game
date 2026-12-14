@@ -53,7 +53,8 @@ describe('playShow', () => {
     // Bani: venitul intră, salariile sunt trecute ca expenses.
     expect(out.show.revenue).toBeGreaterThan(0);
     expect(out.show.expenses).toBe(Math.round((1300 * 12) / 52) * 3);
-    expect(out.promotion.money).toBe(promotion.money + (out.show.revenue ?? 0));
+    const f = out.show.finance;
+    expect(out.promotion.money).toBe(promotion.money + (out.show.revenue ?? 0) - (f?.production ?? 0) - (f?.venueRent ?? 0));
   });
 
   it('does not mutate its input', () => {

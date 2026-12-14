@@ -102,9 +102,9 @@ describe('show types: money and progression', () => {
 
   it('PPV earns ×2.5, a house show ×0.4 and pays no wages', () => {
     const base = calculateShowRevenue(promotion.prestige, 60);
-    expect(processShow({ show: show('PPV'), wrestlers, promotion, contracts }).show.revenue).toBe(base * SHOW_TYPE_RULES.PPV.revenue);
+    expect(processShow({ show: show('PPV'), wrestlers, promotion, contracts }).show.finance?.broadcast).toBe(base * SHOW_TYPE_RULES.PPV.revenue);
     const house = processShow({ show: show('House'), wrestlers, promotion, contracts });
-    expect(house.show.revenue).toBe(Math.round(base * SHOW_TYPE_RULES.House.revenue));
+    expect(house.show.finance?.broadcast).toBe(Math.round(base * SHOW_TYPE_RULES.House.revenue));
     expect(house.show.expenses).toBe(0);
   });
 

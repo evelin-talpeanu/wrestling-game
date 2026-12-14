@@ -243,9 +243,12 @@ describe('processShow', () => {
 
   it('adds revenue, records expenses, updates prestige and roster', () => {
     const out = processShow({ show, wrestlers: roster, promotion, contracts });
-    expect(out.show.revenue).toBe(8000);
+    const f = out.show.finance;
+    expect(f?.broadcast).toBe(8000);
+    expect(out.show.revenue).toBe((f?.tickets ?? 0) + (f?.merch ?? 0) + 8000);
     expect(out.show.expenses).toBe(1200 + 600);
-    expect(out.promotion.money).toBe(18_000); // salariile se scad la Advance Week
+    // Salariile se scad la Advance Week; producția și sala la show (Faza 16).
+    expect(out.promotion.money).toBe(10_000 + (out.show.revenue ?? 0) - (f?.production ?? 0) - (f?.venueRent ?? 0));
     expect(out.promotion.prestige).toBe(46);
     expect(byId(out.wrestlers, 'a').popularity).toBe(52);
     expect(out.changes.a).toEqual({ popularity: 2, momentum: 5, fatigue: 8 });
