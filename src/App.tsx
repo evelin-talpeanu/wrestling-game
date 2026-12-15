@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from '@/components/AppLayout';
 import { BookerPage } from '@/pages/BookerPage';
 import { BroadcastingPage } from '@/pages/BroadcastingPage';
@@ -20,7 +20,7 @@ import { WrestlerProfilePage } from '@/pages/WrestlerProfilePage';
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/roster" replace />} />
@@ -44,6 +44,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/roster" replace />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </HashRouter>
   );
 }

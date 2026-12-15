@@ -6,6 +6,8 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Căi relative: build-ul se încarcă din fișier local în Electron (file://).
+  base: './',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

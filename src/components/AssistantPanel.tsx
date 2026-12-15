@@ -1,6 +1,6 @@
 import { Lightbulb, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { nextShow } from '@/engine/calendar';
@@ -11,6 +11,7 @@ import { selectCurrentWeek, selectSchedule, selectStartWeek, useGameStore } from
 /** Faza W3: sugestiile asistentului (Booker și rezultatele show-ului). Doar sugestii: le aplici, le ascunzi sau le ignori. */
 export function AssistantPanel() {
   const navigate = useNavigate();
+  const location = useLocation();
   const week = useGameStore(selectCurrentWeek);
   const startWeek = useGameStore(selectStartWeek);
   const day = useGameStore((s) => s.currentDay);
@@ -59,7 +60,7 @@ export function AssistantPanel() {
     else if (a.type === 'bookMatch') {
       addMatch(a.wrestlerIds, a.titleId);
       setMessage('Added to the card: pick the winner in the Booker.');
-      if (!window.location.pathname.startsWith('/booker')) navigate('/booker');
+      if (!location.pathname.startsWith('/booker')) navigate('/booker');
     } else {
       const errors = startFeud(a.wrestlerIds);
       setMessage(errors.length > 0 ? errors.join(' ') : 'The rivalry is back: see the Feuds page.');
