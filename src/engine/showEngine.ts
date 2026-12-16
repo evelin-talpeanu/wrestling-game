@@ -1,3 +1,4 @@
+import { creativeAngleModifier } from './creativeEngine';
 import { partnersModifier } from './relationshipEngine';
 import { mainEventPerceptionModifier } from './sizeEngine';
 import { applyCommentary, crewSegmentModifier } from './staffEngine';
@@ -110,6 +111,10 @@ export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: R
   const partners = partnersModifier(segment, ctx.relationships);
   rating += partners.modifier;
   notes.push(...partners.notes);
+  // Faza W4: energia creativă (doar angle-urile).
+  const creative = creativeAngleModifier(segment, ctx.creativeEnergy);
+  rating += creative.modifier;
+  if (creative.note) notes.push(`${creative.note} (${signed(creative.modifier)})`);
 
   return { rating: clampRating(rating), notes };
 }

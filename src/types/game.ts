@@ -405,8 +405,8 @@ export interface Show {
 }
 
 /** Personalul (după TEW IX): arbitri, comentatori și road agents. */
-export type StaffRole = 'Referee' | 'PlayByPlay' | 'Colour' | 'RoadAgent' | 'Booker';
-export const STAFF_ROLES: readonly StaffRole[] = ['Referee', 'PlayByPlay', 'Colour', 'RoadAgent', 'Booker'];
+export type StaffRole = 'Referee' | 'PlayByPlay' | 'Colour' | 'RoadAgent' | 'Booker' | 'Writer';
+export const STAFF_ROLES: readonly StaffRole[] = ['Referee', 'PlayByPlay', 'Colour', 'RoadAgent', 'Booker', 'Writer'];
 
 export interface StaffMember {
   id: string;

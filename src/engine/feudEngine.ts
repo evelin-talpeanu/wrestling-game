@@ -1,3 +1,4 @@
+import { creativeHeatFactor } from './creativeEngine';
 import { expectationHeat } from './rivalryEngine';
 import type { Feud, Segment, Show, Wrestler } from '@/types/game';
 import { FEUDS, STORYLINE } from './balance';
@@ -109,6 +110,7 @@ export function applyShowHeat(
   show: Show,
   feuds: readonly Feud[],
   wrestlers: readonly Wrestler[],
+  creativeEnergy?: number,
 ): { show: Show; feuds: Feud[] } {
   const nameOf = (id: string) => wrestlers.find((w) => w.id === id)?.name ?? id;
   let next: Feud[] = [...feuds];
@@ -118,7 +120,9 @@ export function applyShowHeat(
     if (!feud || segment.rating === undefined) return segment;
     // Faza W2: un feud reluat se compară cu amintirea rivalității.
     const expected = expectationHeat(feud, segment);
-    const change = segmentHeatChange(segment) + expected.change;
+    // Faza W4: o echipă creativă obosită construiește storyline-urile mai încet (doar câștigurile).
+    const raw = segmentHeatChange(segment) + expected.change;
+    const change = raw > 0 ? Math.round(raw * creativeHeatFactor(creativeEnergy)) : raw;
     const updated: Feud = { ...feud, heat: clampHeat(feud.heat + change) };
     next = next.map((f) => (f.id === updated.id ? updated : f));
     const [a, b] = feud.wrestlerIds.map(nameOf);

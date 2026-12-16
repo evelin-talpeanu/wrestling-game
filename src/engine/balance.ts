@@ -782,3 +782,24 @@ export const SUGGESTIONS = {
   unusedShown: 2,
   hideWeeks: 4,
 } as const;
+
+/** Echipa creativă și energia creativă (Faza W4). */
+export const CREATIVE = {
+  start: 100,
+  inspiredAt: 80,
+  inspiredBonus: 1,
+  tiredBelow: 40,
+  burntBelow: 20,
+  maxPenalty: 4,
+  /** Costul unui show: 8 + repetările din ultimele 4 săptămâni, cel mult 30. */
+  windowWeeks: 4,
+  baseCost: 8,
+  repeatPairCost: 3,
+  repeatAngleCost: 2,
+  repeatStipCost: 2,
+  maxCost: 30,
+  /** Refacerea pe săptămână: 6 + calitatea scriitorilor / 8; fără scriitori 4. */
+  regenBase: 6,
+  regenDivisor: 8,
+  regenWithoutWriters: 4,
+} as const;

@@ -1,3 +1,4 @@
+import { clampEnergy, CREATIVE, showCreativeCost, weeklyCreativeRegen, writersQuality } from '@/engine/creativeEngine';
 import { reviveFeuds, rivalRespect, rivalryNews, updateRivalries } from '@/engine/rivalryEngine';
 import { archiveFeuds, archiveShows, crownLegends, emptyHistory, trackPeakHeat } from '@/engine/historyEngine';
 import { assistantBook as assistantBookEngine, type AssistantMode } from '@/engine/assistantEngine';
@@ -299,6 +300,7 @@ export function pickGameData(s: GameData): GameData {
     ...(s.history ? { history: s.history } : {}),
     ...(s.startWeek !== undefined ? { startWeek: s.startWeek } : {}),
     ...(s.hiddenSuggestions ? { hiddenSuggestions: s.hiddenSuggestions } : {}),
+    ...(s.creativeEnergy !== undefined ? { creativeEnergy: s.creativeEnergy } : {}),
     ...(s.companyRelations ? { companyRelations: s.companyRelations } : {}),
     ...(s.loans ? { loans: s.loans } : {}),
     ...(s.firstRefusal ? { firstRefusal: s.firstRefusal } : {}),
@@ -332,6 +334,11 @@ function appearedInShows(shows: readonly Show[]): Set<string> {
 }
 
 /** Show-ul principal rulat azi. O salvare veche (fără `day`) are un singur show, care ține toată săptămâna. */
+/** Faza W4: energia creativă a jucătorului (lipsă = plină). */
+export function selectCreativeEnergy(s: GameData): number {
+  return s.creativeEnergy ?? CREATIVE.start;
+}
+
 export function selectTodayShow(s: GameData): Show | undefined {
   return weekShowsOf(s).find((show) => show.day === undefined || show.day === s.currentDay);
 }
@@ -641,6 +648,7 @@ export const useGameStore = create<GameState>()(
               stables: s.stables,
               crew: crewOf(s.staff ?? [], promotion.id),
               relationships: s.relationships ?? [],
+              creativeEnergy: selectCreativeEnergy(s),
             },
             rng.next,
           );
@@ -683,6 +691,8 @@ export const useGameStore = create<GameState>()(
               ...rivalryNews(rivalsOfShow.recognized, revivedShow.revivals, promotion.id, draft.week),
             ].slice(-WORLD_NEWS_KEPT),
             relationships: rivalRespect(s.relationships ?? [], rivalsOfShow.recognized, outcome.wrestlers),
+            // Faza W4: show-ul consumă din energia creativă (mai mult când se repetă).
+            creativeEnergy: clampEnergy(selectCreativeEnergy(s) - showCreativeCost(show, s.showHistory).cost),
             rngState: rng.state(),
             // Cardul se golește după fiecare show, pentru următorul show din program.
             booking: { showName: defaultNameOn(s, s.currentDay + 1), segments: [] },
@@ -1022,6 +1032,8 @@ export const useGameStore = create<GameState>()(
             stables: pruneStablesByContract(s.stables, contracts),
             titles,
             feuds: revived.feuds,
+            // Faza W4: echipa creativă își reface energia.
+            creativeEnergy: clampEnergy(selectCreativeEnergy(s) + weeklyCreativeRegen(writersQuality(s.staff ?? [], s.playerPromotionId))),
             rngState: rng.state(),
             booking: {
               ...s.booking,

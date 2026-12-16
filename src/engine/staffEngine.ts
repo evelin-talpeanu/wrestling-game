@@ -11,6 +11,7 @@ export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   Colour: 'Colour commentator',
   RoadAgent: 'Road agent',
   Booker: 'Assistant booker',
+  Writer: 'Writer',
 };
 
 /** Cel mai bun membru al personalului unei promoții într-un rol (după scorul rolului). */

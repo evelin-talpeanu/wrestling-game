@@ -16,6 +16,7 @@ export interface SimulationContext {
   stables?: readonly Stable[];   // Pentru bonusul facțiunilor
   showType?: ShowType;           // Faza 14: bonusurile de PPV (setat de runShow)
   crew?: Crew;                   // Personalul show-ului; lipsă = fără efect (teste, previziuni vechi)
+  creativeEnergy?: number;       // Faza W4: energia creativă (angle-urile); lipsă = fără efect
   relationships?: readonly Relationship[]; // Relațiile dintre wrestleri (partenerii din meci); lipsă = fără efect
 }
 

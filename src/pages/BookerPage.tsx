@@ -1,3 +1,4 @@
+import { CreativeCard } from '@/components/CreativeCard';
 import { AssistantPanel } from '@/components/AssistantPanel';
 import { assistantReach } from '@/engine/assistantEngine';
 import { bestIn } from '@/engine/staffEngine';
@@ -17,7 +18,7 @@ import { signedIds } from '@/engine/contractEngine';
 import { formatDate, nextShow } from '@/engine/calendar';
 import { ScheduleCard } from '@/components/ScheduleCard';
 import { VenueCard } from '@/components/VenueCard';
-import { playerTitlesOf, selectPlayerPromotion, selectSchedule, selectTodayShow, selectBookableIds, useGameStore } from '@/store/gameStore';
+import { playerTitlesOf, selectPlayerPromotion, selectSchedule, selectTodayShow, selectBookableIds, selectCreativeEnergy, useGameStore } from '@/store/gameStore';
 
 export function BookerPage() {
   const navigate = useNavigate();
@@ -25,6 +26,7 @@ export function BookerPage() {
   const booking = useGameStore((s) => s.booking);
   const day = useGameStore((s) => s.currentDay);
   const todayShow = useGameStore(selectTodayShow);
+  const creativeEnergy = useGameStore(selectCreativeEnergy);
   const schedule = useGameStore(selectSchedule);
   const next = useMemo(() => nextShow(day, schedule), [day, schedule]);
   const setShowName = useGameStore((s) => s.setShowName);
@@ -84,10 +86,11 @@ export function BookerPage() {
         stables,
         crew: crewOf(staff ?? [], promotion.id),
         relationships: relationships ?? [],
+        creativeEnergy,
       },
       valid,
     );
-  }, [promotion, segments, segmentErrors, booking.showName, next, wrestlers, chemistry, allTitles, feuds, showHistory, tagTeams, stables, staff]);
+  }, [promotion, segments, segmentErrors, booking.showName, next, wrestlers, chemistry, allTitles, feuds, showHistory, tagTeams, stables, staff, relationships, creativeEnergy]);
   const nextIsPpv = next?.type === 'PPV';
   const canRun = cardValid && showToday;
 
@@ -163,6 +166,7 @@ export function BookerPage() {
       </div>
 
       <AssistantPanel />
+      <CreativeCard />
 
       <Card>
         <CardContent className="flex flex-wrap items-center gap-2 text-sm">

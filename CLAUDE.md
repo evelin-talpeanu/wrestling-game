@@ -563,3 +563,12 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Ascundere:** `hideSuggestion` salvează în `GameData.hiddenSuggestions` (id → săptămâna); o sugestie ascunsă revine după 4 săptămâni dacă e tot valabilă. Id-ul se schimbă când situația se schimbă (titlul e apărat, apare un show nou).
 - **UI:** cardul Assistant din Booker (`AssistantPanel`). `addSuggestedMatch` pune meciul pe card (câștigătorul îl alege jucătorul; un meci existent pentru același titlu e înlocuit).
 - **Salvare:** câmpul e opțional; versiunea rămâne 15.
+
+**Echipa creativă și energia creativă (Faza W4 din `ROADMAP_WISHLIST.md`, `creativeEngine.ts`, `CREATIVE` în `balance.ts`)**
+- **Scriitori:** `StaffRole` `Writer`, angajați ca restul personalului. Seed ficțional: Iris Kade la CHW (62), Owen Sallow (74) și Mira Banks (60) la Apex, Tomas Reed (55) la Undertow, plus trei liberi (Cleo Vance 78, Ned Harlow 58, Lila Fenn 44). AI-ul nu angajează scriitori. Calitatea echipei (`writersQuality`) = media celor mai buni 2 scriitori ai promoției.
+- **Energia (`GameData.creativeEnergy`, 0-100, lipsă = 100):** doar pentru promoția jucătorului; AI-ul nu e afectat.
+- **Consum (`showCreativeCost`, după fiecare show al jucătorului):** 8, plus 3 pentru fiecare meci cu o pereche de adversari care s-a mai întâlnit în ultimele 4 săptămâni, 2 pentru fiecare tip de angle repetat în același show și 2 pentru fiecare stipulație folosită și în ultimele 4 săptămâni; cel mult 30.
+- **Refacere (`weeklyCreativeRegen`, la final de săptămână):** `6 + calitatea / 8` (de exemplu +14 cu scriitori de 64); fără scriitori +4.
+- **Efecte (prin `ShowPipelineInput.creativeEnergy` → `SimulationContext.creativeEnergy`):** de la 80 (Inspired) angle-urile primesc +1; între 40 și 79 (Fresh) nimic; sub 40 (Tired, sub 20 Burnt out) angle-urile pierd `(40 - energie) / 10`, cel mult 4 („The writing felt stale.”), iar câștigurile de heat din `applyShowHeat` se înmulțesc cu `0.5 + energie / 80` (pierderile rămân întregi). Meciurile nu sunt atinse. Previziunea din Booker folosește energia curentă.
+- **UI:** cardul de energie creativă din Booker (bara, starea, efectul, refacerea pe săptămână și cât costă cardul în lucru, cu repetările); pagina Staff are rolul Writer.
+- **Salvare:** câmpul e opțional; o salvare veche pornește cu energia plină. Versiunea rămâne 15.

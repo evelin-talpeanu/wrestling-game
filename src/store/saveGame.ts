@@ -382,6 +382,7 @@ function validateGameData(d: RawData): GameData {
     data.companyRelations = { ...COMPANIES.seed };
   }
   if (d.history !== undefined) data.history = parseHistory(d.history);
+  if (typeof d.creativeEnergy === 'number' && Number.isFinite(d.creativeEnergy)) data.creativeEnergy = Math.max(0, Math.min(100, d.creativeEnergy));
   if (isObject(d.hiddenSuggestions)) {
     const hidden: Record<string, number> = {};
     for (const [id, w] of Object.entries(d.hiddenSuggestions)) if (typeof w === 'number' && Number.isFinite(w)) hidden[id] = w;

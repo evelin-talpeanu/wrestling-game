@@ -66,6 +66,7 @@ export interface ShowPipelineInput {
   tagTeams?: readonly TagTeam[]; // Experiența echipelor (Faza 11)
   stables?: readonly Stable[];   // Bonusul facțiunilor (Faza 11)
   crew?: Crew;                   // Personalul show-ului (arbitru, road agent, comentatori); lipsă = fără efect
+  creativeEnergy?: number;       // Faza W4: energia creativă a promoției (0-100); lipsă = fără efect
   relationships?: readonly Relationship[]; // Relațiile dintre wrestleri; lipsă = fără efect
 }
 

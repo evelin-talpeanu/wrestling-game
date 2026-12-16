@@ -16,6 +16,7 @@ const ROLE_EFFECT: Record<StaffRole, string> = {
   PlayByPlay: `with colour: ±${50 / STAFF.commentaryDivisor} on TV and PPV ratings; nobody: −20%`,
   Colour: 'averaged with play-by-play',
   Booker: 'books cards in the Booker; skill decides how much he uses storylines and style',
+  Writer: 'the creative team: the two best writers decide how fast creative energy comes back',
 };
 
 /** Personalul (după TEW IX): arbitri, comentatori și road agents. */

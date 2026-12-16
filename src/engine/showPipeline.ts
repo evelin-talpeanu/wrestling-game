@@ -34,9 +34,9 @@ export function playShow(input: ShowPipelineInput, rng: Rng = Math.random): Show
   const tagTeams = input.tagTeams ?? [];
   const stables = input.stables ?? [];
   const crew = input.crew;
-  const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds, recentShows, tagTeams, stables, ...(crew ? { crew } : {}), ...(input.relationships ? { relationships: input.relationships } : {}) }, rng);
+  const rated = runShow(draft, { wrestlers, promotion, chemistry, titles, feuds, recentShows, tagTeams, stables, ...(crew ? { crew } : {}), ...(input.relationships ? { relationships: input.relationships } : {}), ...(input.creativeEnergy !== undefined ? { creativeEnergy: input.creativeEnergy } : {}) }, rng);
   const withTitles = processTitleMatches(rated, titles, wrestlers);
-  const withHeat = applyShowHeat(withTitles.show, feuds, wrestlers);
+  const withHeat = applyShowHeat(withTitles.show, feuds, wrestlers, input.creativeEnergy);
   const outcome = processShow({ show: withHeat.show, wrestlers, promotion, contracts });
   const hurt = applyShowInjuries(outcome.show, wrestlers, outcome.wrestlers, withTitles.titles, rng);
   const angles = applyAngleOutcomes(hurt.show, hurt.wrestlers, withHeat.feuds);
@@ -82,6 +82,7 @@ export function previewCard(
       stables: input.stables ?? [],
       ...(input.crew ? { crew: input.crew } : {}),
       ...(input.relationships ? { relationships: input.relationships } : {}),
+      ...(input.creativeEnergy !== undefined ? { creativeEnergy: input.creativeEnergy } : {}),
     },
     () => 0.5,
   );
