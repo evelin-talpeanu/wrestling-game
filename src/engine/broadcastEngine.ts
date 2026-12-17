@@ -68,9 +68,9 @@ export function quoteDeal(
   const p = MEDIA_PARTNERS[partnerId];
   if (prestige < p.minPrestige || regions.length === 0) return undefined;
   const duration = MEDIA.durationFactor[months];
-  if (p.type === 'PPV') return Math.max(8, Math.round(MEDIA.ppvShare * (p.fame / 100) * duration));
-  const fee = MEDIA.baseFee[p.type] * (p.fame / 100) * regionReach(regions) * (MEDIA.prestigeBase + prestige / 100) * duration;
-  return Math.round(fee / 100) * 100;
+  if (p.type === 'PPV') return Math.max(15, Math.round(MEDIA.ppvShare * (p.fame / 100) * duration));
+  const fee = MEDIA.baseFee[p.type] * (p.fame / 100) * regionReach(regions) * Math.pow(prestige / 100, MEDIA.prestigeExponent) * duration;
+  return Math.round(fee / 1000) * 1000;
 }
 
 /** Semnează un contract media; returnează eroarea sau promoția nouă. */
@@ -130,7 +130,7 @@ export function broadcastIncome(
   }
   const tvDeals = deals.filter((d) => partnerType(d.partnerId) !== 'PPV');
   if (tvDeals.length === 0) {
-    return { amount: Math.round(promotion.prestige * OWN_MEDIA.perPrestige + rating * OWN_MEDIA.perRating), source: 'Own' };
+    return { amount: Math.round(OWN_MEDIA.perPrestigeCube * Math.pow(promotion.prestige / 10, 3) + rating * OWN_MEDIA.perRating), source: 'Own' };
   }
   return { amount: tvDeals.reduce((sum, d) => sum + d.fee, 0), source: 'Deals' };
 }

@@ -31,7 +31,8 @@ După reparații: 0 erori, 260 de show-uri jucate din 260 și salvarea se reînc
    - Cauza 1: cererea de bilete e mică. `(prestige × 3 + star × 5)` dă cam 620 de spectatori la TV, deci **Community Hall (800 de locuri) e mereu cea mai bună sală**. Theater, Arena și Stadium nu se umplu niciodată.
    - Cauza 2: costul de producție crește cu mărimea companiei (Titanic ×3 = $12,000 pe show), dar biletele rămân limitate la 800. Succesul face compania mai săracă.
    - Cauza 3: fără contracte media, streamingul propriu aduce puțin. Un contract TV ajută, dar nu acoperă diferența.
-2. **Nu există faliment.** Banii pot coborî la −1.1M fără nicio consecință.
+   - **Reparat ulterior:** cererea e acum `prestige² × 0.15 + star × 6`. La re-rulare, CHW umple un teatru la fiecare show TV și câștigă +0.6..0.9M pe an la vârf (bilete 1.85M, salarii −0.8..1M, producție −0.6M).
+2. **Nu există faliment.** Banii pot coborî la −1.1M fără nicio consecință. **Reparat ulterior:** o companie pe minus pierde 1 prestigiu pe săptămână, iar wrestlerii ei 1 moral.
 3. **AI-ul acumulează fără limită.**
    - Apex ajunge la $18.8M și 41-72 de wrestleri, Undertow la $12M.
    - Rosterul AI nu are plafon, deci AI-ul semnează aproape tot ce e valoros.
@@ -59,3 +60,23 @@ Jucătorul automat e simplu:
 Problemele 1-6 nu depind însă de jucător.
 
 Scriptul de simulare a fost temporar și nu e în repo.
+
+## Recalibrare la scară reală (după raport)
+
+Economia a fost recalibrată pe cifrele reale din 2024 (detalii în CLAUDE.md, secțiunea "Economie la scară reală").
+
+| Reper real (2024) | Cifră reală | În joc acum |
+|---|---|---|
+| WWE, spectatori la TV | ~10,900 | prestigiu 90: ~11,000 |
+| AEW Dynamite | 2,700-4,100 | prestigiu 72: ~4,000 |
+| TNA | 750-1,600 | prestigiu 45: ~1,000 |
+| Indie | 100-500 | prestigiu 20: ~250 |
+| Bilet mediu WWE / AEW | ~$73 / ~$51 | $69 / $58 |
+| AEW, salariu mediu | ~$540k pe an | main eventer la prestigiu 72: ~$1M pe an |
+
+Simularea de 5 ani rulată din nou (seed 777 și 31337), 0 erori:
+- CHW pornește cu $6M, câștigă $2.5-2.7M în primul an și ~$34-40M în anul 5, după ce urcă la prestigiu ~90 (sală Theater la început, Arena din anul 2).
+- Apex se oprește la ~$272M (rezerva Huge plus dividende), în loc de $1.6 miliarde înainte.
+- Prestigiul urcă mai încet: CHW 47 → 57 → 70 → 83 → 91 în 5 ani.
+
+Rămân deschise: rosterele AI fără limită (până la ~78), moralul mondial care scade (~23), inflația de rating la AI și titlurile tag AI.

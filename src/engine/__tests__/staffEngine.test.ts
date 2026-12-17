@@ -74,12 +74,12 @@ describe('staff', () => {
   });
 
   it('wages, hiring, firing and orphans', () => {
-    expect(staffAskingWage({ skill: 70 })).toBe(2400);
+    expect(staffAskingWage({ skill: 70 })).toBe(8000);
     const staff = [member('x', 'Referee', 70), member('y', 'Colour', 50, 'p')];
     const hired = hireStaff(staff, 'x', 'p');
-    expect(hired[0]).toMatchObject({ promotionId: 'p', wagePerMonth: 2400 });
+    expect(hired[0]).toMatchObject({ promotionId: 'p', wagePerMonth: 8000 });
     const paid = payStaff([{ ...makePromotion(0.5), id: 'p', money: 10_000 }], hired);
-    expect(paid.paid.p).toBe(Math.round((2400 * 12) / 52) + Math.round((2600 * 12) / 52));
+    expect(paid.paid.p).toBe(Math.round((8000 * 12) / 52) + Math.round((2600 * 12) / 52));
     const fired = fireStaff(hired, 'y');
     expect(fired.severance).toBe(Math.round((2600 * 12) / 52) * 4);
     expect(fired.staff[1]?.promotionId).toBeUndefined();

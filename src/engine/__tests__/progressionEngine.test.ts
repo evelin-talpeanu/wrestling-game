@@ -205,6 +205,11 @@ describe('finances', () => {
     expect(updatePrestige(45, 36)).toBe(45);
     expect(updatePrestige(100, 100)).toBe(100);
     expect(updatePrestige(0, 0)).toBe(0);
+    // Scară reală: cel mult o creștere la 4 săptămâni, și doar cu vedete la nivelul prestigiului.
+    expect(updatePrestige(45, 60, { week: 10, lastGainWeek: 8, ceiling: 60 })).toBe(45);
+    expect(updatePrestige(45, 60, { week: 12, lastGainWeek: 8, ceiling: 60 })).toBe(46);
+    expect(updatePrestige(45, 60, { week: 12, ceiling: 40 })).toBe(45);
+    expect(updatePrestige(45, 30, { week: 10, lastGainWeek: 9, ceiling: 10 })).toBe(44);
   });
 
   const contract = (id: string, type: Contract['type'], wagePerMonth: number, promotionId = 'p'): Contract => ({
@@ -244,7 +249,7 @@ describe('processShow', () => {
   it('adds revenue, records expenses, updates prestige and roster', () => {
     const out = processShow({ show, wrestlers: roster, promotion, contracts });
     const f = out.show.finance;
-    expect(f?.broadcast).toBe(45 * 40 + 70 * 20); // streaming, fără contract TV (Faza 17)
+    expect(f?.broadcast).toBe(Math.round(200 * 4.5 ** 3 + 70 * 100)); // streaming, fără contract TV (Faza 17)
     expect(out.show.revenue).toBe((f?.tickets ?? 0) + (f?.merch ?? 0) + (f?.broadcast ?? 0));
     expect(out.show.expenses).toBe(1200 + 600);
     // Salariile se scad la Advance Week; producția și sala la show (Faza 16).

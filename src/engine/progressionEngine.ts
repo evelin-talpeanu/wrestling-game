@@ -199,9 +199,19 @@ export function calculateShowRevenue(prestige: number, showRating: number): numb
   return prestige * PROGRESSION.revenuePerPrestige + showRating * PROGRESSION.revenuePerRating;
 }
 
-/** Prestigiul urcă/coboară cu 1 dacă show-ul e cu cel puțin 10 puncte peste/sub prestigiul curent. */
-export function updatePrestige(prestige: number, showRating: number): number {
-  if (showRating >= prestige + PROGRESSION.prestigeMargin) return clampStat(prestige + PROGRESSION.prestigeStep);
+/**
+ * Prestigiul urcă/coboară cu 1 dacă show-ul e cu cel puțin 10 puncte peste/sub prestigiul curent.
+ * Scară reală: o companie crește încet. Urcarea cere ca vedetele ei (media popularității celor mai populari 5,
+ * `ceiling`) să fie cel puțin la nivelul prestigiului și cel mult una la `prestigeGainWeeks` săptămâni.
+ */
+export function updatePrestige(
+  prestige: number,
+  showRating: number,
+  gate: { ceiling?: number; week?: number; lastGainWeek?: number } = {},
+): number {
+  const tooSoon = gate.week !== undefined && gate.lastGainWeek !== undefined && gate.week - gate.lastGainWeek < PROGRESSION.prestigeGainWeeks;
+  const noStars = gate.ceiling !== undefined && gate.ceiling < prestige;
+  if (showRating >= prestige + PROGRESSION.prestigeMargin) return tooSoon || noStars ? prestige : clampStat(prestige + PROGRESSION.prestigeStep);
   if (showRating <= prestige - PROGRESSION.prestigeMargin) return clampStat(prestige - PROGRESSION.prestigeStep);
   return prestige;
 }
@@ -242,6 +252,13 @@ export function processShow({ show, wrestlers, promotion, contracts }: ShowProce
   const house = type === 'House';
   const expenses = house ? 0 : calculateWeeklyPayroll(contracts, promotion.id, appearedIds(show));
   const progression = applyShowProgression(wrestlers, show);
+  // Plafonul prestigiului: media popularității celor mai populari 5 wrestleri ai promoției (în regiunea show-ului).
+  const rosterIds = new Set(contracts.filter((c) => c.promotionId === promotion.id).map((c) => c.wrestlerId));
+  const top = wrestlers.filter((w) => rosterIds.has(w.id)).map((w) => w.popularity).toSorted((a, b) => b - a).slice(0, PROGRESSION.prestigeStars);
+  const ceiling = top.length === 0 ? 0 : top.reduce((a, b) => a + b, 0) / top.length;
+  const newPrestige = house
+    ? promotion.prestige
+    : updatePrestige(promotion.prestige, rating, { ceiling, week: show.week, ...(promotion.lastPrestigeGain !== undefined ? { lastGainWeek: promotion.lastPrestigeGain } : {}) });
   // Un house show nu e televizat: nu schimbă popularitatea, momentum-ul sau prestigiul (doar oboseala și uzura).
   const before = new Map(wrestlers.map((w) => [w.id, w]));
   const progressed = house
@@ -259,7 +276,8 @@ export function processShow({ show, wrestlers, promotion, contracts }: ShowProce
       {
         ...promotion,
         money: promotion.money + revenue - costs,
-        prestige: house ? promotion.prestige : updatePrestige(promotion.prestige, rating),
+        prestige: newPrestige,
+        ...(newPrestige > promotion.prestige ? { lastPrestigeGain: show.week } : {}),
       },
       type,
       rating,

@@ -103,8 +103,8 @@ describe('aiShowName', () => {
 
 describe('runAiSigning', () => {
   // Wrestler implicit (pop/star/momentum/morale 50, Midcard) la prestigiu 50:
-  // (200 + 1500 + 400 + 250) * 0.95 (52 săpt.) = 2232.5 → $2,250 / lună; are nevoie de 6 × 2250 = $13,500.
-  const ASK = 2250;
+  // Midcard de popularitate 50, 52 de săptămâni, prestigiu 50: 114 × e^(62.5 / 18) × 0.95 ≈ $3,500 / lună.
+  const ASK = 3500;
   const player = promo('player', 'Player Promo');
   const filler = (n: number, promotionId: string) =>
     Array.from({ length: n }, (_, i) => contract(`${promotionId}-f${i}`, promotionId));

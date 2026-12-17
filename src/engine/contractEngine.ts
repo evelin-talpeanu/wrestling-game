@@ -19,18 +19,16 @@ export function askingWage(
   type: ContractType,
   lengthWeeks: ContractLength,
 ): number {
-  const raw =
-    CONTRACTS.base +
-    wrestler.popularity * CONTRACTS.popularityRate +
-    wrestler.entertainment.starQuality * CONTRACTS.starQualityRate +
-    wrestler.momentum * CONTRACTS.momentumRate;
+  const score = wrestler.popularity + wrestler.entertainment.starQuality * CONTRACTS.starQualityWeight + wrestler.momentum * CONTRACTS.momentumWeight;
+  const raw = CONTRACTS.wageScale * Math.exp(score / CONTRACTS.wageDivisor);
   const morale =
     wrestler.morale < CONTRACTS.lowMorale
       ? CONTRACTS.lowMoraleMultiplier
       : wrestler.morale >= CONTRACTS.highMorale
         ? CONTRACTS.highMoraleMultiplier
         : 1;
-  const prestige = 1 - (promotion.prestige - 50) * CONTRACTS.prestigePerPoint;
+  // Piața: o companie mare plătește mai mult (scară reală).
+  const prestige = Math.exp((promotion.prestige - 50) / CONTRACTS.marketDivisor);
   const greed = personalityOf(wrestler) === 'MoneyDriven' ? MORALE.moneyDrivenWage : 1;
   // Percepția: un star mai mare decât compania cere mai mult, un necunoscut mai puțin (popularitatea din regiunea ei).
   const perception = SIZE.wage[perceptionOf(popularityIn(wrestler, homeRegion(promotion)), promotion.prestige)];

@@ -33,14 +33,14 @@ describe('broadcastEngine: media deals', () => {
   it('pays more for a better-known partner, more regions and shorter deals', () => {
     expect(monthsToWeeks(1)).toBe(4);
     expect(monthsToWeeks(60)).toBe(260);
-    // 40000 × 0.85 × 0.35 × (0.5 + 0.6) × 1 = 13090 → 13100
-    expect(quoteDeal('Vortex', ['NorthAmerica'], 12, 60)).toBe(13100);
+    // 10,000,000 × 0.85 × 0.35 × 0.6³ × 1 = 642,600 → 643,000
+    expect(quoteDeal('Vortex', ['NorthAmerica'], 12, 60)).toBe(643_000);
     expect(quoteDeal('Vortex', ['NorthAmerica'], 12, 59)).toBeUndefined();
     const one = quoteDeal('StreamVault', ['NorthAmerica'], 12, 60) ?? 0;
     const world = quoteDeal('StreamVault', ['NorthAmerica', 'LatinAmerica', 'Europe', 'Asia', 'Oceania'], 12, 60) ?? 0;
     expect(world).toBeGreaterThan(one * 2.5);
     expect(quoteDeal('Vortex', ['NorthAmerica'], 1, 60)).toBeGreaterThan(quoteDeal('Vortex', ['NorthAmerica'], 60, 60) ?? 0);
-    expect(quoteDeal('SkyBox', ['NorthAmerica'], 12, 40)).toBe(14); // $20 × 0.7
+    expect(quoteDeal('SkyBox', ['NorthAmerica'], 12, 40)).toBe(35); // $50 × 0.7
   });
 
   it('a partner gives each region to one promotion; a promotion has one deal per type per region', () => {
@@ -58,8 +58,8 @@ describe('broadcastEngine: media deals', () => {
 
   it('TV shows earn every TV and streaming fee; PPVs earn per buy through distributors; otherwise own media', () => {
     let p = promo('p', 60);
-    expect(broadcastIncome('TV', p, 50, 0)).toEqual({ amount: 60 * 40 + 50 * 20, source: 'Own' });
-    expect(broadcastIncome('PPV', p, 50, 1000)).toEqual({ amount: 400 * 10, source: 'Own', ppvBuys: 400 });
+    expect(broadcastIncome('TV', p, 50, 0)).toEqual({ amount: 200 * 6 ** 3 + 50 * 100, source: 'Own' });
+    expect(broadcastIncome('PPV', p, 50, 1000)).toEqual({ amount: 2000 * 30, source: 'Own', ppvBuys: 2000 });
     p = sign(p, [], 'Vortex', ['NorthAmerica'], 12, 1);
     p = sign(p, [], 'PlayWave', ['Europe'], 12, 1);
     p = sign(p, [], 'SkyBox', ['NorthAmerica', 'LatinAmerica'], 12, 1);
@@ -67,7 +67,7 @@ describe('broadcastEngine: media deals', () => {
     expect(broadcastIncome('TV', p, 50, 0)).toEqual({ amount: fees, source: 'Deals' });
     const ppv = p.mediaDeals?.find((d) => d.partnerId === 'SkyBox');
     const buys = ppv ? ppvBuysFor(ppv, 1000) : 0;
-    expect(buys).toBe(Math.round(1000 * 3 * 0.7 * 0.47));
+    expect(buys).toBe(Math.round(1000 * 8 * 0.7 * 0.47));
     expect(broadcastIncome('PPV', p, 50, 1000)).toEqual({ amount: buys * (ppv?.fee ?? 0), source: 'Deals', ppvBuys: buys });
     expect(broadcastIncome('House', p, 50, 1000).amount).toBe(0);
   });
@@ -98,7 +98,7 @@ describe('broadcastEngine: media deals', () => {
     }
     expect(signSponsor(p, [p], 'PeakProtein', 1)).toBeTypeOf('string');
     const week = weeklyBroadcasting({ ...p, prestige: 39 }, 2);
-    expect(week.sponsorIncome).toBe(6500);
+    expect(week.sponsorIncome).toBe(180_000);
     expect(week.lostSponsors).toEqual(['Redline']);
     expect(weeklyBroadcasting(p, 26).lostSponsors).toEqual(['Redline', 'Ironclad']);
   });

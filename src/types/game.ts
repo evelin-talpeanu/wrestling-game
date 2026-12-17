@@ -173,6 +173,7 @@ export interface Promotion {
   bookingStyle?: BookingStyle; // Faza 19: stilul de booking al AI-ului (lipsă = dedus din product)
   parentId?: string;
   /** Nivelul de merchandising 0-4 (None, Basic, Standard, Premium, Global); lipsă = 1 (Basic). */
+  lastPrestigeGain?: number; // Săptămâna ultimei creșteri de prestigiu (cel mult una la 4 săptămâni)
   merchLevel?: number; // Developmental: filiala unei alte promoții (fără bani proprii, rosterul îl gestionează mama)
 }
 

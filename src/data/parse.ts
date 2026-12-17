@@ -207,6 +207,7 @@ export function parsePromotion(raw: unknown, path = 'promotion'): Promotion {
   if (o.region !== undefined) promotion.region = oneOf<RegionId>(o, 'region', REGION_IDS, path);
   if (o.parentId !== undefined) promotion.parentId = str(o, 'parentId', path);
   if (o.merchLevel !== undefined) promotion.merchLevel = num(o, 'merchLevel', path, 0, 4);
+  if (o.lastPrestigeGain !== undefined) promotion.lastPrestigeGain = num(o, 'lastPrestigeGain', path, 0, 1_000_000);
   if (o.bookingStyle !== undefined) promotion.bookingStyle = oneOf<BookingStyle>(o, 'bookingStyle', BOOKING_STYLES, path);
   if (o.mediaDeals !== undefined) promotion.mediaDeals = parseList(o.mediaDeals, parseMediaDeal, path + '.mediaDeals');
   if (o.sponsors !== undefined) promotion.sponsors = parseList(o.sponsors, parseSponsorship, path + '.sponsors');

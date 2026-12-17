@@ -34,9 +34,9 @@ describe('company size', () => {
     const small = calculateShowFinance(show, [], promo('p', 25)).production;
     const medium = calculateShowFinance(show, [], promo('p', 45)).production;
     const huge = calculateShowFinance(show, [], promo('p', 70)).production;
-    expect(small).toBe(3000);
-    expect(medium).toBe(4000);
-    expect(huge).toBe(8000);
+    expect(small).toBe(8_000);
+    expect(medium).toBe(25_000);
+    expect(huge).toBe(150_000);
   });
 
   it('a promotion under its roster minimum loses prestige; children count for the parent and are exempt', () => {

@@ -28,9 +28,9 @@ const school = (id: string, extra: Partial<TrainingSchool> = {}): TrainingSchool
 
 describe('training schools', () => {
   it('costs: owners pay all, affiliates 25%', () => {
-    expect(schoolWeeklyCost({ facility: 2, training: 3 })).toBe(500 + 400 + 900);
+    expect(schoolWeeklyCost({ facility: 2, training: 3 })).toBe(5_000 + 4_000 + 9_000);
     const costs = schoolCosts([school('a', { affiliateIds: ['p', 'q'] }), school('d', { kind: 'Dojo', ownerId: 'p' })]);
-    expect(costs).toEqual({ p: 450 + 1800, q: 450 });
+    expect(costs).toEqual({ p: 4_500 + 18_000, q: 4_500 });
   });
 
   it('graduates are young, rooted in the school region and capped by potential', () => {

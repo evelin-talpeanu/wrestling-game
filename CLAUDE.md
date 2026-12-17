@@ -365,10 +365,11 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 
 **Economie (Faza 16, `economyEngine.ts`, `VENUES` / `ECONOMY` în `balance.ts`)**
 - **Săli (`VenueId`):** Community Hall (800 locuri, chirie $1,000), Theater (2,500, $4,000), Arena (8,000, $15,000), Stadium (25,000, $50,000).
-- **Cererea de bilete:** `(prestige × 3 + putere de star × 5) × tip` (TV 1, PPV 2.5, House 0.4). Puterea de star = media popularității celor mai populari 4 participanți, în regiunea show-ului (Faza 15). La prețul `p`: `cerere × (20 / p)^1.3` (preț între $5 și $200, referință $20). Spectatori = `min(capacitate, cerere)`.
+- **Cererea de bilete:** `(prestige² × 0.15 + putere de star × 6) × tip` (TV 1, PPV 2.5, House 0.4; reechilibrată după simularea de 5 ani: o companie mică umple o sală, una de top un teatru la TV și o arenă la PPV). Cumpărările PPV de acasă folosesc formula liniară veche (`ppvDemand`: `prestige × 3 + star × 5`). Puterea de star = media popularității celor mai populari 4 participanți, în regiunea show-ului (Faza 15). La prețul `p`: `cerere × (20 / p)^1.3` (preț între $5 și $200, referință $20). Spectatori = `min(capacitate, cerere)`.
 - **Venituri:** bilete = spectatori × preț; merchandise = spectatori × 2 × (putere de star / 50); televiziune = formula veche de venit (§6.4) × tipul show-ului. `Show.revenue` = suma lor.
 - **Costuri la show:** producție (TV $4,000, PPV $12,000, House $500) și chiria sălii, scăzute imediat din bani. Salariile rămân la final de săptămână (`show.expenses`). `Show.finance` (`ShowFinance`) păstrează detaliile.
 - **Alegerea sălii:** jucătorul alege sala și prețul în Booker (`booking.venueId` / `ticketPrice`, păstrate de la un show la altul până la Run Show); fără alegere, `bestVenue` ia sala cu cel mai mare profit la prețul de referință. AI-ul și house show-urile folosesc mereu `bestVenue` și prețul de referință.
+- **Datoria (`applyDebt`, la final de săptămână, după rosterul minim):** o companie-mamă cu bani pe minus pierde 1 prestigiu pe săptămână, iar wrestlerii ei (și ai filialelor) câte 1 moral. Negocierea nu mai e blocată de datorie decât când oferta are primă de semnare.
 - **Registru (`GameData.ledger`, `LedgerEntry { day, category, amount, label }`, ultimele 2000):** doar pentru jucător. Fiecare show adaugă Tickets, Merchandise, Broadcast, Production, Venue (costurile negative); finalul de săptămână adaugă house show-ul și `Wages`. Pagina Finances arată rapoarte pe săptămâni și pe luni calendaristice (`weeklyReport`, `monthlyReport`) și ultimele intrări.
 - **Profitul unui show (`lib/show.ts`):** venit − salarii − producție − chirie.
 - **Salvare:** câmpurile noi sunt opționale (salvările vechi pornesc cu registrul gol); versiunea rămâne 15.
@@ -595,6 +596,25 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Cardul Career:** basics, consistency, safety, toughness, acting, experience și respect se ascund la fel.
 - **Sortarea în Roster** după stil, psychology, mic, charisma și star quality folosește mijlocul intervalului vizibil (`RosterInfo.knowledgeOf`); cei necunoscuți („?”) ajung la coadă, deci ordinea nu dezvăluie valorile reale.
 - **Salvare:** câmpurile sunt opționale; un joc nou le resetează. Versiunea rămâne 15.
+
+**Economie la scară reală (recalibrare pe cifrele din 2024: WWE, AEW, TNA, indie)**
+Înlocuiește sumele din secțiunile de mai sus (Faza 16, 17, contracte, personal, merchandising, școli, companii); formulele care nu sunt numite aici rămân.
+- **Repere:** prestigiul 90 ≈ WWE (~11,000 de spectatori la TV, bilet ~$70), 72 ≈ AEW (~4,000, ~$58), 45 ≈ TNA (~1,000, ~$42), 20 ≈ un indie mare (~250, ~$27).
+- **Cererea de bilete:** `85 × e^(prestige / 18.5) × (0.6 + putere de star / 125) × tip` (TV 1, PPV 2.5, House 0.4). Cumpărările PPV (`ppvDemand`) folosesc aceeași cerere.
+- **Prețul de referință (`referencePrice`):** `15 + prestige × 0.6`. Cererea la prețul `p` = `cerere × (referință / p)^1.3`, preț între $5 și $500. AI-ul, house show-urile și recomandarea din Booker folosesc referința companiei.
+- **Săli:** Community Hall 800 locuri / $2,000, Theater 3,000 / $12,000, Arena 15,000 / $80,000, Stadium 50,000 / $400,000.
+- **Producție:** suma unui show TV vine din mărimea companiei (Insignificant $1,500, Tiny $3,000, Small $8,000, Medium $25,000, Big $60,000, Huge $150,000, Titanic $400,000), × tipul show-ului (PPV ×3, House ×0.1). Merchandise la show: spectatori × $15 × (putere de star / 50) × nivelul de merchandising.
+- **Salarii cerute:** `114 × e^(scor / 18)`, cu scor = `popularity + starQuality × 0.15 + momentum × 0.1`, apoi multiplicatorii de push, tip, durată, moral, percepție, personalitate și încredere. Piața înlocuiește factorul de prestigiu: `× e^((prestige - 50) / 40)`, deci o companie mare plătește mai mult pentru același om (în licitații câștigă de obicei compania mare). Minim $800 pe lună. Salariile contractelor din seed sunt recalculate cu formula nouă.
+- **Personal:** `1000 + skill × 100` pe lună.
+- **Media:** TV / streaming plătesc pe show `baseFee (TV 10,000,000, streaming 8,000,000) × notorietate/100 × reach × (prestige/100)³ × durată`, rotunjit la $1,000. PPV: `$50 × notorietate/100 × durată` pe cumpărare (minim $15); cumpărări = cererea PPV × 8 × notorietate/100 × reach. Fără parteneri: streaming propriu `200 × (prestige / 10)³ + rating × 100`, PPV propriu = cererea × 2 cumpărări × $30.
+- **Sponsori pe săptămână:** Peak Protein $25,000, Ironclad $60,000, Redline $120,000, Nimbus $250,000.
+- **Merchandising:** costul nivelurilor și factorul online ×30 (Standard $90,000 / ×45, Premium $240,000 / ×105, Global $600,000 / ×210).
+- **Școli:** cost săptămânal `5,000 + facility × 2,000 + training × 3,000`; dojo $1,000,000, +1 facility $400,000, +1 training $600,000.
+- **Companii:** împrumutul minim $5,000; bunăvoința $250,000 (AI-ul o face de la $2,500,000); travel $500 / $2,000 în afara regiunii.
+- **Bani de start (seed):** CHW $6,000,000, Apex $40,000,000, Undertow $1,500,000.
+- **Prestigiul crește încet (`updatePrestige`):** urcarea cu 1 cere în plus ca ultima urcare să fi fost acum cel puțin 4 săptămâni (`Promotion.lastPrestigeGain`) și ca media popularității celor mai populari 5 wrestleri ai promoției să fie cel puțin cât prestigiul. Scăderea rămâne ca înainte.
+- **Dividende AI (`aiDividends`, la final de săptămână, înaintea datoriei):** o companie-mamă AI cu mai mult decât rezerva mărimii ei (Insignificant $250k, Tiny $500k, Small $2M, Medium $10M, Big $30M, Huge $80M, Titanic $250M) scoate 25% din surplus în fiecare săptămână, ca AI-ul să nu strângă sute de milioane.
+- **Salvare:** `lastPrestigeGain` e opțional; versiunea rămâne 15. Salvările vechi păstrează banii și salariile lor (sume mici); un joc nou pornește la scara reală.
 
 **Dezvoltare dirijată (Faza W7 din `ROADMAP_WISHLIST.md`, `developmentEngine.ts`, `DEVELOPMENT` în `balance.ts`)**
 - **Focus (`GameData.devFocus`, wrestlerId → `DevFocus`):** jucătorul alege pentru fiecare wrestler de la filiala lui o abilitate de ring, mic, basics sau experiență (pagina Developmental, coloana Focus; `setDevFocus`). Cu focus, `developmentTraining` aruncă întâi cu șansa ×2 pentru abilitatea aleasă; dacă nu iese, cu șansa ×0.5 pentru o abilitate de ring oarecare (alta decât focusul). Un focus ajuns la plafon (potențial și 80; mic și stamina doar 80; experiența 100) lasă antrenamentul obișnuit. Focusul celor plecați din familia jucătorului se șterge la final de săptămână. AI-ul nu folosește focus.

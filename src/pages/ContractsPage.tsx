@@ -21,6 +21,7 @@ import {
 } from '@/engine/contractEngine';
 import { weeklyWage } from '@/engine/progressionEngine';
 import { formatMoney } from '@/lib/format';
+import { CLAUSES } from '@/engine/balance';
 import { cn } from '@/lib/utils';
 import {
   type NegotiationResult,
@@ -416,7 +417,7 @@ function NegotiationPanel({
                   <input type="checkbox" checked={ironClad} onChange={(e) => setIronClad(e.target.checked)} />
                   Iron clad
                 </label>
-                <label className="flex items-center gap-2" title="You pay $200 per appearance ($800 abroad); asks 5% less">
+                <label className="flex items-center gap-2" title={`You pay ${formatMoney(CLAUSES.travelCost)} per appearance (${formatMoney(CLAUSES.travelAbroadCost)} abroad); asks 5% less`}>
                   <input type="checkbox" checked={travel} onChange={(e) => setTravel(e.target.checked)} />
                   Travel
                 </label>

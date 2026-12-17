@@ -94,13 +94,13 @@ describe('bidding', () => {
     expect(first.offers.map((o) => o.promotionId)).toEqual(['big', 'small']);
     const bigOffer = first.offers.find((o) => o.promotionId === 'big')?.wagePerMonth ?? 0;
     const smallOffer = first.offers.find((o) => o.promotionId === 'small')?.wagePerMonth ?? 0;
-    expect(smallOffer).toBeGreaterThan(bigOffer); // promoția mai mică trebuie să plătească mai mult (prestigiu)
+    expect(bigOffer).toBeGreaterThan(smallOffer); // scară reală: compania mare plătește mai mult (piața)
 
     const waiting = runBidding({ week: 11, playerPromotionId: 'player', promotions: [small, big], wrestlers: [fa], contracts: [], offers: first.offers });
     expect(waiting.contracts).toEqual([]);
     const done = runBidding({ week: 10 + CONTRACTS_II.biddingWeeks, playerPromotionId: 'player', promotions: [small, big], wrestlers: [fa], contracts: [], offers: first.offers });
-    expect(done.contracts[0]).toMatchObject({ wrestlerId: 'fa', promotionId: 'small', wagePerMonth: smallOffer, type: 'Exclusive' });
-    expect(done.events[0]).toMatchObject({ kind: 'signed', promotionId: 'small', wrestlerId: 'fa' });
+    expect(done.contracts[0]).toMatchObject({ wrestlerId: 'fa', promotionId: 'big', wagePerMonth: bigOffer, type: 'Exclusive' });
+    expect(done.events[0]).toMatchObject({ kind: 'signed', promotionId: 'big', wrestlerId: 'fa' });
     expect(done.offers.filter((o) => o.wrestlerId === 'fa')).toEqual([]);
   });
 
@@ -133,8 +133,9 @@ describe('bidding', () => {
     const x = makeWrestler('x');
     const p = promo('player', 0);
     const ask = askingWage(x, p, 'Exclusive', 52);
-    expect(evaluateOffer({ type: 'Exclusive', wagePerMonth: ask, lengthWeeks: 52 }, x, p, 10, 3500).kind).not.toBe('accepted');
-    expect(evaluateOffer({ type: 'Exclusive', wagePerMonth: 3500, lengthWeeks: 52 }, x, p, 10, 3500).kind).toBe('accepted');
+    const rival = ask + 1000;
+    expect(evaluateOffer({ type: 'Exclusive', wagePerMonth: ask, lengthWeeks: 52 }, x, p, 10, rival).kind).not.toBe('accepted');
+    expect(evaluateOffer({ type: 'Exclusive', wagePerMonth: rival, lengthWeeks: 52 }, x, p, 10, rival).kind).toBe('accepted');
   });
 });
 

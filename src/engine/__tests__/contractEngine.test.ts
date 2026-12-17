@@ -25,7 +25,7 @@ const promotion: Promotion = {
   product: { inRingWeight: 0.5, popularityWeight: 0.5 },
 };
 
-/** popularity 50, starQuality 50, momentum 50 → 200 + 1500 + 400 + 250 = 2350 înainte de multiplicatori. */
+/** popularity 50, starQuality 50, momentum 50 → scor 62.5 → 114 × e^(62.5 / 18) ≈ 3,650 înainte de multiplicatori. */
 const midcarder = makeWrestler('m', {
   push: 'Midcard',
   popularity: 50,
@@ -48,26 +48,26 @@ function contract(wrestlerId: string, expiresWeek: number, extra: Partial<Contra
 
 describe('askingWage', () => {
   it('base formula, rounded to $50 (midcard, exclusive, 26 weeks, prestige 50)', () => {
-    expect(askingWage(midcarder, promotion, 'Exclusive', 26)).toBe(2350);
+    expect(askingWage(midcarder, promotion, 'Exclusive', 26)).toBe(3650);
   });
 
   it('push, contract type and length change the ask', () => {
-    expect(askingWage({ ...midcarder, push: 'Main Event' }, promotion, 'Exclusive', 26)).toBe(3550); // 3525
-    expect(askingWage({ ...midcarder, push: 'Jobber' }, promotion, 'Exclusive', 26)).toBe(1400); // 1410
-    expect(askingWage(midcarder, promotion, 'PayPerAppearance', 26)).toBe(3050); // 3055
-    expect(askingWage(midcarder, promotion, 'Exclusive', 13)).toBe(2600); // 2585
-    expect(askingWage(midcarder, promotion, 'Exclusive', 104)).toBe(2100); // 2115
+    expect(askingWage({ ...midcarder, push: 'Main Event' }, promotion, 'Exclusive', 26)).toBe(5500)
+    expect(askingWage({ ...midcarder, push: 'Jobber' }, promotion, 'Exclusive', 26)).toBe(2200)
+    expect(askingWage(midcarder, promotion, 'PayPerAppearance', 26)).toBe(4750)
+    expect(askingWage(midcarder, promotion, 'Exclusive', 13)).toBe(4050)
+    expect(askingWage(midcarder, promotion, 'Exclusive', 104)).toBe(3300)
   });
 
   it('morale and promotion prestige change the ask', () => {
-    expect(askingWage({ ...midcarder, morale: 30 }, promotion, 'Exclusive', 26)).toBe(2700); // 2702.5
-    expect(askingWage({ ...midcarder, morale: 90 }, promotion, 'Exclusive', 26)).toBe(2250); // 2232.5
-    expect(askingWage(midcarder, { ...promotion, prestige: 100 }, 'Exclusive', 26)).toBe(2000); // 1997.5
-    // Prestigiu 0: wrestlerul e Major Star pentru companie (×1.2). 2702.5 × 1.2 = 3243
-    expect(askingWage(midcarder, { ...promotion, prestige: 0 }, 'Exclusive', 26)).toBe(3250);
+    expect(askingWage({ ...midcarder, morale: 30 }, promotion, 'Exclusive', 26)).toBe(4200)
+    expect(askingWage({ ...midcarder, morale: 90 }, promotion, 'Exclusive', 26)).toBe(3500)
+    expect(askingWage(midcarder, { ...promotion, prestige: 100 }, 'Exclusive', 26)).toBe(12800); // piața: × e^(50 / 40)
+    // Prestigiu 0: piața × e^(-50 / 40), dar wrestlerul e Major Star pentru companie (×1.2).
+    expect(askingWage(midcarder, { ...promotion, prestige: 0 }, 'Exclusive', 26)).toBe(1250);
     // Un necunoscut pentru companie cere mai puțin (×0.9).
     expect(askingWage({ ...midcarder, popularity: 10 }, { ...promotion, prestige: 60 }, 'Exclusive', 26)).toBeLessThan(
-      askingWage({ ...midcarder, popularity: 10 }, { ...promotion, prestige: 15 }, 'Exclusive', 26),
+      askingWage({ ...midcarder, popularity: 10 }, { ...promotion, prestige: 15 }, 'Exclusive', 26) * Math.exp(45 / 40),
     );
   });
 
@@ -82,7 +82,7 @@ describe('askingWage', () => {
   });
 
   it('the rumoured range brackets the real ask', () => {
-    expect(rumouredRange(2350)).toEqual([2100, 2600]);
+    expect(rumouredRange(3650)).toEqual([3300, 4000]);
   });
 });
 
@@ -90,27 +90,27 @@ describe('evaluateOffer', () => {
   const offer = (wagePerMonth: number): ContractOffer => ({ type: 'Exclusive', wagePerMonth, lengthWeeks: 26 });
 
   it('accepts at or above the ask', () => {
-    expect(evaluateOffer(offer(2350), midcarder, promotion, 5)).toEqual({ kind: 'accepted', asking: 2350 });
-    expect(evaluateOffer(offer(3000), midcarder, promotion, 5).kind).toBe('accepted');
+    expect(evaluateOffer(offer(3650), midcarder, promotion, 5)).toEqual({ kind: 'accepted', asking: 3650 });
+    expect(evaluateOffer(offer(4500), midcarder, promotion, 5).kind).toBe('accepted');
   });
 
   it('counters at the ask from 85%', () => {
-    expect(evaluateOffer(offer(2000), midcarder, promotion, 5)).toEqual({
+    expect(evaluateOffer(offer(3150), midcarder, promotion, 5)).toEqual({
       kind: 'countered',
-      asking: 2350,
-      counterWage: 2350,
+      asking: 3650,
+      counterWage: 3650,
     });
   });
 
   it('rejects from 70% to 85%', () => {
-    expect(evaluateOffer(offer(1990), midcarder, promotion, 5).kind).toBe('rejected');
-    expect(evaluateOffer(offer(1650), midcarder, promotion, 5).kind).toBe('rejected');
+    expect(evaluateOffer(offer(3100), midcarder, promotion, 5).kind).toBe('rejected');
+    expect(evaluateOffer(offer(2560), midcarder, promotion, 5).kind).toBe('rejected');
   });
 
   it('is insulted below 70% and refuses to talk for 2 weeks', () => {
-    expect(evaluateOffer(offer(1600), midcarder, promotion, 5)).toEqual({
+    expect(evaluateOffer(offer(2500), midcarder, promotion, 5)).toEqual({
       kind: 'insulted',
-      asking: 2350,
+      asking: 3650,
       lockedUntilWeek: 7,
     });
     expect(isLocked(7, 5)).toBe(true);

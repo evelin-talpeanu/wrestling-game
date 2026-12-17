@@ -99,7 +99,7 @@ export function BroadcastingPage() {
         <p className="text-sm text-muted-foreground">
           TV channels and streaming services pay for every TV show in the regions they carry you; PPV distributors pay
           per buy. The better known the partner and the bigger the regions, the more they pay. Without a deal, TV shows
-          go on your own stream (prestige × {OWN_MEDIA.perPrestige} + rating × {OWN_MEDIA.perRating}) and you sell PPVs
+          go on your own stream ({OWN_MEDIA.perPrestigeCube} × (prestige / 10)³ + rating × {OWN_MEDIA.perRating}) and you sell PPVs
           yourself ({formatMoney(OWN_MEDIA.ppvShare)} per buy, fewer buys).
         </p>
       </div>

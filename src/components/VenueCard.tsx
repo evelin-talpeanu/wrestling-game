@@ -3,7 +3,10 @@ import { useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { nextShow } from '@/engine/calendar';
-import { baseDemand, bestVenue, ECONOMY, financeFor, showProfit, starPower, VENUES } from '@/engine/economyEngine';
+import { baseDemand, bestVenue, ECONOMY, financeFor, referencePrice, showProfit, starPower, VENUES } from '@/engine/economyEngine';
+import { SIZE } from '@/engine/balance';
+import { showMerchFactor } from '@/engine/merchEngine';
+import { companySize } from '@/engine/sizeEngine';
 import { homeRegion, localize } from '@/engine/regionEngine';
 import { formatMoney } from '@/lib/format';
 import { selectPlayerPromotion, selectSchedule, useGameStore } from '@/store/gameStore';
@@ -28,14 +31,17 @@ export function VenueCard() {
     const region = next?.ppv?.region ?? homeRegion(promotion);
     const star = starPower(booking, localize(wrestlers, region));
     const base = baseDemand(promotion.prestige, star, type);
-    const recommended = bestVenue(base, star, type);
+    const ref = referencePrice(promotion.prestige);
+    const recommended = bestVenue(base, star, type, ref);
     const venueId = booking.venueId ?? recommended;
-    const finance = financeFor(venueId, booking.ticketPrice ?? ECONOMY.referencePrice, base, star, type, 0);
-    return { recommended, finance };
+    const raw = financeFor(venueId, booking.ticketPrice ?? ref, base, star, type, 0, ref);
+    // Producția în dolari vine din mărimea companiei, merchandise-ul din nivelul ei (ca la show-ul real).
+    const finance = { ...raw, production: Math.round(raw.production * SIZE.production[companySize(promotion)]), merch: Math.round(raw.merch * showMerchFactor(promotion)) };
+    return { recommended, finance, ref };
   }, [promotion, next, booking, wrestlers]);
 
   if (!estimate) return null;
-  const { recommended, finance } = estimate;
+  const { recommended, finance, ref } = estimate;
 
   return (
     <Card>
@@ -68,7 +74,7 @@ export function VenueCard() {
               className="w-28"
               min={ECONOMY.minPrice}
               max={ECONOMY.maxPrice}
-              value={booking.ticketPrice ?? ECONOMY.referencePrice}
+              value={booking.ticketPrice ?? ref}
               onChange={(e) => setTicketPrice(e.target.value === '' ? undefined : Number(e.target.value))}
             />
           </label>

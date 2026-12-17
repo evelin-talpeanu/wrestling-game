@@ -18,12 +18,16 @@ import { dateOfDay, formatCalendar, MONTHS, weekOfDay } from './calendar';
 
 export { ECONOMY, VENUES } from './balance';
 
-/** Prețul biletului, rotunjit și limitat la [minPrice, maxPrice]. */
-export function clampPrice(price: number): number {
-  if (!Number.isFinite(price)) return ECONOMY.referencePrice;
-  return Math.max(ECONOMY.minPrice, Math.min(ECONOMY.maxPrice, Math.round(price)));
+/** Prețul de referință al unei companii: `15 + prestige × 0.6`, rotunjit. */
+export function referencePrice(prestige: number): number {
+  return Math.round(ECONOMY.priceBase + prestige * ECONOMY.pricePerPrestige);
 }
 
+/** Prețul biletului, rotunjit și limitat la [minPrice, maxPrice]. */
+export function clampPrice(price: number, fallback: number = ECONOMY.priceBase): number {
+  if (!Number.isFinite(price)) return fallback;
+  return Math.max(ECONOMY.minPrice, Math.min(ECONOMY.maxPrice, Math.round(price)));
+}
 /** Puterea de star a cardului: media celor mai populari `starCount` participanți (popularitatea primită e deja regională). */
 export function starPower(show: Pick<Show, 'segments'>, wrestlers: readonly Wrestler[]): number {
   const ids = new Set(show.segments.flatMap((s) => s.participantIds));
@@ -37,12 +41,49 @@ export function starPower(show: Pick<Show, 'segments'>, wrestlers: readonly Wres
 
 /** Câți fani ar cumpăra bilet la prețul de referință. */
 export function baseDemand(prestige: number, star: number, type: ShowType): number {
-  return (prestige * ECONOMY.fansPerPrestige + star * ECONOMY.fansPerStar) * ECONOMY.demandMultiplier[type];
+  return ECONOMY.demandScale * Math.exp(prestige / ECONOMY.demandDivisor) * (ECONOMY.starBase + star / ECONOMY.starDivisor) * ECONOMY.demandMultiplier[type];
+}
+
+/** Cererea pentru cumpărările PPV de acasă: aceeași ca cererea de bilete a show-ului (cumpărările se înmulțesc în roadcastIncome). */
+export function ppvDemand(prestige: number, star: number, type: ShowType): number {
+  return baseDemand(prestige, star, type);
+}
+
+/**
+ * Datoria: la final de săptămână, fiecare companie-mamă cu bani pe minus pierde `debtPrestigeLoss` prestigiu,
+ * iar wrestlerii cu contract la ea (și la filiale) câte `debtMoraleLoss` moral. Returnează și companiile în datorie.
+ */
+export function applyDebt(
+  promotions: readonly Promotion[],
+  wrestlers: readonly Wrestler[],
+  contracts: readonly { wrestlerId: string; promotionId: string }[],
+): { promotions: Promotion[]; wrestlers: Wrestler[]; indebted: string[] } {
+  const indebted = promotions.filter((p) => p.parentId === undefined && p.money < 0).map((p) => p.id);
+  if (indebted.length === 0) return { promotions: [...promotions], wrestlers: [...wrestlers], indebted };
+  const hit = new Set(promotions.filter((p) => indebted.includes(p.id) || (p.parentId !== undefined && indebted.includes(p.parentId))).map((p) => p.id));
+  const sad = new Set(contracts.filter((c) => hit.has(c.promotionId)).map((c) => c.wrestlerId));
+  return {
+    indebted,
+    promotions: promotions.map((p) => (indebted.includes(p.id) ? { ...p, prestige: Math.max(0, p.prestige - ECONOMY.debtPrestigeLoss) } : p)),
+    wrestlers: wrestlers.map((w) => (sad.has(w.id) ? { ...w, morale: Math.max(0, w.morale - ECONOMY.debtMoraleLoss) } : w)),
+  };
+}
+
+/**
+ * AI-ul nu ține banii degeaba: o companie-mamă AI cu mai mult decât rezerva mărimii ei (`SIZE.aiReserve`)
+ * scoate în fiecare săptămână 25% din surplus (dividende pentru proprietari, investiții în afara jocului).
+ */
+export function aiDividends(promotions: readonly Promotion[], playerPromotionId: string): Promotion[] {
+  return promotions.map((p) => {
+    if (p.id === playerPromotionId || p.parentId !== undefined) return p;
+    const surplus = p.money - SIZE.aiReserve[companySize(p)];
+    return surplus > 0 ? { ...p, money: Math.round(p.money - surplus * SIZE.aiDividendShare) } : p;
+  });
 }
 
 /** Cererea la un anumit preț: scade când prețul urcă peste referință (elasticitate 1.3). */
-export function demandAt(base: number, price: number): number {
-  return Math.round(base * Math.pow(ECONOMY.referencePrice / clampPrice(price), ECONOMY.priceElasticity));
+export function demandAt(base: number, price: number, reference: number = ECONOMY.priceBase): number {
+  return Math.round(base * Math.pow(reference / clampPrice(price, reference), ECONOMY.priceElasticity));
 }
 
 /** Banii unui show într-o sală, la un preț. `broadcast` = venitul din televiziune (formula din §6.4 × tipul show-ului). */
@@ -53,10 +94,11 @@ export function financeFor(
   star: number,
   type: ShowType,
   broadcast: number,
+  reference: number = ECONOMY.priceBase,
 ): ShowFinance {
   const venue = VENUES[venueId];
-  const ticketPrice = clampPrice(price);
-  const demand = demandAt(base, ticketPrice);
+  const ticketPrice = clampPrice(price, reference);
+  const demand = demandAt(base, ticketPrice, reference);
   const attendance = Math.min(venue.capacity, demand);
   return {
     venueId,
@@ -78,11 +120,11 @@ export function showProfit(f: ShowFinance): number {
 }
 
 /** Sala cu cel mai mare profit la prețul de referință (folosită de AI, house shows și ca recomandare). */
-export function bestVenue(base: number, star: number, type: ShowType): VenueId {
+export function bestVenue(base: number, star: number, type: ShowType, reference: number = ECONOMY.priceBase): VenueId {
   let best: VenueId = 'Hall';
   let bestProfit = -Infinity;
   for (const id of VENUE_IDS) {
-    const profit = showProfit(financeFor(id, ECONOMY.referencePrice, base, star, type, 0));
+    const profit = showProfit(financeFor(id, reference, base, star, type, 0, reference));
     if (profit > bestProfit) {
       best = id;
       bestProfit = profit;
@@ -102,9 +144,10 @@ export function calculateShowFinance(show: Show, wrestlers: readonly Wrestler[],
   // Faza 19: un show concurent în aceeași zi și regiune ia o parte din public (și din cumpărările PPV).
   const base = full * rivalShare(promotion.prestige, show.rival);
   const lost = Math.round(full - base);
-  // Faza 17: contract TV, streaming sau cumpărări PPV (cererea PPV = cererea de bilete la prețul de referință).
-  const income = broadcastIncome(type, promotion, show.overallRating ?? 0, base);
-  const finance = financeFor(show.venueId ?? bestVenue(base, star, type), show.ticketPrice ?? ECONOMY.referencePrice, base, star, type, income.amount);
+  // Faza 17: contract TV, streaming sau cumpărări PPV (cererea PPV = cererea show-ului, ppvDemand).
+  const income = broadcastIncome(type, promotion, show.overallRating ?? 0, ppvDemand(promotion.prestige, star, type) * rivalShare(promotion.prestige, show.rival));
+  const ref = referencePrice(promotion.prestige);
+  const finance = financeFor(show.venueId ?? bestVenue(base, star, type, ref), show.ticketPrice ?? ref, base, star, type, income.amount, ref);
   return {
     ...finance,
     // Mărimea companiei: producția costă mai mult la companiile mari.

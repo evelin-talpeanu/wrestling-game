@@ -50,9 +50,9 @@ describe('company relations', () => {
 
   it('loans: friendly or family only, fee = two weekly wages', () => {
     const contracts = [contract('a', 'ally'), contract('f', 'foe'), contract('k', 'kid'), contract('m', 'me')];
-    expect(loanFee(contract('a', 'ally'), false)).toBe(2400);
-    expect(loanFee(contract('a', 'ally', 100), false)).toBe(500);
-    expect(loanQuote('a', 'me', contracts, promotions, relations, [], 3)).toEqual({ fee: 2400, fromPromotionId: 'ally' });
+    expect(loanFee(contract('a', 'ally', 52_000), false)).toBe(24_000); // 2 × 12,000 pe săptămână
+    expect(loanFee(contract('a', 'ally', 100), false)).toBe(5_000); // minimul
+    expect(loanQuote('a', 'me', contracts, promotions, relations, [], 3)).toEqual({ fee: 5_000, fromPromotionId: 'ally' });
     expect(loanQuote('k', 'me', contracts, promotions, relations, [], 3)).toEqual({ fee: 0, fromPromotionId: 'kid' });
     expect(loanQuote('f', 'me', contracts, promotions, relations, [], 3)).toMatch(/friendly/);
     expect(loanQuote('m', 'me', contracts, promotions, relations, [], 3)).toMatch(/elsewhere/);

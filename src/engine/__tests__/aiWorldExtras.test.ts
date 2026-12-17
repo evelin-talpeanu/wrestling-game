@@ -59,7 +59,7 @@ describe('AI loans and diplomacy', () => {
     ]);
     expect(out.events[0]).toMatchObject({ kind: 'loan', promotionId: 'thin', otherPromotionId: 'friend' });
     const thin = out.promotions.find((p) => p.id === 'thin');
-    expect(thin?.money).toBe(1_000_000 - 2 * 1200);
+    expect(thin?.money).toBe(1_000_000 - 2 * 5_000);
     expect(aiLoans(promotions, 'me', wrestlers, contracts, {}, [], 4).loans).toEqual([]);
   });
 
@@ -91,11 +91,11 @@ describe('the rest of the gaps', () => {
   });
 
   it('AI goodwill warms a cold relation and costs the AI company', () => {
-    const promotions = [promo('a'), promo('b')];
+    const promotions = [promo('a'), { ...promo('b'), money: 5_000_000 }];
     const out = aiDiplomacy({ [relationKey('a', 'b')]: -20 }, promotions, 'a', 3, () => 0);
     expect(out.relations[relationKey('a', 'b')]).toBe(-10);
     expect(out.events[0]).toMatchObject({ kind: 'goodwill', promotionId: 'b' });
-    expect(out.promotions.find((p) => p.id === 'b')?.money).toBeLessThan(1_000_000);
+    expect(out.promotions.find((p) => p.id === 'b')?.money).toBeLessThan(5_000_000);
   });
 
   it('win bonuses pay per match won in the promotion shows', () => {
@@ -165,11 +165,11 @@ describe('AI trades, AI win bonuses, travel', () => {
     const contracts = [{ ...contract('w', 'p'), clauses: { winBonus: 300, travel: true } }];
     const seg = { id: 's1', type: 'Match', participantIds: ['w', 'x'], winnerId: 'w' };
     const show = { promotionId: 'p', type: 'TV', region: 'Europe', segments: [seg] } as unknown as Show;
-    expect(travelCosts(contracts, { id: 'p', region: 'NorthAmerica' }, [show])).toBe(800);
-    expect(travelCosts(contracts, { id: 'p', region: 'Europe' }, [show])).toBe(200);
+    expect(travelCosts(contracts, { id: 'p', region: 'NorthAmerica' }, [show])).toBe(2_000);
+    expect(travelCosts(contracts, { id: 'p', region: 'Europe' }, [show])).toBe(500);
     expect(travelCosts(contracts, { id: 'p' }, [{ ...show, type: 'House' } as Show])).toBe(0);
     const charged = chargeAiClauseCosts([{ ...p, region: 'Europe' }, promo('me')], contracts, [show], 'me');
-    expect(charged[0]?.money).toBe(1_000_000 - 300 - 200);
+    expect(charged[0]?.money).toBe(1_000_000 - 300 - 500);
     expect(clauseFactor({ travel: true })).toBe(0.95);
   });
 });

@@ -51,7 +51,7 @@ import { advanceDay as advanceDayEngine, appearedIds, calculateWeeklyPayroll } f
 import { randomSeed, seededRng } from '@/engine/rng';
 import { copyCard, playShow } from '@/engine/showPipeline';
 import { homeRegion, seedRegions } from '@/engine/regionEngine';
-import { clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
+import { aiDividends, applyDebt, clampPrice, ECONOMY, ledgerForShow } from '@/engine/economyEngine';
 import { aiBroadcastDeals, signMediaDeal, signSponsor, weeklyBroadcasting } from '@/engine/broadcastEngine';
 import { titleInactivity } from '@/engine/titleEngine';
 import { applyRosterMinimum } from '@/engine/sizeEngine';
@@ -876,13 +876,16 @@ export const useGameStore = create<GameState>()(
           const agedStaff = yearTurns ? ageStaff(s.staff ?? [], rng.next).staff : (s.staff ?? []);
           const staff = aiHireStaff(settled.promotions, agedStaff, s.playerPromotionId);
           // Mărimea companiei: sub rosterul minim, prestigiul scade cu 1.
-          const promotions = applyRosterMinimum(settled.promotions, rivals.contracts, outcome.wrestlers).promotions;
+          const minimum = applyRosterMinimum(settled.promotions, rivals.contracts, outcome.wrestlers).promotions;
+          // Datoria: o companie cu bani pe minus pierde prestigiu, iar wrestlerii ei moral.
+          const debt = applyDebt(aiDividends(minimum, s.playerPromotionId), outcome.wrestlers, rivals.contracts);
+          const promotions = debt.promotions;
           const devIncome = settled.transfers[promotion.id] ?? 0;
           // Developmental: antrenamentul săptămânal al wrestlerilor de la filiale.
           // Faza W7: focusul ales de jucător, antrenorii filialelor și experiența din aparițiile la filială.
           const childIds = new Set(promotions.filter((p) => p.parentId !== undefined).map((p) => p.id));
           const appeared = new Set((ai?.shows ?? []).filter((x) => childIds.has(x.promotionId)).flatMap((x) => x.segments.flatMap((seg) => seg.participantIds)));
-          const training = developmentTraining(outcome.wrestlers, rivals.contracts, promotions, rng.next, { focus: s.devFocus ?? {}, staff, appeared });
+          const training = developmentTraining(debt.wrestlers, rivals.contracts, promotions, rng.next, { focus: s.devFocus ?? {}, staff, appeared });
           const developed = training.wrestlers;
           const playerFamily = new Set(promotions.filter((p) => p.id === s.playerPromotionId || p.parentId === s.playerPromotionId).map((p) => p.id));
           const playerOwn = new Set(rivals.contracts.filter((c) => playerFamily.has(c.promotionId)).map((c) => c.wrestlerId));
