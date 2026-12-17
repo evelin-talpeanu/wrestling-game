@@ -42,6 +42,7 @@ export function ContractsPage() {
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
   const currentWeek = useGameStore(selectCurrentWeek);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tab, setTab] = useState<'Mine' | 'Free'>('Mine');
 
   const promotionsAll = useGameStore((s) => s.promotions);
   // Contractele jucătorului, inclusiv ale wrestlerilor trimiși la filialele lui (developmental).
@@ -77,7 +78,6 @@ export function ContractsPage() {
 
   function open(id: string) {
     setSelectedId(id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   return (
@@ -105,32 +105,44 @@ export function ContractsPage() {
           value={String(expiringSoon)}
           valueClass={expiringSoon > 0 ? 'text-amber-300' : undefined}
         />
-        <Summary label="Free agents" value={String(freeAgents.length)} />
+        <Summary label="Can be signed" value={String(freeAgents.length + ppaElsewhere.length)} />
       </dl>
 
       {released && <p className="text-sm text-muted-foreground">{released}</p>}
 
       <ReleaseRequests />
 
-      {selected && (
-        <NegotiationPanel
-          key={selected.id}
-          wrestler={selected}
-          current={ours.find((c) => c.wrestlerId === selected.id)}
-          onClose={() => setSelectedId(null)}
-        />
-      )}
 
+      <div className="flex rounded-lg border p-0.5 w-fit" role="tablist" aria-label="Contracts">
+        {(['Mine', 'Free'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={cn(
+              'rounded-md px-3 py-1 text-sm font-medium',
+              tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {k === 'Mine' ? `My contracts (${ours.length})` : `Free agents (${freeAgents.length + ppaElsewhere.length})`}
+          </button>
+        ))}
+      </div>
+
+      {/* Negocierea stă lângă listă (lipită sus pe desktop), ca rândul pe care ai apăsat să rămână la vedere. */}
+      <div className={cn('grid items-start gap-6', selected && 'xl:grid-cols-[minmax(0,1fr)_28rem]')}>
+        <div className="min-w-0 space-y-6">
+      {tab === 'Mine' && (
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Roster contracts</h2>
         <div className="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Wrestler</TableHead>
                 <TableHead>Type</TableHead>
-                <TableHead className="text-right">Month</TableHead>
-                <TableHead className="text-right">Week</TableHead>
+                <TableHead className="text-right">Wage</TableHead>
                 <TableHead>Expires</TableHead>
                 <TableHead />
               </TableRow>
@@ -155,8 +167,10 @@ export function ContractsPage() {
                         <div className="text-xs text-sky-300">At {promoName(c.promotionId)}</div>
                       )}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatMoney(c.wagePerMonth)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatMoney(weeklyWage(c))}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatMoney(c.wagePerMonth)}/mo
+                      <div className="text-xs text-muted-foreground">{formatMoney(weeklyWage(c))}/wk</div>
+                    </TableCell>
                     <TableCell className={cn(left <= CONTRACTS.expiringSoonWeeks && 'text-amber-300')}>
                       {formatCalendar(c.expiresWeek)}
                       <span className="text-xs text-muted-foreground">
@@ -195,9 +209,10 @@ export function ContractsPage() {
           </Table>
         </div>
       </section>
+      )}
 
+      {tab === 'Free' && (
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Free agents</h2>
         {freeAgents.length + ppaElsewhere.length === 0 ? (
           <p className="text-sm text-muted-foreground">No free agents right now.</p>
         ) : (
@@ -232,6 +247,19 @@ export function ContractsPage() {
           </div>
         )}
       </section>
+      )}
+        </div>
+        {selected && (
+          <aside className="order-first xl:order-none xl:sticky xl:top-24">
+            <NegotiationPanel
+              key={selected.id}
+              wrestler={selected}
+              current={ours.find((c) => c.wrestlerId === selected.id)}
+              onClose={() => setSelectedId(null)}
+            />
+          </aside>
+        )}
+      </div>
     </div>
   );
 }
