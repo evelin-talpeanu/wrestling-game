@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatShortDay } from '@/engine/calendar';
 import { monthlyReport, weeklyReport, type FinanceRow } from '@/engine/economyEngine';
 import { formatMoney, formatSignedMoney } from '@/lib/format';
-import { selectPlayerPromotion, useGameStore } from '@/store/gameStore';
+import { selectCurrentWeek, selectPlayerPromotion, useGameStore } from '@/store/gameStore';
 import { LEDGER_CATEGORIES, type LedgerEntry } from '@/types/game';
 
 const EMPTY: LedgerEntry[] = [];
@@ -20,12 +20,15 @@ function money(value: number | undefined) {
 
 function ReportTable({ rows }: { rows: FinanceRow[] }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">Nothing recorded yet: run a show.</p>;
+  // Doar categoriile cu bani în perioadele arătate, ca tabelul să nu aibă coloane goale.
+  const shown = rows.slice(0, ROWS_SHOWN);
+  const categories = LEDGER_CATEGORIES.filter((c) => shown.some((r) => r.totals[c]));
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Period</TableHead>
-          {LEDGER_CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <TableHead key={c} className="text-right">
               {c}
             </TableHead>
@@ -34,10 +37,10 @@ function ReportTable({ rows }: { rows: FinanceRow[] }) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.slice(0, ROWS_SHOWN).map((r) => (
+        {shown.map((r) => (
           <TableRow key={r.key}>
             <TableCell className="font-medium">{r.label}</TableCell>
-            {LEDGER_CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <TableCell key={c} className="text-right tabular-nums">
                 {money(r.totals[c])}
               </TableCell>
@@ -57,12 +60,20 @@ export function FinancesPage() {
   const [period, setPeriod] = useState<'week' | 'month'>('week');
   const rows = useMemo(() => (period === 'week' ? weeklyReport(ledger) : monthlyReport(ledger)), [ledger, period]);
   const recent = useMemo(() => ledger.slice(-30).toReversed(), [ledger]);
+  // Cifrele-cheie vin din raportul pe săptămâni, oricare ar fi perioada aleasă în tabel.
+  // Doar săptămânile încheiate: cea curentă n-a plătit încă salariile.
+  const currentWeek = useGameStore(selectCurrentWeek);
+  const weeks = useMemo(() => weeklyReport(ledger).filter((r) => r.key < currentWeek), [ledger, currentWeek]);
+  const lastWeek = weeks[0]?.net;
+  const recentWeeks = weeks.slice(0, 4);
+  const avgNet = recentWeeks.length > 0 ? Math.round(recentWeeks.reduce((s, r) => s + r.net, 0) / recentWeeks.length) : undefined;
+  const balance = promotion?.money ?? 0;
+  const runway = avgNet !== undefined && avgNet < 0 && balance > 0 ? Math.floor(balance / -avgNet) : undefined;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Finances"
-        status={<>Balance {formatMoney(promotion?.money ?? 0)}</>}
         help={
           <p>
             Ticket sales, merchandise and TV money come in at each show; production and venue rent are paid at the
@@ -70,6 +81,17 @@ export function FinancesPage() {
           </p>
         }
       />
+
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <Kpi label="Balance" value={formatMoney(balance)} bad={balance < 0} />
+        <Kpi label="Last week" value={lastWeek !== undefined ? formatSignedMoney(lastWeek) : '–'} bad={(lastWeek ?? 0) < 0} />
+        <Kpi label="Average week (last 4)" value={avgNet !== undefined ? formatSignedMoney(avgNet) : '–'} bad={(avgNet ?? 0) < 0} />
+        <Kpi
+          label="Money lasts"
+          value={runway !== undefined ? `about ${runway} week${runway === 1 ? '' : 's'}` : avgNet !== undefined ? 'Profitable' : '–'}
+          bad={runway !== undefined && runway < 26}
+        />
+      </dl>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
@@ -192,11 +214,23 @@ function MerchCard() {
             ))}
           </div>
         )}
-        <p className="text-xs text-muted-foreground">
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer hover:text-foreground">How merchandise works</summary>
+          <p className="mt-1">
           Show sales multiply what fans buy at each show. Online sales come in every week from your {MERCH.topSellers} most popular
           wrestlers{sellers.length > 0 ? `: ${sellers.map((w) => w.name).join(', ')}` : ''}. Moving up costs {MERCH.setupWeeks} weeks of the new level to set up.
-        </p>
+          </p>
+        </details>
       </CardContent>
     </Card>
+  );
+}
+
+function Kpi({ label, value, bad }: { label: string; value: string; bad?: boolean }) {
+  return (
+    <div className="rounded-lg border p-3">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={bad ? 'text-lg font-semibold tabular-nums text-red-400' : 'text-lg font-semibold tabular-nums'}>{value}</dd>
+    </div>
   );
 }
