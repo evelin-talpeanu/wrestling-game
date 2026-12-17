@@ -69,6 +69,15 @@ export interface Wrestler {
 }
 
 /** Abilitățile extinse (0-100). */
+/** Faza W7: pe ce se concentrează antrenamentul unui tânăr de la filială. */
+export type DevFocus = 'brawling' | 'technical' | 'aerial' | 'psychology' | 'selling' | 'stamina' | 'mic' | 'basics' | 'experience';
+export const DEV_FOCUSES: readonly DevFocus[] = ['brawling', 'technical', 'aerial', 'psychology', 'selling', 'stamina', 'mic', 'basics', 'experience'];
+/** Faza W7: un punct câștigat din antrenament (sau din apariții, la experiență). */
+export interface DevGain {
+  week: number;
+  attr: DevFocus;
+}
+
 export interface ExtraSkills {
   basics: number;      // Fundamentele: sub 40 meciul arată neglijent
   consistency: number; // Cât de rar are o seară proastă
@@ -405,8 +414,8 @@ export interface Show {
 }
 
 /** Personalul (după TEW IX): arbitri, comentatori și road agents. */
-export type StaffRole = 'Referee' | 'PlayByPlay' | 'Colour' | 'RoadAgent' | 'Booker' | 'Writer' | 'Scout';
-export const STAFF_ROLES: readonly StaffRole[] = ['Referee', 'PlayByPlay', 'Colour', 'RoadAgent', 'Booker', 'Writer', 'Scout'];
+export type StaffRole = 'Referee' | 'PlayByPlay' | 'Colour' | 'RoadAgent' | 'Booker' | 'Writer' | 'Scout' | 'Trainer';
+export const STAFF_ROLES: readonly StaffRole[] = ['Referee', 'PlayByPlay', 'Colour', 'RoadAgent', 'Booker', 'Writer', 'Scout', 'Trainer'];
 
 export interface StaffMember {
   id: string;

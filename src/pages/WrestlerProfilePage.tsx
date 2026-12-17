@@ -1,3 +1,4 @@
+import { FOCUS_LABELS, gainsText } from '@/lib/development';
 import { ScoutedStat } from '@/components/ScoutedStat';
 import { ScoutedValue } from '@/components/ScoutedValue';
 import { trustLabel, trustOf } from '@/engine/pitchEngine';
@@ -240,6 +241,7 @@ export function WrestlerProfilePage() {
             <p className="pt-1 text-xs text-muted-foreground">
               Potential <ScoutedValue wrestler={wrestler} attr="potential" /> · learns {ageLearningFactor(wrestler.age) >= 1.5 ? 'fast' : ageLearningFactor(wrestler.age) >= 1 ? 'normally' : 'slowly'} from better opponents
             </p>
+            <TrainingLine wrestler={wrestler} />
           </CardContent>
         </Card>
         <RelationshipsCard wrestler={wrestler} ours={ours} />
@@ -510,5 +512,17 @@ function ScoutingRow({ wrestler }: { wrestler: Wrestler }) {
       <p className="text-muted-foreground">Ranges narrow as your scouts learn more; exact from 90%, potential from 60%.</p>
       {message && <p className="text-amber-300">{message}</p>}
     </div>
+  );
+}
+
+/** Faza W7: focusul antrenamentului și progresul pe ultimul an (doar pentru wrestlerii jucătorului cu istoric sau focus). */
+function TrainingLine({ wrestler }: { wrestler: Wrestler }) {
+  const focus = useGameStore((s) => s.devFocus?.[wrestler.id]);
+  const gains = useGameStore((s) => s.devGains?.[wrestler.id]);
+  if (!focus && !gains?.length) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      Training{focus ? `: focus on ${FOCUS_LABELS[focus]}` : ''} · last year {gainsText(gains)}
+    </p>
   );
 }

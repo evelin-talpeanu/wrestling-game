@@ -13,6 +13,7 @@ export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   Booker: 'Assistant booker',
   Writer: 'Writer',
   Scout: 'Scout',
+  Trainer: 'Trainer',
 };
 
 /** Cel mai bun membru al personalului unei promoții într-un rol (după scorul rolului). */

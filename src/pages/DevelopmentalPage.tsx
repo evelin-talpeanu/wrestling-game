@@ -1,3 +1,6 @@
+import { DEV_FOCUSES } from '@/types/game';
+import { FOCUS_LABELS, gainsText } from '@/lib/development';
+import { trainerFactor } from '@/engine/developmentEngine';
 import { ArrowDownToLine, ArrowUpFromLine, GraduationCap, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -34,7 +37,7 @@ export function DevelopmentalPage() {
           its own: each week its profit or loss lands in your budget, and you pay the contracts. Wrestlers there train
           every week (up to {DEVELOPMENT.youngUntil}: {Math.round(DEVELOPMENT.youngChance * 100)}% chance of +1 to a
           ring skill; up to {DEVELOPMENT.midUntil}: {Math.round(DEVELOPMENT.midChance * 100)}%; training stops at{' '}
-          {DEVELOPMENT.trainingCap}) and build popularity on its shows. Call them up when they are ready; a called-up
+          {DEVELOPMENT.trainingCap}) and build popularity on its shows. Pick a focus to double the chance on one skill (mic, basics and experience too) at the cost of the others; a trainer speeds everything up, and youngsters who appear on its shows gain experience. Call them up when they are ready; a called-up
           champion gives up the developmental title.
         </p>
       </div>
@@ -56,6 +59,11 @@ function ChildCard({ child }: { child: Promotion }) {
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
   const currentWeek = useGameStore(selectCurrentWeek);
   const moveDevelopmental = useGameStore((s) => s.moveDevelopmental);
+  const staff = useGameStore((s) => s.staff);
+  const devFocus = useGameStore((s) => s.devFocus);
+  const devGains = useGameStore((s) => s.devGains);
+  const setDevFocus = useGameStore((s) => s.setDevFocus);
+  const trainer = (staff ?? []).filter((m) => m.role === 'Trainer' && m.promotionId === child.id).toSorted((a, b) => b.skill - a.skill)[0];
   const [sendId, setSendId] = useState('');
   const [message, setMessage] = useState<string | null>(null);
 
@@ -89,6 +97,7 @@ function ChildCard({ child }: { child: Promotion }) {
         </CardTitle>
         <dl className="flex flex-wrap gap-x-8 gap-y-2 pt-1 text-sm">
           <Stat label="Roster" value={String(roster.length)} />
+          <Stat label="Trainer" value={trainer ? `${trainer.name} (${trainer.skill}) · training ×${trainerFactor(staff, child.id).toFixed(2)}` : 'None: hire one on the Staff page'} />
           <Stat label="Last show" value={last ? `${last.name} · ${last.overallRating ?? 0}` : '—'} />
           <Stat label="Last week's result" value={lastWeekMoney !== undefined ? formatMoney(lastWeekMoney) : '—'} />
           {childTitles.map((t) => (
@@ -109,6 +118,8 @@ function ChildCard({ child }: { child: Promotion }) {
                 <TableHead>Psychology</TableHead>
                 <TableHead>Mic</TableHead>
                 <TableHead>Morale</TableHead>
+                <TableHead>Focus</TableHead>
+                <TableHead className="text-right">Last year</TableHead>
                 <TableHead className="text-right">Contract</TableHead>
                 <TableHead />
               </TableRow>
@@ -134,6 +145,24 @@ function ChildCard({ child }: { child: Promotion }) {
                     <TableCell><StatBar value={w.inRing.psychology} compact /></TableCell>
                     <TableCell><StatBar value={w.entertainment.mic} compact /></TableCell>
                     <TableCell><StatBar value={w.morale} compact /></TableCell>
+                    <TableCell>
+                      <select
+                        aria-label={`Training focus of ${w.name}`}
+                        value={devFocus?.[w.id] ?? ''}
+                        onChange={(e) => setDevFocus(w.id, DEV_FOCUSES.find((x) => x === e.target.value) ?? null)}
+                        className="h-8 rounded-lg border bg-background px-2 text-sm"
+                      >
+                        <option value="">No focus</option>
+                        {DEV_FOCUSES.map((x) => (
+                          <option key={x} value={x}>
+                            {FOCUS_LABELS[x]}
+                          </option>
+                        ))}
+                      </select>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums" title={gainsText(devGains?.[w.id])}>
+                      +{devGains?.[w.id]?.length ?? 0}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">{weeksLeft(w)} wks</TableCell>
                     <TableCell className="text-right">
                       <Button
@@ -152,7 +181,7 @@ function ChildCard({ child }: { child: Promotion }) {
               })}
               {roster.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={11} className="py-8 text-center text-muted-foreground">
                     Nobody here yet. Send some prospects down.
                   </TableCell>
                 </TableRow>

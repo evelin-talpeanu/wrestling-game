@@ -7,9 +7,11 @@ import {
   DEVELOPMENT,
   developmentTraining,
   familyContract,
+  logGains,
   moveContract,
   rootOf,
   settleChildFinances,
+  trainerFactor,
 } from '../developmentEngine';
 import { rivalShow } from '../worldEngine';
 import { makePromotion, makeWrestler } from './fixtures';
@@ -57,6 +59,27 @@ describe('developmental families', () => {
     expect(out.wrestlers[0]?.inRing.brawling).toBe(young.inRing.brawling + 1);
     expect(out.wrestlers.slice(1)).toEqual([older, capped, main]);
     expect(developmentTraining([young], [contract('y', 'child')], [parent, child], () => DEVELOPMENT.youngChance).improved).toEqual([]);
+  });
+
+  it('W7: focus, trainers, appearances and the gains log', () => {
+    const young = makeWrestler('y', { age: 20, potential: 90 });
+    const contracts = [contract('y', 'child')];
+    const trainer = { id: 't', name: 'T', age: 50, role: 'Trainer' as const, skill: 60, respect: 50, promotionId: 'child' };
+    expect(trainerFactor([trainer], 'child')).toBe(1.3);
+    expect(trainerFactor([], 'child')).toBe(1);
+    // Focus pe mic: o aruncare sub 2 × 25% merge la mic.
+    const focused = developmentTraining([young], contracts, [parent, child], () => 0.45, { focus: { y: 'mic' } });
+    expect(focused.wrestlers[0]?.entertainment.mic).toBe(young.entertainment.mic + 1);
+    expect(focused.gains).toEqual([{ wrestlerId: 'y', attr: 'mic' }]);
+    // Fără focus, 0.3 e peste 25%, dar cu antrenorul (×1.3 → 32.5%) iese.
+    expect(developmentTraining([young], contracts, [parent, child], () => 0.3).improved).toEqual([]);
+    expect(developmentTraining([young], contracts, [parent, child], () => 0.3, { staff: [trainer] }).improved).toEqual(['y']);
+    // Apariția la filială: experiență.
+    const shown = developmentTraining([young], contracts, [parent, child], () => 0.29, { appeared: new Set(['y']), focus: { y: 'experience' } });
+    expect(shown.gains.map((g) => g.attr)).toEqual(['experience', 'experience']);
+    // Jurnalul păstrează doar ultimele 52 de săptămâni și doar wrestlerii jucătorului.
+    const log = logGains({ y: [{ week: 1, attr: 'mic' }], z: [{ week: 60, attr: 'mic' }] }, [{ wrestlerId: 'y', attr: 'basics' }], 60, new Set(['y']));
+    expect(log).toEqual({ y: [{ week: 60, attr: 'basics' }] });
   });
 
   it('AI parents call up ready prospects and send down young unknowns', () => {

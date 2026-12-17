@@ -1,6 +1,6 @@
 import type { Pitch } from './pitch';
 import type { HistoryArchive } from './history';
-import type { Chemistry, Contract, Feud, LedgerEntry, Promotion, Relationship, Segment, Show, TalentLoan, Stable, StaffMember, TagTeam, Title, TrainingSchool, VenueId, Wrestler } from './game';
+import type { Chemistry, Contract, DevFocus, DevGain, Feud, LedgerEntry, Promotion, Relationship, Segment, Show, TalentLoan, Stable, StaffMember, TagTeam, Title, TrainingSchool, VenueId, Wrestler } from './game';
 import type { StatChanges } from './progression';
 import type { RivalOffer } from './contract';
 import type { WorldEvent } from './world';
@@ -46,9 +46,11 @@ export interface GameData {
   hiddenSuggestions?: Record<string, number>; // Faza W3: sugestiile ascunse → săptămâna în care au fost ascunse
   creativeEnergy?: number; // Faza W4: energia creativă a promoției jucătorului (0-100; lipsă = 100)
   pitches?: Pitch[]; // Faza W5: propunerile wrestlerilor
-  trust?: Record<string, number>;
+  trust?: Record<string, number>; // Faza W5: încrederea fiecărui wrestler în jucător (0-100; lipsă = 50)
   scouting?: Record<string, number>; // Faza W6: cât știe jucătorul despre fiecare wrestler (0-100)
-  scoutTargets?: string[]; // Faza W6: wrestlerii urmăriți de scouti // Faza W5: încrederea fiecărui wrestler în jucător (0-100; lipsă = 50)
+  scoutTargets?: string[]; // Faza W6: wrestlerii urmăriți de scouti
+  devFocus?: Record<string, DevFocus>; // Faza W7: pe ce se concentrează antrenamentul fiecărui tânăr al jucătorului
+  devGains?: Record<string, DevGain[]>; // Faza W7: progresul din antrenament pe ultimele 52 de săptămâni
   startWeek?: number; // Săptămâna în care a început jocul (domniile de dinainte de start se numără de aici); lipsă = dedusă la încărcare
   rngState: number; // Starea generatorului aleatoriu (uint32): același joc salvat continuă identic
 }

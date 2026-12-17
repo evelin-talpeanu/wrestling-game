@@ -25,7 +25,7 @@ import { COMPANIES } from '@/engine/balance';
 import { cleanRelationships } from '@/engine/relationshipEngine';
 import { firstDayOfWeek, weekOfDay } from '@/engine/calendar';
 import { isRngState, randomSeed } from '@/engine/rng';
-import { VENUE_IDS, type Chemistry, type Contract, type Title, type TitleTier, type VenueId, type Wrestler } from '@/types/game';
+import { DEV_FOCUSES, VENUE_IDS, type DevFocus, type DevGain, type Chemistry, type Contract, type Title, type TitleTier, type VenueId, type Wrestler } from '@/types/game';
 import { clampPrice } from '@/engine/economyEngine';
 import type { StatChanges } from '@/types/progression';
 import type { GameData, SaveFile } from '@/types/save';
@@ -396,6 +396,27 @@ function validateGameData(d: RawData): GameData {
     const scouting: Record<string, number> = {};
     for (const [id, v] of Object.entries(d.scouting)) if (typeof v === 'number' && Number.isFinite(v)) scouting[id] = Math.max(0, Math.min(100, v));
     data.scouting = scouting;
+  }
+  // Faza W7: dezvoltarea ghidată.
+  if (isObject(d.devFocus)) {
+    const focus: Record<string, DevFocus> = {};
+    for (const [id, v] of Object.entries(d.devFocus)) {
+      const f = DEV_FOCUSES.find((x) => x === v);
+      if (f) focus[id] = f;
+    }
+    data.devFocus = focus;
+  }
+  if (isObject(d.devGains)) {
+    const gains: Record<string, DevGain[]> = {};
+    for (const [id, list] of Object.entries(d.devGains)) {
+      if (!Array.isArray(list)) continue;
+      gains[id] = list.flatMap((g: unknown) => {
+        if (!isObject(g) || typeof g.week !== 'number') return [];
+        const attr = DEV_FOCUSES.find((x) => x === g.attr);
+        return attr ? [{ week: g.week, attr }] : [];
+      });
+    }
+    data.devGains = gains;
   }
   if (Array.isArray(d.scoutTargets)) data.scoutTargets = d.scoutTargets.filter((x): x is string => typeof x === 'string');
   if (isObject(d.hiddenSuggestions)) {

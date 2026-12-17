@@ -372,5 +372,49 @@
         "respect":  40,
         "role":  "Scout",
         "region":  "Oceania"
+    },
+    {
+        "id":  "s-trainer-dana-holt",
+        "promotionId":  "p-chw-proving-ground",
+        "respect":  62,
+        "skill":  56,
+        "name":  "Dana Holt",
+        "role":  "Trainer",
+        "wagePerMonth":  1950,
+        "age":  48
+    },
+    {
+        "id":  "s-trainer-viktor-sand",
+        "promotionId":  "p-apex-next",
+        "respect":  70,
+        "skill":  70,
+        "name":  "Viktor Sand",
+        "role":  "Trainer",
+        "wagePerMonth":  2400,
+        "age":  55
+    },
+    {
+        "id":  "s-trainer-june-okafor",
+        "name":  "June Okafor",
+        "age":  44,
+        "skill":  78,
+        "respect":  66,
+        "role":  "Trainer"
+    },
+    {
+        "id":  "s-trainer-reggie-moss",
+        "name":  "Reggie Moss",
+        "age":  60,
+        "skill":  62,
+        "respect":  72,
+        "role":  "Trainer"
+    },
+    {
+        "id":  "s-trainer-ellie-park",
+        "name":  "Ellie Park",
+        "age":  33,
+        "skill":  45,
+        "respect":  44,
+        "role":  "Trainer"
     }
 ]

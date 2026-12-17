@@ -64,7 +64,7 @@ import { aiMerchMoves, changeMerchLevel, merchInfo, weeklyMerch } from '@/engine
 import { canMentor, cleanRelationships, evolveRelationships, mentorTraining, setMentor } from '@/engine/relationshipEngine';
 import { cleanSchools, graduateYear, newDojo, paySchools, pruneFirstRefusal, reservedFor, setAffiliation } from '@/engine/schoolEngine';
 import { ageStaff, aiHireStaff, bestIn, crewOf, fireStaff, freeOrphans, hireStaff, payStaff } from '@/engine/staffEngine';
-import { aiDevelopmentMoves, developmentTraining, familyContract, moveContract, settleChildFinances } from '@/engine/developmentEngine';
+import { aiDevelopmentMoves, developmentTraining, familyContract, logGains, moveContract, settleChildFinances } from '@/engine/developmentEngine';
 import { bookingStyleOf, plannedAiShows, rivalShow, rumourNews, showNews } from '@/engine/worldEngine';
 import {
   applyNewYear,
@@ -81,7 +81,7 @@ import {
   vacateDeparted,
 } from '@/engine/careerEngine';
 import type { ContractOffer, OfferOutcome } from '@/types/contract';
-import type { DealMonths, Feud, MediaPartnerId, RegionId, Segment, Show, ShowSchedule, ShowType, SponsorId, Title, VenueId } from '@/types/game';
+import type { DealMonths, DevFocus, Feud, MediaPartnerId, RegionId, Segment, Show, ShowSchedule, ShowType, SponsorId, Title, VenueId } from '@/types/game';
 import type { DataPack } from '@/types/pack';
 import type { GameData } from '@/types/save';
 import { parseSaveGame, SAVE_STORAGE_KEY, SAVE_VERSION, serializeGame } from './saveGame';
@@ -125,6 +125,8 @@ interface GameActions {
   hideSuggestion: (id: string) => void;
   /** Faza W6: pune sau scoate un wrestler de pe lista scoutilor (cel mult 3 pe scout). */
   toggleScoutTarget: (wrestlerId: string) => string | null;
+  /** Faza W7: focusul antrenamentului unui wrestler al jucătorului (null = fără focus). */
+  setDevFocus: (wrestlerId: string, focus: DevFocus | null) => void;
   /** Faza W6: regiunea în care lucrează un scout al jucătorului. */
   setScoutRegion: (staffId: string, region: RegionId) => void;
   /** Faza W5: răspunsul la propunerea unui wrestler; la acceptare, ideea intră în joc (feud pornit sau segment pe card). */
@@ -283,6 +285,8 @@ export function createInitialGameData(
     trust: {},
     scouting: {},
     scoutTargets: [],
+    devFocus: {},
+    devGains: {},
     companyRelations: pack ? {} : { ...COMPANIES.seed },
     loans: [],
   };
@@ -320,6 +324,8 @@ export function pickGameData(s: GameData): GameData {
     ...(s.trust ? { trust: s.trust } : {}),
     ...(s.scouting ? { scouting: s.scouting } : {}),
     ...(s.scoutTargets ? { scoutTargets: s.scoutTargets } : {}),
+    ...(s.devFocus ? { devFocus: s.devFocus } : {}),
+    ...(s.devGains ? { devGains: s.devGains } : {}),
     ...(s.companyRelations ? { companyRelations: s.companyRelations } : {}),
     ...(s.loans ? { loans: s.loans } : {}),
     ...(s.firstRefusal ? { firstRefusal: s.firstRefusal } : {}),
@@ -873,7 +879,14 @@ export const useGameStore = create<GameState>()(
           const promotions = applyRosterMinimum(settled.promotions, rivals.contracts, outcome.wrestlers).promotions;
           const devIncome = settled.transfers[promotion.id] ?? 0;
           // Developmental: antrenamentul săptămânal al wrestlerilor de la filiale.
-          const developed = developmentTraining(outcome.wrestlers, rivals.contracts, promotions, rng.next).wrestlers;
+          // Faza W7: focusul ales de jucător, antrenorii filialelor și experiența din aparițiile la filială.
+          const childIds = new Set(promotions.filter((p) => p.parentId !== undefined).map((p) => p.id));
+          const appeared = new Set((ai?.shows ?? []).filter((x) => childIds.has(x.promotionId)).flatMap((x) => x.segments.flatMap((seg) => seg.participantIds)));
+          const training = developmentTraining(outcome.wrestlers, rivals.contracts, promotions, rng.next, { focus: s.devFocus ?? {}, staff, appeared });
+          const developed = training.wrestlers;
+          const playerFamily = new Set(promotions.filter((p) => p.id === s.playerPromotionId || p.parentId === s.playerPromotionId).map((p) => p.id));
+          const playerOwn = new Set(rivals.contracts.filter((c) => playerFamily.has(c.promotionId)).map((c) => c.wrestlerId));
+          const devGains = logGains(s.devGains, training.gains, finishedWeek, playerOwn);
           // Relațiile: mentorii își învață protejații, apoi relațiile dintre colegi evoluează.
           const trained = mentorTraining(developed, rivals.contracts, s.relationships ?? [], rng.next).wrestlers;
           const relationships = evolveRelationships(trained, rivals.contracts, s.relationships ?? [], rng.next).relationships;
@@ -1044,6 +1057,8 @@ export const useGameStore = create<GameState>()(
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
             wrestlers: releaseManagersByContract(trustedWrestlers, contracts),
             scouting: scouted.scouting,
+            devGains,
+            devFocus: Object.fromEntries(Object.entries(s.devFocus ?? {}).filter(([id]) => playerOwn.has(id))),
             scoutTargets: scouted.targets,
             trust: pitchApplied.trust,
             pitches: [...expiredPitches.pitches, ...newPitches],
@@ -1510,6 +1525,14 @@ export const useGameStore = create<GameState>()(
           set({ pitches: answered.pitches, trust: applied.trust, wrestlers: applied.wrestlers });
           return [];
         },
+
+        setDevFocus: (wrestlerId, focus) =>
+          set((s) => {
+            const next = { ...s.devFocus };
+            if (focus === null) delete next[wrestlerId];
+            else next[wrestlerId] = focus;
+            return { devFocus: next };
+          }),
 
         toggleScoutTarget: (wrestlerId) => {
           const s = get();

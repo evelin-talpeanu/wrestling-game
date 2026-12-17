@@ -468,6 +468,15 @@ export const DEVELOPMENT = {
   sendDownMaxAge: 25,
   sendDownPopularity: 30,
   childRosterTarget: 10,
+  /** Faza W7: focusul dublează șansa la abilitatea aleasă și o înjumătățește la celelalte. */
+  focusFactor: 2,
+  otherFactor: 0.5,
+  /** Cel mai bun antrenor al filialei înmulțește șansele cu 1 + skill / 200 (de exemplu 60 → ×1.3). */
+  trainerDivisor: 200,
+  /** Un tânăr apărut în show-ul filialei în săptămâna aceea: +1 experiență cu șansa 30%. */
+  appearanceExperience: 0.3,
+  /** Progresul ținut minte în profil: ultimele 52 de săptămâni. */
+  gainsWeeks: 52,
 } as const;
 /** Abilități extinse și învățare (după TEW IX). */
 export const SKILLS = {
