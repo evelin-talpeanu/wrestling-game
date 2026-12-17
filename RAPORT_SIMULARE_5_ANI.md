@@ -1,0 +1,61 @@
+# Raport: simulare de 5 ani (decembrie 2026 – decembrie 2031)
+
+## Cum s-a făcut
+- Am folosit un joc nou (pachetul implicit) și am jucat 260 de săptămâni din store, prin aceleași acțiuni ca interfața.
+- Seed-uri: 777, 2027 și 31337, plus o variantă cu un contract TV semnat la start.
+- **Jucătorul automat (CHW):**
+  - bookează fiecare show cu booking-ul AI;
+  - reînnoiește contractele care expiră, pe 52 de săptămâni, la cerere;
+  - semnează agenți liberi când are sub 14 wrestleri;
+  - acceptă toate propunerile wrestlerilor.
+- **Verificări în fiecare săptămână:**
+  - statistici în 0-100, fără valori NaN;
+  - campionii au contract;
+  - nimeni nu are două contracte exclusive sau două feud-uri active;
+  - retrașii nu au contract.
+- **O dată pe an:** salvare și reîncărcare completă.
+
+## Erori găsite și reparate
+
+| # | Problemă | Efect | Reparație |
+|---|---|---|---|
+| 1 | În război, prestigiul concurentului se salvează ×1.5 (ajunge la 125-129), dar la încărcare se acceptă doar 0-100 | **Salvarea nu se mai poate încărca** (pe toate cele 3 seed-uri, cam din săptămâna 47) | Validarea acceptă 0-150 (`parse.ts`) |
+| 2 | Negocierea răspundea „cantAfford” la orice ofertă când banii erau pe minus, chiar fără primă de semnare | Odată pe minus, jucătorul nu mai putea reînnoi pe nimeni: rosterul ajungea la 0 în anul 3 | Blocarea se aplică doar când există primă (`gameStore.ts`) |
+
+După reparații: 0 erori, 260 de show-uri jucate din 260 și salvarea se reîncarcă identic în fiecare an.
+
+## Probleme de balans (nereparate, de discutat)
+
+1. **Economia jucătorului e negativă oricât de bine merge.**
+   - Cu rating 93-97 și prestigiu 91, CHW ajunge la −1.15M în 5 ani; în anul 2, $1.6M cheltuieli la $1.2M venituri.
+   - Cauza 1: cererea de bilete e mică. `(prestige × 3 + star × 5)` dă cam 620 de spectatori la TV, deci **Community Hall (800 de locuri) e mereu cea mai bună sală**. Theater, Arena și Stadium nu se umplu niciodată.
+   - Cauza 2: costul de producție crește cu mărimea companiei (Titanic ×3 = $12,000 pe show), dar biletele rămân limitate la 800. Succesul face compania mai săracă.
+   - Cauza 3: fără contracte media, streamingul propriu aduce puțin. Un contract TV ajută, dar nu acoperă diferența.
+2. **Nu există faliment.** Banii pot coborî la −1.1M fără nicio consecință.
+3. **AI-ul acumulează fără limită.**
+   - Apex ajunge la $18.8M și 41-72 de wrestleri, Undertow la $12M.
+   - Rosterul AI nu are plafon, deci AI-ul semnează aproape tot ce e valoros.
+4. **Moralul general se prăbușește:** media scade de la 70 la 21-23. În rosterele AI de 40-70 de oameni, cei lăsați pe dinafară pierd 2-4 moral pe săptămână. Valorile sunt polarizate (0 sau 100), iar incidentele domină știrile (41 din ultimele 100).
+5. **Inflație de rating, popularitate și prestigiu.**
+   - Show-urile AI au media 95-99, iar Apex și Undertow se blochează la prestigiu 91.
+   - Wrestlerii cu popularitate de cel puțin 80 cresc de la 4 la 25-29. Top 10 e între 93 și 95, iar 7 dintre ei sunt la Undertow.
+6. **Titlurile tag AI mor.** Apex Tag e vacant din anul 2 până la final, iar Undertow Tag are prestigiu 0. AI-ul pune titlul tag în joc doar cu echipe existente și nu formează echipe noi.
+7. **Energia creativă nu contează.** Cu un show pe săptămână, costul de 8 se reface (+14) și energia stă la 100 tot timpul.
+8. **Agenți liberi neangajați:** 57-60 la final, mai ales absolvenți slabi. Lumea crește de la 45 la 198 de wrestleri activi.
+9. **Salvarea crește:** 700 KB după un an, 0.9-1.1 MB după 5 ani. Pentru localStorage (limita e cam 5 MB) e în regulă pe 5 ani, nu și pe 20.
+
+## Ce merge bine
+- Viteza: cam 10 ms pe săptămână simulată, fără încetinire în anul 5.
+- Invariantele au ținut tot timpul: fără statistici în afara intervalului, campioni fără contract, contracte duble sau retrași cu contract.
+- Sistemele noi lucrează pe termen lung: 337 de rivalități, 11 legende în Hall of Fame, 132 de feud-uri, absolvenți anuali, retrageri (7-10), propuneri și încredere.
+
+## Limitele testului
+Jucătorul automat e simplu:
+- nu apără titlurile secundare (de aici unele titluri CHW vacante);
+- nu reînnoiește contractele de la filială (CHW Proving Ground rămâne goală din anul 2);
+- nu-și respectă promisiunile (încrederea medie scade la 34);
+- nu alege sala și nu reînnoiește contractul TV.
+
+Problemele 1-6 nu depind însă de jucător.
+
+Scriptul de simulare a fost temporar și nu e în repo.

@@ -1145,7 +1145,8 @@ export const useGameStore = create<GameState>()(
           if (!open.available) return { kind: 'unavailable' };
           if (open.ppaOnly && offer.type !== 'PayPerAppearance') return { kind: 'ppaOnly' };
           const bonus = Math.max(0, Math.round(offer.clauses?.signingBonus ?? 0));
-          if (bonus > promotion.money) return { kind: 'cantAfford' };
+          // Doar prima de semnare cere bani pe loc; fără primă, o promoție pe minus poate totuși semna și reînnoi.
+          if (bonus > 0 && bonus > promotion.money) return { kind: 'cantAfford' };
           const lockedUntil = s.negotiationLocks[wrestlerId];
           if (lockedUntil !== undefined && isLocked(lockedUntil, week)) {
             return { kind: 'locked', lockedUntilWeek: lockedUntil };

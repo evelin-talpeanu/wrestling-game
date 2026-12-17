@@ -322,7 +322,8 @@ export function parseShow(raw: unknown, path = 'show'): Show {
   if (o.finance !== undefined) show.finance = parseShowFinance(o.finance, path + '.finance');
   if (o.rival !== undefined) {
     const r = obj(o.rival, path + '.rival');
-    show.rival = { promotionId: str(r, 'promotionId', path + '.rival'), prestige: num(r, 'prestige', path + '.rival', 0, 100) };
+    // Prestigiul efectiv: în război e ×1.5 (`warRival`), deci poate trece de 100.
+    show.rival = { promotionId: str(r, 'promotionId', path + '.rival'), prestige: num(r, 'prestige', path + '.rival', 0, 150) };
   }
   if (o.crew !== undefined) {
     const cPath = path + '.crew';
