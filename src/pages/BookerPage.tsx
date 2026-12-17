@@ -9,7 +9,7 @@ import { Copy, Megaphone, Play, Plus, Sparkles, Swords } from 'lucide-react';
 import { RatingBadge } from '@/components/RatingBadge';
 import { homeRegion, regionName } from '@/engine/regionEngine';
 import { previewCard } from '@/engine/showPipeline';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useNavigate } from 'react-router';
 import { SegmentEditor } from '@/components/SegmentEditor';
@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { validateCard } from '@/engine/bookingValidation';
 import { signedIds } from '@/engine/contractEngine';
-import { formatDate, nextShow } from '@/engine/calendar';
+import { nextShow } from '@/engine/calendar';
 import { ScheduleCard } from '@/components/ScheduleCard';
 import { VenueCard } from '@/components/VenueCard';
 import { playerTitlesOf, selectPlayerPromotion, selectSchedule, selectTodayShow, selectBookableIds, selectCreativeEnergy, useGameStore } from '@/store/gameStore';
@@ -106,6 +106,14 @@ export function BookerPage() {
     return result;
   }, [segments]);
 
+  // Un singur segment deschis odată; unul nou (adăugat de jucător) se deschide singur.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const knownIds = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const added = knownIds.current ? segments.filter((s) => !knownIds.current?.has(s.id)) : [];
+    if (added.length === 1 && added[0]) setOpenId(added[0].id);
+    knownIds.current = new Set(segments.map((s) => s.id));
+  }, [segments]);
   function handleRun() {
     if (runShow()) navigate('/results');
   }
@@ -130,13 +138,7 @@ export function BookerPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Booker</h1>
-          <p className="text-sm text-muted-foreground">
-            {formatDate(day)} · The card runs top to bottom: the last segment is the Main Event.
-          </p>
-        </div>
+      <PageHeader title="Booker" status="The card runs top to bottom: the last segment is the Main Event.">
         <div className="flex items-center gap-2">
           {!showToday && (
             <span className="text-sm text-muted-foreground">
@@ -165,7 +167,7 @@ export function BookerPage() {
             <Play /> Run Show
           </Button>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Cardul în lucru e sarcina paginii: primul pe ecrane înguste, coloana largă pe desktop. */}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -188,12 +190,6 @@ export function BookerPage() {
               </p>
             )}
             {segments.map((seg, i) => (
-              <div key={seg.id} className="space-y-1">
-              {preview?.segments[seg.id] !== undefined && (
-                <div className="text-xs text-muted-foreground">
-                  Estimate: <RatingBadge rating={preview.segments[seg.id] ?? 0} />
-                </div>
-              )}
               <SegmentEditor
                 key={seg.id}
                 segment={seg}
@@ -201,9 +197,12 @@ export function BookerPage() {
                 total={segments.length}
                 errors={segmentErrors[seg.id] ?? []}
                 bookedElsewhere={bookedElsewhere.get(seg.id) ?? new Set()}
+                {...(preview?.segments[seg.id] !== undefined ? { estimate: preview.segments[seg.id] } : {})}
+                expanded={openId === seg.id}
+                onToggle={() => setOpenId((id) => (id === seg.id ? null : seg.id))}
               />
-              </div>
             ))}
+
 
             {segments.length === 0 && (
               <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">

@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, Flame, Trash2, Trophy, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Flame, Trash2, Trophy, Users, X } from 'lucide-react';
+import { RatingBadge } from '@/components/RatingBadge';
 import { useMemo, useState } from 'react';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
 import { InjuryBadge } from '@/components/InjuryBadge';
@@ -54,9 +55,14 @@ interface SegmentEditorProps {
   errors: string[];
   /** Id-urile wrestlerilor deja folosiți în alte segmente (doar pentru avertizare). */
   bookedElsewhere: ReadonlySet<string>;
+  /** Nota estimată (previziunea din Booker), dacă segmentul e valid. */
+  estimate?: number;
+  /** Deschis = toate câmpurile; închis = un rând de rezumat. Lipsă = deschis. */
+  expanded?: boolean;
+  onToggle?: () => void;
 }
 
-export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }: SegmentEditorProps) {
+export function SegmentEditor({ segment, index, total, errors, bookedElsewhere, estimate, expanded = true, onToggle }: SegmentEditorProps) {
   const wrestlers = useGameStore((s) => s.wrestlers);
   const allTitles = useGameStore((s) => s.titles);
   const feuds = useGameStore((s) => s.feuds);
@@ -192,6 +198,7 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
             </span>
           )}
           <div className="ml-auto flex items-center gap-1">
+            {estimate !== undefined && <RatingBadge rating={estimate} />}
             <Button
               variant="ghost"
               size="icon-sm"
@@ -213,8 +220,23 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
             <Button variant="ghost" size="icon-sm" aria-label="Remove segment" onClick={() => removeSegment(segment.id)}>
               <Trash2 />
             </Button>
+            {onToggle && (
+              <Button variant="ghost" size="icon-sm" aria-label={expanded ? 'Collapse segment' : 'Edit segment'} aria-expanded={expanded} onClick={onToggle}>
+                <ChevronDown className={cn('transition-transform duration-150', expanded && 'rotate-180')} />
+              </Button>
+            )}
           </div>
         </div>
+
+        {!expanded && (
+          <button type="button" onClick={onToggle} className="block w-full text-left text-sm hover:text-foreground">
+            <SegmentSummary segment={segment} nameOf={nameOf} titleName={titles.find((t) => t.id === segment.titleId)?.name} />
+            {errors.length > 0 && <span className="mt-1 block text-red-400">{errors.length} problem{errors.length === 1 ? '' : 's'}: {errors[0]}</span>}
+          </button>
+        )}
+
+        {expanded && (
+        <>
 
         {/* Participanți */}
         <div className="space-y-2">
@@ -635,7 +657,30 @@ export function SegmentEditor({ segment, index, total, errors, bookedElsewhere }
             ))}
           </ul>
         )}
+        </>
+        )}
       </CardContent>
     </Card>
+  );
+}
+
+/** Rezumatul unui segment închis: laturile (sau participanții), câștigătorul, titlul și durata. */
+function SegmentSummary({ segment, nameOf, titleName }: { segment: Segment; nameOf: (id: string) => string; titleName: string | undefined }) {
+  const who =
+    segment.type === 'Match'
+      ? sidesOf(segment)
+          .map((side) => side.map(nameOf).join(' & '))
+          .join(' vs ')
+      : segment.participantIds.map(nameOf).join(', ');
+  const winner = segment.type === 'Match' ? segment.winnerId : segment.angleWinnerId;
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2">
+      <span className="font-medium">{who || (segment.type === 'Match' ? 'No wrestlers yet' : 'No participants yet')}</span>
+      <span className="text-muted-foreground">
+        {segment.type === 'Angle' ? (segment.angleType ?? 'Promo') : ''}
+        {winner ? `${segment.type === 'Angle' ? ' · ' : ''}${nameOf(winner)} wins` : ''}
+        {titleName ? ` · ${titleName}` : ''} · {segment.durationMinutes} min
+      </span>
+    </span>
   );
 }

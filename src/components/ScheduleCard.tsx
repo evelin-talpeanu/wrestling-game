@@ -136,7 +136,9 @@ export function ScheduleCard() {
           {error && <p className="text-red-400">{error}</p>}
         </div>
 
-        <p className="text-xs text-muted-foreground">
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer hover:text-foreground">How shows and PPVs work</summary>
+          <p>
           Each TV day is its own show to book. A PPV runs on the date you pick (on a TV day it takes that show's
           place): ×{SHOW_TYPE_RULES.PPV.revenue} revenue, a hotter crowd (+{SHOW_TYPE_RULES.PPV.crowdBonus} heat), +
           {PPV.titleBonus} for title matches and +{PPV.blowOffBonus} for a storyline blow-off at Climax. A house show
@@ -144,7 +146,8 @@ export function ScheduleCard() {
           change to popularity, momentum or prestige, but it tires the roster. Wrestlers only rest when a week ends, so
           with several shows a week rotate the card to keep them fresh. TV and house shows run in your home region
           ({regionName(home)}); a PPV can tour another region, where it builds popularity.
-        </p>
+          </p>
+        </details>
       </CardContent>
     </Card>
   );
