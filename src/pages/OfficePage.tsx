@@ -2,8 +2,9 @@ import { ArrowRight, Clapperboard } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
+import { NewsHeadline } from '@/components/NewsHeadline';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { nextShow } from '@/engine/calendar';
+import { formatCalendar, nextShow } from '@/engine/calendar';
 import { weeksRemaining } from '@/engine/contractEngine';
 import { formatMoney } from '@/lib/format';
 import {
@@ -147,11 +148,9 @@ export function OfficePage() {
           ) : (
             <ul className="divide-y text-sm">
               {news.map((n, i) => (
-                <li key={i} className="flex justify-between gap-3 py-2">
-                  <span>
-                    {nameOf.get(n.wrestlerId) ?? n.showName ?? ''} <span className="text-muted-foreground">· {newsLabel(n.kind)}</span>
-                  </span>
-                  <span className="text-muted-foreground">{state.promotions.find((p) => p.id === n.promotionId)?.name}</span>
+                <li key={i} className="flex flex-wrap items-baseline gap-x-3 py-2">
+                  <span className="w-28 shrink-0 text-xs text-muted-foreground">{formatCalendar(n.week)}</span>
+                  <span><NewsHeadline event={n} /></span>
                 </li>
               ))}
             </ul>
@@ -163,10 +162,6 @@ export function OfficePage() {
       </Card>
     </div>
   );
-}
-
-function newsLabel(kind: string): string {
-  return kind.replace(/([A-Z])/g, ' $1').toLowerCase();
 }
 
 function Stat({ label, value, bad }: { label: string; value: string; bad?: boolean }) {
