@@ -144,6 +144,7 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
   if (o.retired === true) wrestler.retired = true;
   if (o.benchedWeeks !== undefined) wrestler.benchedWeeks = num(o, 'benchedWeeks', path, 0, 10_000);
   if (o.timeOffUntil !== undefined) wrestler.timeOffUntil = num(o, 'timeOffUntil', path, 0, 1_000_000);
+  if (o.freeWeeks !== undefined) wrestler.freeWeeks = num(o, 'freeWeeks', path, 0, 10_000);
   if (o.lastPerkWeek !== undefined) wrestler.lastPerkWeek = num(o, 'lastPerkWeek', path, 0, 1_000_000);
   if (o.potential !== undefined) wrestler.potential = stat(o, 'potential', path);
   if (o.trainedAt !== undefined) wrestler.trainedAt = str(o, 'trainedAt', path);

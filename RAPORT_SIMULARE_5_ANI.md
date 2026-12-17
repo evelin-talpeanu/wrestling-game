@@ -93,3 +93,6 @@ Agenții liberi ajung în schimb la ~130 după 5 ani. Rămân deschise: agenții
 ## Personalitate, prime și timp liber
 
 Doar o parte dintre wrestlerii nefolosiți cer plecarea (după personalitate), iar companiile îi pot păstra cu o primă sau timp liber. Simularea de 5 ani (seed 777 și 31337), 0 erori: rosterul Apex 30-37, moralul lumii ~52, agenți liberi ~120. Agenții liberi vin în principal din școli: 32 de absolvenți pe an, dintre care ~24 nu semnează nicăieri.
+## Agenții liberi se lasă de wrestling
+
+Un agent liber nesemnat 52 de săptămâni la rând, cu popularitate sub 20, se retrage. Simularea de 5 ani (seed 777 și 31337), 0 erori: agenții liberi rămân la 31-37 (înainte ~120), rosterele AI la 26-35, moralul lumii la 47-55.

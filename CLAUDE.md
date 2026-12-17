@@ -627,7 +627,8 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
   - Timpul liber aduce +8 moral, readuce banca la 0 și dă 3 săptămâni (`Wrestler.timeOffUntil`, începând cu cea curentă) în care banca nu crește și lipsa din show-uri nu scade moralul (`moraleCauses` primește săptămâna). Wrestlerul poate fi totuși programat.
   - Jucătorul le dă din profil (orice wrestler din familia lui) sau ca răspuns la o cerere (cererea dispare fără penalizare).
   - AI-ul, când unul de-al lui cere plecarea: prima pentru popularitate `>= 40` dacă mama are 6 salarii lunare în bani, timp liber pentru `>= 25`, altfel îl lasă să plece. Un gest recent (sub 8 săptămâni) nu se repetă, deci cine rămâne nefolosit pleacă la următoarea cerere.
-- **Efect (simularea de 5 ani):** rosterele AI se opresc la ~25-40 de wrestleri (înainte ~78), iar moralul mediu al lumii rămâne la ~50-55 (înainte ~23). Agenții liberi tot se adună (~120 după 5 ani): sursa e școlile, care scot 32 de absolvenți pe an, dintre care ~24 rămân liberi.
+- **Efect (simularea de 5 ani):** rosterele AI se opresc la ~25-40 de wrestleri (înainte ~78), iar moralul mediu al lumii rămâne la ~50-55 (înainte ~23). Școlile scot 32 de absolvenți pe an, dintre care ~24 rămân liberi.
+- **Agenții liberi se lasă de wrestling (`freeAgentCareers`, la final de săptămână, după toate mișcările de contracte):** fiecare wrestler neretras fără niciun contract primește +1 la `Wrestler.freeWeeks` (cine are contract revine la 0; absolvenții cu drept de prim refuz nu se numără). După 52 de săptămâni la rând fără contract, cu popularitate sub 20, se retrage (`retired`, știre `leftBusiness`, filtrul Contracts pe pagina World). Cu regula asta agenții liberi rămân la ~30-37 în 5 ani (înainte ~120).
 - **Salvare:** câmpurile sunt opționale; un joc nou le resetează. Versiunea rămâne 15.
 
 **Dezvoltare dirijată (Faza W7 din `ROADMAP_WISHLIST.md`, `developmentEngine.ts`, `DEVELOPMENT` în `balance.ts`)**

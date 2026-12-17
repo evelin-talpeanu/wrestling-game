@@ -24,7 +24,7 @@ import { isActive } from '@/engine/feudEngine';
 import { activeTagTeams } from '@/engine/tagTeamEngine';
 import { angleHasWinner } from '@/engine/angleEngine';
 import { applyWeeklyMorale } from '@/engine/backstageEngine';
-import { givePerk as perkFor, type Perk, refuseRelease, releaseRequests, trackBench } from '@/engine/releaseEngine';
+import { freeAgentCareers, givePerk as perkFor, type Perk, refuseRelease, releaseRequests, trackBench } from '@/engine/releaseEngine';
 import { newGimmick, validateNewStable } from '@/engine/storylineEngine';
 import { isCardValid } from '@/engine/bookingValidation';
 import { dateOfDay, dayOfDate, firstDayOfWeek, formatShortDay, isLastDayOfWeek, MAX_TV_DAYS, parseIsoDate, scheduleOf, showSlotOn, WEEKDAYS, weekOfDay } from '@/engine/calendar';
@@ -1049,6 +1049,9 @@ export const useGameStore = create<GameState>()(
           const expiredPitches = expirePitches(s.pitches ?? [], finishedWeek, rosterIds);
           const pitchApplied = applyPitchEffects(s.trust, legends.wrestlers, expiredPitches.effects);
           const trustedWrestlers = trustMorale(pitchApplied.trust, pitchApplied.wrestlers, rosterIds);
+          // Agenții liberi nesemnați un an, cu popularitate mică, se lasă de wrestling.
+          const careers = freeAgentCareers(trustedWrestlers, contracts, finishedWeek, new Set(Object.keys(firstRefusal)));
+          news.push(...careers.events);
           const newPitches = generatePitches(
             {
               week: nextWeek,
@@ -1080,7 +1083,7 @@ export const useGameStore = create<GameState>()(
           set({
             currentDay: outcome.currentDay,
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
-            wrestlers: releaseManagersByContract(trustedWrestlers, contracts),
+            wrestlers: releaseManagersByContract(careers.wrestlers, contracts),
             scouting: scouted.scouting,
             devGains,
             devFocus: Object.fromEntries(Object.entries(s.devFocus ?? {}).filter(([id]) => playerOwn.has(id))),

@@ -96,7 +96,7 @@ type NewsFilter = 'All' | 'Results' | 'Contracts' | 'Injuries' | 'Rumours';
 const NEWS_FILTERS: Record<NewsFilter, readonly WorldEvent['kind'][] | null> = {
   All: null,
   Results: ['result', 'titleChange'],
-  Contracts: ['signed', 'renewed', 'left', 'askedRelease', 'released', 'retired', 'calledUp', 'sentDown', 'graduated', 'loan', 'traded'],
+  Contracts: ['signed', 'renewed', 'left', 'askedRelease', 'released', 'leftBusiness', 'retired', 'calledUp', 'sentDown', 'graduated', 'loan', 'traded'],
   Injuries: ['injured', 'returned', 'incident'],
   Rumours: ['rumour'],
 };
@@ -155,6 +155,13 @@ function NewsFeed() {
         return (
           <>
             {promoName(e.promotionId)} <span className="text-emerald-400">reached out</span> to {promoName(e.otherPromotionId ?? '')}
+          </>
+        );
+      case 'leftBusiness':
+        return (
+          <>
+            {wrestlerLink(e)} <span className="text-muted-foreground">left the wrestling business</span> after{' '}
+            {e.weeks ?? 0} weeks without a contract
           </>
         );
       case 'askedRelease':

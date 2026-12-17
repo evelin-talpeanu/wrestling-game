@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Contract, Promotion, Show } from '@/types/game';
-import { askChance, bonusCost, givePerk, RELEASE, refuseRelease, releaseRequests, trackBench, wantsRelease } from '../releaseEngine';
+import { askChance, bonusCost, freeAgentCareers, givePerk, RELEASE, refuseRelease, releaseRequests, trackBench, wantsRelease } from '../releaseEngine';
 import { makePromotion, makeWrestler } from './fixtures';
 
 const contract = (wrestlerId: string, promotionId: string): Contract => ({
@@ -115,5 +115,24 @@ describe('release requests', () => {
     expect(out.wrestler.morale).toBe(30 + RELEASE.refuseMorale);
     expect(out.wrestler.benchedWeeks).toBeUndefined();
     expect(out.trust).toBe(50 + RELEASE.refuseTrust);
+  });
+
+  it('free agents nobody signs for a year, with little popularity, leave the business', () => {
+    const wrestlers = [
+      { ...makeWrestler('old'), popularity: 10, freeWeeks: RELEASE.quitFreeWeeks - 1 },
+      { ...makeWrestler('known'), popularity: 40, freeWeeks: RELEASE.quitFreeWeeks - 1 },
+      { ...makeWrestler('new'), popularity: 10 },
+      { ...makeWrestler('kept'), popularity: 10, freeWeeks: 30 },
+      { ...makeWrestler('grad'), popularity: 10, freeWeeks: 3 },
+    ];
+    const out = freeAgentCareers(wrestlers, [contract('kept', 'p')], 60, new Set(['grad']));
+    expect(out.wrestlers[0]).toMatchObject({ retired: true });
+    expect(out.wrestlers[0]?.freeWeeks).toBeUndefined();
+    expect(out.wrestlers[1]).toMatchObject({ freeWeeks: RELEASE.quitFreeWeeks });
+    expect(out.wrestlers[1]?.retired).toBeUndefined();
+    expect(out.wrestlers[2]?.freeWeeks).toBe(1);
+    expect(out.wrestlers[3]?.freeWeeks).toBeUndefined();
+    expect(out.wrestlers[4]?.freeWeeks).toBeUndefined();
+    expect(out.events).toEqual([{ week: 60, promotionId: '', wrestlerId: 'old', kind: 'leftBusiness', weeks: RELEASE.quitFreeWeeks }]);
   });
 });

@@ -62,6 +62,7 @@ export interface Wrestler {
   retired?: boolean;    // Faza 18: s-a retras (nu mai poate fi semnat sau programat)
   benchedWeeks?: number; // Săptămâni la rând sănătos, sub contract, nefolosit în show-urile promoției (lipsă = 0)
   timeOffUntil?: number; // Timp liber dat de companie: ultima săptămână liberă (banca și moralul de bancă stau pe loc)
+  freeWeeks?: number;   // Săptămâni la rând fără niciun contract (agent liber); lipsă = 0
   lastPerkWeek?: number; // Ultima săptămână în care a primit o primă sau timp liber (o dată la 8 săptămâni)
   /** Abilități extinse (după TEW IX); o valoare lipsă se deduce (`skillsOf`). */
   skills?: Partial<ExtraSkills>;

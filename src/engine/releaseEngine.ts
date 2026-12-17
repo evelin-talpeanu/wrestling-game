@@ -188,3 +188,34 @@ export function refuseRelease(w: Wrestler, trust: number): { wrestler: Wrestler;
     trust: Math.max(0, Math.min(100, trust + RELEASE.refuseTrust)),
   };
 }
+
+/**
+ * Agenții liberi, la final de săptămână: fiecare wrestler neretras fără niciun contract primește +1 la `freeWeeks`
+ * (cine are contract revine la 0). Unul nesemnat `quitFreeWeeks` săptămâni la rând, cu popularitate sub
+ * `quitMaxPopularity`, se lasă de wrestling (`retired`, știre `leftBusiness`). Absolvenții rezervați jucătorului
+ * (`reserved`) nu se numără.
+ */
+export function freeAgentCareers(
+  wrestlers: readonly Wrestler[],
+  contracts: readonly Contract[],
+  week: number,
+  reserved: ReadonlySet<string> = new Set(),
+): { wrestlers: Wrestler[]; events: WorldEvent[] } {
+  const signed = new Set(contracts.map((c) => c.wrestlerId));
+  const events: WorldEvent[] = [];
+  const out = wrestlers.map((w) => {
+    if (w.retired || signed.has(w.id) || reserved.has(w.id)) {
+      if (w.freeWeeks === undefined) return w;
+      const { freeWeeks: _drop, ...rest } = w;
+      return rest;
+    }
+    const weeks = (w.freeWeeks ?? 0) + 1;
+    if (weeks >= RELEASE.quitFreeWeeks && w.popularity < RELEASE.quitMaxPopularity) {
+      const { freeWeeks: _drop, ...rest } = w;
+      events.push({ week, promotionId: '', wrestlerId: w.id, kind: 'leftBusiness', weeks });
+      return { ...rest, retired: true };
+    }
+    return { ...w, freeWeeks: weeks };
+  });
+  return { wrestlers: out, events };
+}

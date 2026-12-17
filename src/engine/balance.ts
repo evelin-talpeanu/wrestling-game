@@ -919,4 +919,7 @@ export const RELEASE = {
   aiBonusMinPopularity: 40,
   aiTimeOffMinPopularity: 25,
   aiAffordMonths: 6,
+  /** Un agent liber nesemnat quitFreeWeeks săptămâni la rând, cu popularitate sub quitMaxPopularity, se lasă de wrestling. */
+  quitFreeWeeks: 52,
+  quitMaxPopularity: 20,
 } as const;
