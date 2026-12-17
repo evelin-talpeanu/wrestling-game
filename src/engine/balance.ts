@@ -47,6 +47,12 @@ export const SHOW = {
   undercard: 0.25,
   twoSegmentMain: 0.7,
   twoSegmentCoMain: 0.3,
+  /**
+   * Plafon moale: peste 80, fiecare punct al unui segment (după toate bonusurile) contează doar pe jumătate,
+   * ca bonusurile adunate peste vedete foarte populare să nu ducă orice show la 100 (90 brut → 85, 100 → 90).
+   */
+  softCapFrom: 80,
+  softCapFactor: 0.5,
 } as const;
 
 /** Constantele din CLAUDE.md §6.4 (+ deciziile din §8). */
@@ -922,4 +928,15 @@ export const RELEASE = {
   /** Un agent liber nesemnat quitFreeWeeks săptămâni la rând, cu popularitate sub quitMaxPopularity, se lasă de wrestling. */
   quitFreeWeeks: 52,
   quitMaxPopularity: 20,
+} as const;
+
+/** Tag team-uri noi la AI: fiecare promoție AI își ține cel puțin atâtea echipe active, ca titlurile tag să trăiască. */
+export const TAG_TEAMS = {
+  aiMinTeams: 2,
+  /** Cel mult o echipă nouă pe săptămână și promoție. */
+  aiPerWeek: 1,
+  /** Partenerii trebuie să aibă aceeași aliniere și popularitate apropiată (cel mult atâta diferență). */
+  maxPopularityGap: 20,
+  /** Chimia de start a echipei noi. */
+  startChemistry: 2,
 } as const;

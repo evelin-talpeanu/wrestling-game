@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Show } from '@/types/game';
-import { calculateShowRating, runShow } from '../showEngine';
+import { calculateShowRating, runShow, SHOW, softCap } from '../showEngine';
 import { makeAngle, makeContext, makeMatch, makeWrestler, noVariance } from './fixtures';
 
 describe('calculateShowRating', () => {
@@ -62,5 +62,14 @@ describe('runShow', () => {
     expect(result).not.toBe(show);
     expect(show).toEqual(before);
     expect(show.segments[0]?.rating).toBeUndefined();
+  });
+});
+
+describe('softCap', () => {
+  it('leaves ratings up to 80 alone and halves every point above', () => {
+    expect(softCap(70)).toBe(70);
+    expect(softCap(SHOW.softCapFrom)).toBe(80);
+    expect(softCap(90)).toBe(85);
+    expect(softCap(100)).toBe(90);
   });
 });

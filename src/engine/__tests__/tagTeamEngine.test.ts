@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Chemistry, Contract, Segment, TagTeam } from '@/types/game';
 import { simulateMatch } from '../matchEngine';
 import { calculateSegmentChanges } from '../progressionEngine';
+import { makePromotion as makePromo } from './fixtures';
 import {
   activeTagTeams,
+  aiFormTagTeams,
   tagChemistryModifier,
   tagTeamOf,
   teamLabel,
@@ -104,5 +106,51 @@ describe('tag teams', () => {
     const nameOf = (id: string) => id.toUpperCase();
     expect(teamLabel(['b', 'a'], teams, nameOf)).toBe('TT1');
     expect(teamLabel(['a', 'c'], teams, nameOf)).toBe('A & C');
+  });
+});
+
+describe('aiFormTagTeams', () => {
+  const sign = (wrestlerId: string, promotionId: string): Contract => ({
+    id: `c-${wrestlerId}`,
+    wrestlerId,
+    promotionId,
+    type: 'Exclusive',
+    wagePerMonth: 5_000,
+    expiresWeek: 100,
+  });
+  const promotions = [
+    { ...makePromo(0.5), id: 'ai' },
+    { ...makePromo(0.5), id: 'me' },
+  ];
+  const roster = [
+    makeWrestler('star', { push: 'Main Event', popularity: 90, alignment: 'Face' }),
+    makeWrestler('f1', { push: 'Midcard', popularity: 60, alignment: 'Face' }),
+    makeWrestler('f2', { push: 'Midcard', popularity: 55, alignment: 'Face' }),
+    makeWrestler('h1', { push: 'Midcard', popularity: 58, alignment: 'Heel' }),
+    makeWrestler('h2', { push: 'Opener', popularity: 30, alignment: 'Heel' }),
+    makeWrestler('champ', { push: 'Midcard', popularity: 61, alignment: 'Face' }),
+    makeWrestler('m1', { popularity: 60 }),
+    makeWrestler('m2', { popularity: 60 }),
+  ];
+  const contracts = [...['star', 'f1', 'f2', 'h1', 'h2', 'champ'].map((id) => sign(id, 'ai')), sign('m1', 'me'), sign('m2', 'me')];
+  const titles = [{ id: 't', name: 'T', promotionId: 'ai', prestige: 50, tier: 'Midcard' as const, holderIds: ['champ'], history: [] }];
+
+  it('an AI promotion short of teams pairs two wrestlers of the same alignment and close popularity; the player is left alone', () => {
+    const out = aiFormTagTeams({ week: 5, playerPromotionId: 'me', promotions, wrestlers: roster, contracts, tagTeams: [], titles, chemistry: [] }, () => 0);
+    expect(out.tagTeams).toHaveLength(1);
+    expect(out.tagTeams[0]).toMatchObject({ promotionId: 'ai', wrestlerIds: ['f1', 'f2'], name: 'The Iron Wolves' });
+    expect(out.chemistry).toEqual([{ wrestlerAId: 'f1', wrestlerBId: 'f2', type: 'TagTeam', modifier: 2 }]);
+    expect(out.events[0]).toMatchObject({ kind: 'teamFormed', promotionId: 'ai', wrestlerId: 'f1', opponentIds: ['f2'], showName: 'The Iron Wolves' });
+  });
+
+  it('prefers the pair with the best tag chemistry, and stops at two active teams', () => {
+    const chemistry: Chemistry[] = [{ wrestlerAId: 'f1', wrestlerBId: 'h2', type: 'TagTeam', modifier: 4 }];
+    const out = aiFormTagTeams({ week: 5, playerPromotionId: 'me', promotions, wrestlers: roster, contracts, tagTeams: [], titles, chemistry }, () => 0);
+    expect(out.tagTeams[0]?.wrestlerIds).toEqual(['f1', 'h2']);
+    const two: TagTeam[] = [
+      { id: 'a', name: 'A', promotionId: 'ai', wrestlerIds: ['f1', 'f2'] },
+      { id: 'b', name: 'B', promotionId: 'ai', wrestlerIds: ['h1', 'h2'] },
+    ];
+    expect(aiFormTagTeams({ week: 5, playerPromotionId: 'me', promotions, wrestlers: roster, contracts, tagTeams: two, titles, chemistry: [] }, () => 0).tagTeams).toHaveLength(2);
   });
 });

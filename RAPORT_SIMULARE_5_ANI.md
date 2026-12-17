@@ -96,3 +96,9 @@ Doar o parte dintre wrestlerii nefolosiți cer plecarea (după personalitate), i
 ## Agenții liberi se lasă de wrestling
 
 Un agent liber nesemnat 52 de săptămâni la rând, cu popularitate sub 20, se retrage. Simularea de 5 ani (seed 777 și 31337), 0 erori: agenții liberi rămân la 31-37 (înainte ~120), rosterele AI la 26-35, moralul lumii la 47-55.
+
+## Rating-uri și titluri tag AI
+
+- Plafon moale: punctele de peste 80 ale unui segment contează pe jumătate. Apex ajunge la 90-92 după 5 ani (înainte 100), prestigiul se oprește la 85-86 (înainte 91).
+- AI-ul își formează tag team-uri noi când are sub 2 echipe active. Titlurile tag AI nu mai rămân vacante până la prestigiu 0 (un singur titlu vacant, de 9 săptămâni, la final, într-unul din seed-uri).
+- Simularea de 5 ani (seed 777 și 31337): 0 erori.

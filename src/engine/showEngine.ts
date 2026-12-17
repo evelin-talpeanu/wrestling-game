@@ -119,6 +119,11 @@ export function simulateSegment(segment: Segment, ctx: SimulationContext, rng: R
   return { rating: clampRating(rating), notes };
 }
 
+/** Plafonul moale al notei unui segment: peste `softCapFrom`, punctele în plus contează cu `softCapFactor`. */
+export function softCap(rating: number): number {
+  return rating <= SHOW.softCapFrom ? rating : SHOW.softCapFrom + (rating - SHOW.softCapFrom) * SHOW.softCapFactor;
+}
+
 /**
  * Rulează un show complet. Returnează un Show NOU cu `rating`, `notes` și `crowdHeat` pe fiecare segment
  * și `overallRating` calculat. Segmentele rulează în ordine: crowd heat-ul pornește din prestigiul promoției,
@@ -156,7 +161,7 @@ export function runShow(show: Show, baseCtx: SimulationContext, rng: Rng = Math.
       if (perception.note) notes.push(perception.note);
     }
 
-    rating = clampRating(rating);
+    rating = clampRating(softCap(rating));
     heat = nextCrowdHeat(heat, rating);
     return { ...segment, rating, notes, crowdHeat: Math.round(heat) };
   });

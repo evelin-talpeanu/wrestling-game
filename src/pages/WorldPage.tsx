@@ -95,7 +95,7 @@ function RatingsWar() {
 type NewsFilter = 'All' | 'Results' | 'Contracts' | 'Injuries' | 'Rumours';
 const NEWS_FILTERS: Record<NewsFilter, readonly WorldEvent['kind'][] | null> = {
   All: null,
-  Results: ['result', 'titleChange'],
+  Results: ['result', 'titleChange', 'teamFormed'],
   Contracts: ['signed', 'renewed', 'left', 'askedRelease', 'released', 'leftBusiness', 'retired', 'calledUp', 'sentDown', 'graduated', 'loan', 'traded'],
   Injuries: ['injured', 'returned', 'incident'],
   Rumours: ['rumour'],
@@ -155,6 +155,13 @@ function NewsFeed() {
         return (
           <>
             {promoName(e.promotionId)} <span className="text-emerald-400">reached out</span> to {promoName(e.otherPromotionId ?? '')}
+          </>
+        );
+      case 'teamFormed':
+        return (
+          <>
+            {promoName(e.promotionId)} <span className="text-sky-300">put together</span> a new tag team, {e.showName}:{' '}
+            {wrestlerLink(e)} & {nameOf(e.opponentIds?.[0] ?? '')}
           </>
         );
       case 'leftBusiness':

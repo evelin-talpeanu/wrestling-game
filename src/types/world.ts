@@ -21,12 +21,13 @@ export type WorldEventKind =
   | 'traded' // Schimb: wrestlerId a trecut la promotionId de la otherPromotionId
   | 'legend' // Faza W1: wrestlerId a devenit legendă a promoției promotionId
   | 'rivalry' // Faza W2: wrestlerId și opponentIds[0] au o rivalitate recunoscută
+  | 'teamFormed' // O promoție AI a format un tag team nou (wrestlerId = primul membru, opponentIds = [partenerul], showName = numele echipei)
   | 'leftBusiness' // Un agent liber nesemnat mult timp s-a lăsat de wrestling (wrestlerId; promotionId gol)
   | 'askedRelease' // Un wrestler nefolosit, cu moral scăzut, a cerut să plece (wrestlerId, promotionId)
   | 'scouted' // Faza W6: scoutii jucătorului au descoperit un talent ascuns (wrestlerId; promotionId = jucătorul)
   | 'revival'; // Faza W2: rivalitatea dintre wrestlerId și opponentIds[0] a fost reluată (rating = heat-ul de nostalgie)
 
-export const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left', 'injured', 'returned', 'incident', 'released', 'retired', 'result', 'titleChange', 'rumour', 'calledUp', 'sentDown', 'graduated', 'war', 'alliance', 'loan', 'goodwill', 'traded', 'legend', 'rivalry', 'revival', 'scouted', 'askedRelease', 'leftBusiness'];
+export const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left', 'injured', 'returned', 'incident', 'released', 'retired', 'result', 'titleChange', 'rumour', 'calledUp', 'sentDown', 'graduated', 'war', 'alliance', 'loan', 'goodwill', 'traded', 'legend', 'rivalry', 'revival', 'scouted', 'askedRelease', 'leftBusiness', 'teamFormed'];
 
 /** O știre din lume (pagina World). */
 export interface WorldEvent {

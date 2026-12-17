@@ -21,7 +21,7 @@ import {
 } from '@/data';
 import { aiDepartures, playHouseShow, runAiSigning, runAiWeek, tagTitleOf, titlesOfPromotion } from '@/engine/aiEngine';
 import { isActive } from '@/engine/feudEngine';
-import { activeTagTeams } from '@/engine/tagTeamEngine';
+import { activeTagTeams, aiFormTagTeams } from '@/engine/tagTeamEngine';
 import { angleHasWinner } from '@/engine/angleEngine';
 import { applyWeeklyMorale } from '@/engine/backstageEngine';
 import { freeAgentCareers, givePerk as perkFor, type Perk, refuseRelease, releaseRequests, trackBench } from '@/engine/releaseEngine';
@@ -1052,6 +1052,21 @@ export const useGameStore = create<GameState>()(
           // Agenții liberi nesemnați un an, cu popularitate mică, se lasă de wrestling.
           const careers = freeAgentCareers(trustedWrestlers, contracts, finishedWeek, new Set(Object.keys(firstRefusal)));
           news.push(...careers.events);
+          // AI-ul își formează echipe noi, ca titlurile tag să aibă cine să le dispute.
+          const teams = aiFormTagTeams(
+            {
+              week: finishedWeek,
+              playerPromotionId: s.playerPromotionId,
+              promotions: diplomacy.promotions,
+              wrestlers: careers.wrestlers,
+              contracts,
+              tagTeams: ai?.tagTeams ?? base.tagTeams,
+              titles,
+              chemistry: ai?.chemistry ?? base.chemistry,
+            },
+            rng.next,
+          );
+          news.push(...teams.events);
           const newPitches = generatePitches(
             {
               week: nextWeek,
@@ -1110,8 +1125,8 @@ export const useGameStore = create<GameState>()(
             // Împrumuturile țin doar o săptămână.
             loans: [],
             firstRefusal,
-            chemistry: ai?.chemistry ?? base.chemistry,
-            tagTeams: ai?.tagTeams ?? base.tagTeams,
+            chemistry: teams.chemistry,
+            tagTeams: teams.tagTeams,
             showHistory: house ? [...s.showHistory, house.show] : s.showHistory,
             // Registrul: house show-ul și salariile săptămânii (Faza 16).
             ledger: [
