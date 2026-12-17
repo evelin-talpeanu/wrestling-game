@@ -46,7 +46,9 @@ export interface GameData {
   hiddenSuggestions?: Record<string, number>; // Faza W3: sugestiile ascunse → săptămâna în care au fost ascunse
   creativeEnergy?: number; // Faza W4: energia creativă a promoției jucătorului (0-100; lipsă = 100)
   pitches?: Pitch[]; // Faza W5: propunerile wrestlerilor
-  trust?: Record<string, number>; // Faza W5: încrederea fiecărui wrestler în jucător (0-100; lipsă = 50)
+  trust?: Record<string, number>;
+  scouting?: Record<string, number>; // Faza W6: cât știe jucătorul despre fiecare wrestler (0-100)
+  scoutTargets?: string[]; // Faza W6: wrestlerii urmăriți de scouti // Faza W5: încrederea fiecărui wrestler în jucător (0-100; lipsă = 50)
   startWeek?: number; // Săptămâna în care a început jocul (domniile de dinainte de start se numără de aici); lipsă = dedusă la încărcare
   rngState: number; // Starea generatorului aleatoriu (uint32): același joc salvat continuă identic
 }

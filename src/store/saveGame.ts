@@ -391,6 +391,13 @@ function validateGameData(d: RawData): GameData {
     data.trust = trust;
   }
   if (Array.isArray(d.pitches)) data.pitches = d.pitches.filter(isPitch);
+  // Faza W6: scouting.
+  if (isObject(d.scouting)) {
+    const scouting: Record<string, number> = {};
+    for (const [id, v] of Object.entries(d.scouting)) if (typeof v === 'number' && Number.isFinite(v)) scouting[id] = Math.max(0, Math.min(100, v));
+    data.scouting = scouting;
+  }
+  if (Array.isArray(d.scoutTargets)) data.scoutTargets = d.scoutTargets.filter((x): x is string => typeof x === 'string');
   if (isObject(d.hiddenSuggestions)) {
     const hidden: Record<string, number> = {};
     for (const [id, w] of Object.entries(d.hiddenSuggestions)) if (typeof w === 'number' && Number.isFinite(w)) hidden[id] = w;

@@ -18,6 +18,7 @@ const NAV = [
   { to: '/developmental', label: 'Developmental' },
   { to: '/staff', label: 'Staff' },
   { to: '/schools', label: 'Schools' },
+  { to: '/scouting', label: 'Scouting' },
   { to: '/finances', label: 'Finances' },
   { to: '/broadcasting', label: 'Media' },
   { to: '/world', label: 'World' },

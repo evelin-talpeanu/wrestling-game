@@ -405,8 +405,8 @@ export interface Show {
 }
 
 /** Personalul (după TEW IX): arbitri, comentatori și road agents. */
-export type StaffRole = 'Referee' | 'PlayByPlay' | 'Colour' | 'RoadAgent' | 'Booker' | 'Writer';
-export const STAFF_ROLES: readonly StaffRole[] = ['Referee', 'PlayByPlay', 'Colour', 'RoadAgent', 'Booker', 'Writer'];
+export type StaffRole = 'Referee' | 'PlayByPlay' | 'Colour' | 'RoadAgent' | 'Booker' | 'Writer' | 'Scout';
+export const STAFF_ROLES: readonly StaffRole[] = ['Referee', 'PlayByPlay', 'Colour', 'RoadAgent', 'Booker', 'Writer', 'Scout'];
 
 export interface StaffMember {
   id: string;
@@ -417,6 +417,7 @@ export interface StaffMember {
   respect: number;        // 0-100: la road agents, ascultă wrestlerii de el
   promotionId?: string;   // Lipsă = liber
   wagePerMonth?: number;  // Doar cu promotionId; contract fără expirare (ca „ongoing” din TEW)
+  region?: RegionId;      // Faza W6: regiunea pe care o cunoaște un scout (lipsă = regiunea promoției)
 }
 
 /** Echipa unui show, salvată pe show (id-uri) plus efectul comentariului asupra notei. */

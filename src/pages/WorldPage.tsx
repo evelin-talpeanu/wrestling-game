@@ -157,6 +157,12 @@ function NewsFeed() {
             {promoName(e.promotionId)} <span className="text-emerald-400">reached out</span> to {promoName(e.otherPromotionId ?? '')}
           </>
         );
+      case 'scouted':
+        return (
+          <>
+            Your scouts found a <span className="text-sky-300">hidden gem</span>: {wrestlerLink(e)}
+          </>
+        );
       case 'rivalry':
         return (
           <>

@@ -1,3 +1,5 @@
+import { ScoutedStat } from '@/components/ScoutedStat';
+import { ScoutedValue, STYLE_ATTR } from '@/components/ScoutedValue';
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Columns3, Star, Trophy } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -173,7 +175,7 @@ export function RosterPage() {
         const style = primaryStyle(w);
         return (
           <>
-            {style.style} <span className="text-muted-foreground tabular-nums">({style.value})</span>
+            {style.style} <ScoutedValue wrestler={w} attr={STYLE_ATTR[style.style]} />
           </>
         );
       }
@@ -195,11 +197,11 @@ export function RosterPage() {
       case 'morale':
         return <StatBar value={w.morale} compact />;
       case 'psychology':
-        return <StatBar value={w.inRing.psychology} compact />;
       case 'mic':
       case 'charisma':
       case 'starQuality':
-        return <StatBar value={w.entertainment[key]} compact />;
+        // Faza W6: în afara rosterului se vede doar cât au aflat scoutii.
+        return <ScoutedStat wrestler={w} attr={key} compact />;
       case 'contract': {
         const status = info.statusOf?.(w.id) ?? 'Free';
         if (status === 'Mine') return <span className="tabular-nums">{info.weeksLeftOf?.(w.id)} wks left</span>;

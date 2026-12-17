@@ -229,7 +229,7 @@
     },
     {
         "id":  "s-lena-voss",
-        "name":  "Lena Voss",
+        "name":  "Lena Marsh",
         "age":  44,
         "role":  "Booker",
         "skill":  58,
@@ -316,5 +316,61 @@
         "skill":  44,
         "respect":  38,
         "role":  "Writer"
+    },
+    {
+        "id":  "s-scout-rosa-delgado",
+        "promotionId":  "p-crimson-harbor",
+        "respect":  55,
+        "skill":  60,
+        "name":  "Rosa Delgado",
+        "role":  "Scout",
+        "wagePerMonth":  2100,
+        "age":  45
+    },
+    {
+        "id":  "s-scout-hal-brenner",
+        "promotionId":  "p-apex-spectacle",
+        "respect":  64,
+        "skill":  72,
+        "name":  "Hal Brenner",
+        "role":  "Scout",
+        "wagePerMonth":  2450,
+        "age":  50
+    },
+    {
+        "id":  "s-scout-yuki-tanabe",
+        "name":  "Yuki Tanabe",
+        "age":  38,
+        "skill":  74,
+        "respect":  60,
+        "role":  "Scout",
+        "region":  "Asia"
+    },
+    {
+        "id":  "s-scout-pablo-ferrer",
+        "name":  "Pablo Ferrer",
+        "age":  42,
+        "skill":  66,
+        "respect":  58,
+        "role":  "Scout",
+        "region":  "LatinAmerica"
+    },
+    {
+        "id":  "s-scout-greta-lind",
+        "name":  "Greta Lind",
+        "age":  35,
+        "skill":  58,
+        "respect":  50,
+        "role":  "Scout",
+        "region":  "Europe"
+    },
+    {
+        "id":  "s-scout-colin-ashe",
+        "name":  "Colin Ashe",
+        "age":  29,
+        "skill":  46,
+        "respect":  40,
+        "role":  "Scout",
+        "region":  "Oceania"
     }
 ]

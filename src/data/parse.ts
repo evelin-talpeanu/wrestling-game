@@ -564,6 +564,7 @@ export function parseStaffMember(raw: unknown, path: string): StaffMember {
     member.promotionId = str(o, 'promotionId', path);
     member.wagePerMonth = num(o, 'wagePerMonth', path, 0, 1_000_000);
   }
+  if (o.region !== undefined) member.region = oneOf(o, 'region', REGION_IDS, path);
   return member;
 }
 

@@ -443,7 +443,7 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Salvare și pachete:** o salvare sau un pachet fără personal primește personalul din seed; membrii unei promoții care lipsește devin liberi (`freeOrphans`). Pachetele îl păstrează și îl validează (id-uri unice, promoții existente). Editorul are tab-ul Staff (nume, rol, vârstă, skill, respect, promoție).
 
 **Assistant booker (după TEW IX, `assistantEngine.ts`, `ASSISTANT` în `balance.ts`)**
-- **Rol de personal:** `StaffRole` `Booker` („Assistant booker”), angajat ca restul personalului (pagina Staff, salariu după skill). Seed: Lena Voss la CHW (58) și doi liberi (Marcus Hale 76, Toby Reyes 38). AI-ul nu angajează bookeri (își face singur cardurile).
+- **Rol de personal:** `StaffRole` `Booker` („Assistant booker”), angajat ca restul personalului (pagina Staff, salariu după skill). Seed: Lena Marsh la CHW (58) și doi liberi (Marcus Hale 76, Toby Reyes 38). AI-ul nu angajează bookeri (își face singur cardurile).
 - **Ce face (`assistantBook`, butoanele din Booker):** folosește booking-ul AI (`bookAiCard`) pe rosterul jucătorului (cu contract sau împrumutați, neaccidentați):
   - Book whole card: un card nou în locul celui în lucru (cu confirmare);
   - Fill the card: cardul lui cu wrestlerii care nu sunt deja pe card, pus înaintea segmentelor jucătorului (care rămân Main Event);
@@ -584,3 +584,13 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Efectele încrederii:** la negocieri cererea × `1 - (încredere - 50) × 0.002` (±10%, `trustWageFactor`, și în intervalul auzit); moral săptămânal +1 de la 75, -1 sub 25 (`trustMorale`). Profilul arată încrederea (bara „Trust in you”).
 - **Joc nou:** `createInitialGameData` resetează propunerile, încrederea, energia creativă și sugestiile ascunse (altfel `setState` le-ar păstra din jocul vechi).
 - **Salvare:** câmpurile sunt opționale; propunerile stricate se omit la încărcare. Versiunea rămâne 15.
+
+**Scouting (Faza W6 din `ROADMAP_WISHLIST.md`, `scoutingEngine.ts`, `SCOUTING` în `balance.ts`)**
+- **Cunoaștere (`knowledgeOf`, 0-100):** wrestlerii cu contract în familia jucătorului se știu complet. Ceilalți: cel puțin `popularitate × 0.8` (faima), sau cât au aflat scoutii (`GameData.scouting`, wrestlerId → valoare).
+- **Ce se vede (`estimate`):** de la 90 valoarea exactă; sub 20 „?”; între ele un interval de lățime `(100 - cunoaștere) × 0.4` care conține mereu valoarea reală (poziția adevărului în interval e stabilă, din id și atribut). Potențialul se vede abia de la 60. Se aplică la abilitățile de ring, entertainment și potențial: în profil (`ScoutedStat`, `ScoutedValue`), în coloanele Roster (stil, psychology, mic, charisma, star quality) și în Compare.
+- **Scouti:** `StaffRole` `Scout`, cu `StaffMember.region?` (lipsă = regiunea promoției; jucătorul o schimbă pe pagina Scouting, `setScoutRegion`). Seed ficțional: Rosa Delgado la CHW (60), Hal Brenner la Apex (72), liberi Yuki Tanabe (Asia, 74), Pablo Ferrer (America Latină, 66), Greta Lind (Europa, 58), Colin Ashe (Oceania, 46). AI-ul nu folosește scouting.
+- **Săptămâna (`weeklyScouting`, la final de săptămână):** fiecare țintă de pe lista urmărită (`GameData.scoutTargets`, cel mult 3 pe scout, `toggleScoutTarget`) primește câștigul celui mai bun scout: `6 + skill / 8`, ×1.5 când wrestlerul e din regiunea scoutului (regiunea wrestlerului = a promoției lui, altfel cea în care e cel mai popular). Fiecare scout mai observă la întâmplare 3 wrestleri din regiunea lui, cu jumătate din câștig. Cei ajunși în roster ies din listă.
+- **Talente ascunse:** un wrestler de cel mult 25 de ani cu potențial `>= 75` care trece de cunoaștere 60 aduce știrea `scouted` și apare pe pagina Scouting.
+- **Pagina Scouting (`/scouting`):** scoutii și regiunile lor, lista urmărită (cât se știe, potențialul estimat), talentele găsite și cei mai puțin cunoscuți tineri, pe regiuni. Profilul unui wrestler din afara rosterului are raportul de scouting și butonul Scout.
+- **Nu ascunde încă:** abilitățile din cardul Career (basics, consistency etc.) și ordinea sortării după abilități în Roster.
+- **Salvare:** câmpurile sunt opționale; un joc nou le resetează. Versiunea rămâne 15.

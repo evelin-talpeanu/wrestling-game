@@ -831,3 +831,25 @@ export const PITCHES = {
   highTrust: 75,
   lowTrust: 25,
 } as const;
+
+/** Scouting (Faza W6): cât știe jucătorul despre wrestlerii din afara rosterului. */
+export const SCOUTING = {
+  /** Un wrestler cunoscut public: cunoaștere de bază = popularitate × 0.8. */
+  fameFactor: 0.8,
+  /** De la 90 valorile se văd exact; sub 20 nu se văd deloc; potențialul de la 60. */
+  exactAt: 90,
+  unknownBelow: 20,
+  potentialAt: 60,
+  /** Lățimea intervalului afișat = (100 - cunoaștere) × 0.4. */
+  rangePerPoint: 0.4,
+  /** Pe săptămână: o țintă urmărită primește 6 + skill / 8 de la cel mai bun scout (×1.5 în regiunea lui). */
+  targetBase: 6,
+  targetSkillDivisor: 8,
+  homeBonus: 1.5,
+  targetsPerScout: 3,
+  /** Fiecare scout mai observă la întâmplare 3 wrestleri din regiunea lui, cu jumătate din câștig. */
+  sweepCount: 3,
+  /** Un talent ascuns: potențial >= 75, cel mult 25 de ani. */
+  gemPotential: 75,
+  gemAge: 25,
+} as const;

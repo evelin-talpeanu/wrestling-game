@@ -1,3 +1,5 @@
+import { ScoutedStat } from '@/components/ScoutedStat';
+import { ScoutedValue } from '@/components/ScoutedValue';
 import { trustLabel, trustOf } from '@/engine/pitchEngine';
 import { tradeValue } from '@/engine/companyEngine';
 import { isRecognized, RIVALRY, rivalryAverage } from '@/engine/rivalryEngine';
@@ -18,14 +20,14 @@ import { weeklyWage } from '@/engine/progressionEngine';
 import { titlesHeldBy, titleStats } from '@/engine/titleEngine';
 import { formatMoney } from '@/lib/format';
 import { chemistryFor, primaryStyle } from '@/lib/roster';
-import { selectCurrentWeek, selectStartWeek, useGameStore } from '@/store/gameStore';
+import { selectCurrentWeek, selectStartWeek, useGameStore, selectKnowledge } from '@/store/gameStore';
 import { Button } from '@/components/ui/button';
 import { GIMMICK } from '@/engine/storylineEngine';
 import { PERSONALITY_HINTS, PERSONALITY_LABELS, personalityOf } from '@/engine/backstageEngine';
 import { homeRegion, popularityIn, regionName } from '@/engine/regionEngine';
 import { companySize, PERCEPTION_LABELS, perceptionOf, SIZE_LABELS } from '@/engine/sizeEngine';
 import { REGION_IDS, type Wrestler } from '@/types/game';
-import { ageLearningFactor, potentialOf, skillsOf } from '@/engine/skillEngine';
+import { ageLearningFactor, skillsOf } from '@/engine/skillEngine';
 
 const NO_MANAGER = 'none';
 
@@ -203,12 +205,13 @@ export function WrestlerProfilePage() {
             <CardTitle>In-Ring</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            <StatBar label="Brawling" value={wrestler.inRing.brawling} />
-            <StatBar label="Technical" value={wrestler.inRing.technical} />
-            <StatBar label="Aerial" value={wrestler.inRing.aerial} />
-            <StatBar label="Psychology" value={wrestler.inRing.psychology} />
-            <StatBar label="Selling" value={wrestler.inRing.selling} />
-            <StatBar label="Stamina" value={wrestler.inRing.stamina} />
+            {!ours && <ScoutingRow wrestler={wrestler} />}
+            <ScoutedStat wrestler={wrestler} attr="brawling" label="Brawling" />
+            <ScoutedStat wrestler={wrestler} attr="technical" label="Technical" />
+            <ScoutedStat wrestler={wrestler} attr="aerial" label="Aerial" />
+            <ScoutedStat wrestler={wrestler} attr="psychology" label="Psychology" />
+            <ScoutedStat wrestler={wrestler} attr="selling" label="Selling" />
+            <ScoutedStat wrestler={wrestler} attr="stamina" label="Stamina" />
           </CardContent>
         </Card>
 
@@ -217,9 +220,9 @@ export function WrestlerProfilePage() {
             <CardTitle>Entertainment</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            <StatBar label="Mic" value={wrestler.entertainment.mic} />
-            <StatBar label="Charisma" value={wrestler.entertainment.charisma} />
-            <StatBar label="Star Quality" value={wrestler.entertainment.starQuality} />
+            <ScoutedStat wrestler={wrestler} attr="mic" label="Mic" />
+            <ScoutedStat wrestler={wrestler} attr="charisma" label="Charisma" />
+            <ScoutedStat wrestler={wrestler} attr="starQuality" label="Star Quality" />
           </CardContent>
         </Card>
 
@@ -236,7 +239,7 @@ export function WrestlerProfilePage() {
             <StatBar label="Experience" value={extra.experience} />
             <StatBar label="Respect" value={extra.respect} />
             <p className="pt-1 text-xs text-muted-foreground">
-              Potential {potentialOf(wrestler)} · learns {ageLearningFactor(wrestler.age) >= 1.5 ? 'fast' : ageLearningFactor(wrestler.age) >= 1 ? 'normally' : 'slowly'} from better opponents
+              Potential <ScoutedValue wrestler={wrestler} attr="potential" /> · learns {ageLearningFactor(wrestler.age) >= 1.5 ? 'fast' : ageLearningFactor(wrestler.age) >= 1 ? 'normally' : 'slowly'} from better opponents
             </p>
           </CardContent>
         </Card>
@@ -487,5 +490,26 @@ function RivalriesCard({ wrestler }: { wrestler: Wrestler }) {
         })}
       </CardContent>
     </Card>
+  );
+}
+
+/** Faza W6: cât știe jucătorul despre un wrestler din afara rosterului și urmărirea lui de către scouti. */
+function ScoutingRow({ wrestler }: { wrestler: Wrestler }) {
+  const knowledge = useGameStore((s) => selectKnowledge(s, wrestler.id));
+  const watched = useGameStore((s) => (s.scoutTargets ?? []).includes(wrestler.id));
+  const toggle = useGameStore((s) => s.toggleScoutTarget);
+  const [message, setMessage] = useState<string | null>(null);
+  if (knowledge >= 100) return null;
+  return (
+    <div className="space-y-1 rounded-md border border-sky-400/30 p-2 text-xs">
+      <div className="flex items-center gap-2">
+        <span className="text-sky-300">Scouting report: {knowledge}% known</span>
+        <Button size="sm" variant="outline" className="ml-auto" onClick={() => setMessage(toggle(wrestler.id))}>
+          {watched ? 'Stop scouting' : 'Scout'}
+        </Button>
+      </div>
+      <p className="text-muted-foreground">Ranges narrow as your scouts learn more; exact from 90%, potential from 60%.</p>
+      {message && <p className="text-amber-300">{message}</p>}
+    </div>
   );
 }

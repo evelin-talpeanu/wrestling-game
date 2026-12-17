@@ -1,3 +1,4 @@
+import { knowledgeOf, SCOUTING, scoutsOf, weeklyScouting } from '@/engine/scoutingEngine';
 import { answerPitch, applyPitchEffects, expirePitches, generatePitches, resolvePitches, trustMorale, trustOf, trustWageFactor } from '@/engine/pitchEngine';
 import { clampEnergy, CREATIVE, showCreativeCost, weeklyCreativeRegen, writersQuality } from '@/engine/creativeEngine';
 import { reviveFeuds, rivalRespect, rivalryNews, updateRivalries } from '@/engine/rivalryEngine';
@@ -122,6 +123,10 @@ interface GameActions {
   copyLastCard: () => number;
   /** Faza W3: ascunde o sugestie a asistentului (revine după câteva săptămâni dacă e încă valabilă). */
   hideSuggestion: (id: string) => void;
+  /** Faza W6: pune sau scoate un wrestler de pe lista scoutilor (cel mult 3 pe scout). */
+  toggleScoutTarget: (wrestlerId: string) => string | null;
+  /** Faza W6: regiunea în care lucrează un scout al jucătorului. */
+  setScoutRegion: (staffId: string, region: RegionId) => void;
   /** Faza W5: răspunsul la propunerea unui wrestler; la acceptare, ideea intră în joc (feud pornit sau segment pe card). */
   answerPitch: (id: string, accept: boolean) => string[];
   /** Faza W3: adaugă pe card un meci propus de asistent (câștigătorul îl alege jucătorul). */
@@ -276,6 +281,8 @@ export function createInitialGameData(
     creativeEnergy: CREATIVE.start,
     pitches: [],
     trust: {},
+    scouting: {},
+    scoutTargets: [],
     companyRelations: pack ? {} : { ...COMPANIES.seed },
     loans: [],
   };
@@ -311,6 +318,8 @@ export function pickGameData(s: GameData): GameData {
     ...(s.creativeEnergy !== undefined ? { creativeEnergy: s.creativeEnergy } : {}),
     ...(s.pitches ? { pitches: s.pitches } : {}),
     ...(s.trust ? { trust: s.trust } : {}),
+    ...(s.scouting ? { scouting: s.scouting } : {}),
+    ...(s.scoutTargets ? { scoutTargets: s.scoutTargets } : {}),
     ...(s.companyRelations ? { companyRelations: s.companyRelations } : {}),
     ...(s.loans ? { loans: s.loans } : {}),
     ...(s.firstRefusal ? { firstRefusal: s.firstRefusal } : {}),
@@ -347,6 +356,14 @@ function appearedInShows(shows: readonly Show[]): Set<string> {
 /** Faza W4: energia creativă a jucătorului (lipsă = plină). */
 export function selectCreativeEnergy(s: GameData): number {
   return s.creativeEnergy ?? CREATIVE.start;
+}
+
+/** Faza W6: cât știe jucătorul despre un wrestler (familia lui: tot). */
+export function selectKnowledge(s: GameData, wrestlerId: string): number {
+  const w = s.wrestlers.find((x) => x.id === wrestlerId);
+  if (!w) return 0;
+  const family = new Set(s.promotions.filter((p) => p.id === s.playerPromotionId || p.parentId === s.playerPromotionId).map((p) => p.id));
+  return knowledgeOf(w, s.scouting, s.contracts.some((c) => c.wrestlerId === wrestlerId && family.has(c.promotionId)));
 }
 
 export function selectTodayShow(s: GameData): Show | undefined {
@@ -1005,10 +1022,29 @@ export const useGameStore = create<GameState>()(
             },
             rng.next,
           );
+          // Faza W6: scoutii jucătorului află mai multe despre wrestlerii din afara familiei lui.
+          const familyIds = new Set(s.promotions.filter((p) => p.id === s.playerPromotionId || p.parentId === s.playerPromotionId).map((p) => p.id));
+          const scouted = weeklyScouting(
+            {
+              wrestlers: trustedWrestlers,
+              contracts,
+              promotions: s.promotions,
+              staff: s.staff ?? [],
+              playerPromotionId: s.playerPromotionId,
+              ownIds: new Set(contracts.filter((c) => familyIds.has(c.promotionId)).map((c) => c.wrestlerId)),
+              scouting: s.scouting,
+              targets: s.scoutTargets ?? [],
+              week: nextWeek,
+            },
+            rng.next,
+          );
+          news.push(...scouted.events);
           set({
             currentDay: outcome.currentDay,
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
             wrestlers: releaseManagersByContract(trustedWrestlers, contracts),
+            scouting: scouted.scouting,
+            scoutTargets: scouted.targets,
             trust: pitchApplied.trust,
             pitches: [...expiredPitches.pitches, ...newPitches],
             // Bunăvoința AI și primele de semnare ale contractelor AI noi ies din banii promoțiilor.
@@ -1474,6 +1510,25 @@ export const useGameStore = create<GameState>()(
           set({ pitches: answered.pitches, trust: applied.trust, wrestlers: applied.wrestlers });
           return [];
         },
+
+        toggleScoutTarget: (wrestlerId) => {
+          const s = get();
+          const targets = s.scoutTargets ?? [];
+          if (targets.includes(wrestlerId)) {
+            set({ scoutTargets: targets.filter((id) => id !== wrestlerId) });
+            return null;
+          }
+          const room = scoutsOf(s.staff ?? [], s.playerPromotionId).length * SCOUTING.targetsPerScout;
+          if (room === 0) return 'Hire a scout first (Staff page).';
+          if (targets.length >= room) return `Your scouts can follow ${room} wrestlers at a time.`;
+          set({ scoutTargets: [...targets, wrestlerId] });
+          return null;
+        },
+
+        setScoutRegion: (staffId, region) =>
+          set((s) => ({
+            staff: (s.staff ?? []).map((m) => (m.id === staffId && m.promotionId === s.playerPromotionId && m.role === 'Scout' ? { ...m, region } : m)),
+          })),
 
         hideSuggestion: (id) => set((s) => ({ hiddenSuggestions: { ...s.hiddenSuggestions, [id]: selectCurrentWeek(s) } })),
 

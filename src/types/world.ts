@@ -21,9 +21,10 @@ export type WorldEventKind =
   | 'traded' // Schimb: wrestlerId a trecut la promotionId de la otherPromotionId
   | 'legend' // Faza W1: wrestlerId a devenit legendă a promoției promotionId
   | 'rivalry' // Faza W2: wrestlerId și opponentIds[0] au o rivalitate recunoscută
+  | 'scouted' // Faza W6: scoutii jucătorului au descoperit un talent ascuns (wrestlerId; promotionId = jucătorul)
   | 'revival'; // Faza W2: rivalitatea dintre wrestlerId și opponentIds[0] a fost reluată (rating = heat-ul de nostalgie)
 
-export const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left', 'injured', 'returned', 'incident', 'released', 'retired', 'result', 'titleChange', 'rumour', 'calledUp', 'sentDown', 'graduated', 'war', 'alliance', 'loan', 'goodwill', 'traded', 'legend', 'rivalry', 'revival'];
+export const WORLD_EVENT_KINDS: readonly WorldEventKind[] = ['signed', 'renewed', 'left', 'injured', 'returned', 'incident', 'released', 'retired', 'result', 'titleChange', 'rumour', 'calledUp', 'sentDown', 'graduated', 'war', 'alliance', 'loan', 'goodwill', 'traded', 'legend', 'rivalry', 'revival', 'scouted'];
 
 /** O știre din lume (pagina World). */
 export interface WorldEvent {
