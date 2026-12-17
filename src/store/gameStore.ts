@@ -1,3 +1,4 @@
+import { answerPitch, applyPitchEffects, expirePitches, generatePitches, resolvePitches, trustMorale, trustOf, trustWageFactor } from '@/engine/pitchEngine';
 import { clampEnergy, CREATIVE, showCreativeCost, weeklyCreativeRegen, writersQuality } from '@/engine/creativeEngine';
 import { reviveFeuds, rivalRespect, rivalryNews, updateRivalries } from '@/engine/rivalryEngine';
 import { archiveFeuds, archiveShows, crownLegends, emptyHistory, trackPeakHeat } from '@/engine/historyEngine';
@@ -121,6 +122,8 @@ interface GameActions {
   copyLastCard: () => number;
   /** Faza W3: ascunde o sugestie a asistentului (revine după câteva săptămâni dacă e încă valabilă). */
   hideSuggestion: (id: string) => void;
+  /** Faza W5: răspunsul la propunerea unui wrestler; la acceptare, ideea intră în joc (feud pornit sau segment pe card). */
+  answerPitch: (id: string, accept: boolean) => string[];
   /** Faza W3: adaugă pe card un meci propus de asistent (câștigătorul îl alege jucătorul). */
   addSuggestedMatch: (wrestlerIds: [string, string], titleId?: string) => void;
   /** Assistant bookerul face tot cardul, îl completează sau adaugă un meci / un angle (eroare sau null). */
@@ -268,6 +271,11 @@ export function createInitialGameData(
     relationships: cleanRelationships(structuredClone(pack?.relationships ?? seedRelationships), world.wrestlers),
     // Mereu prezentă: un joc nou nu moștenește arhiva jocului anterior (setState face merge).
     history: pack?.history ? structuredClone(pack.history) : emptyHistory(),
+    // Fazele W3-W5: tot ce ține de jocul vechi pornește de la zero.
+    hiddenSuggestions: {},
+    creativeEnergy: CREATIVE.start,
+    pitches: [],
+    trust: {},
     companyRelations: pack ? {} : { ...COMPANIES.seed },
     loans: [],
   };
@@ -301,6 +309,8 @@ export function pickGameData(s: GameData): GameData {
     ...(s.startWeek !== undefined ? { startWeek: s.startWeek } : {}),
     ...(s.hiddenSuggestions ? { hiddenSuggestions: s.hiddenSuggestions } : {}),
     ...(s.creativeEnergy !== undefined ? { creativeEnergy: s.creativeEnergy } : {}),
+    ...(s.pitches ? { pitches: s.pitches } : {}),
+    ...(s.trust ? { trust: s.trust } : {}),
     ...(s.companyRelations ? { companyRelations: s.companyRelations } : {}),
     ...(s.loans ? { loans: s.loans } : {}),
     ...(s.firstRefusal ? { firstRefusal: s.firstRefusal } : {}),
@@ -677,7 +687,12 @@ export const useGameStore = create<GameState>()(
             history,
             titles: outcome.titles,
             feuds: feudsAfter,
-            wrestlers: outcome.wrestlers,
+            // Faza W5: propunerile promise livrate în show se închid (încredere și moral).
+            ...((): Pick<GameData, 'wrestlers' | 'trust' | 'pitches'> => {
+              const done = resolvePitches(s.pitches ?? [], show);
+              const applied = applyPitchEffects(s.trust, outcome.wrestlers, done.effects);
+              return { wrestlers: applied.wrestlers, trust: applied.trust, pitches: done.pitches };
+            })(),
             chemistry: outcome.chemistry,
             tagTeams: outcome.tagTeams,
             promotions: s.promotions.map((p) => (p.id === promotion.id ? outcome.promotion : p)),
@@ -974,10 +989,28 @@ export const useGameStore = create<GameState>()(
             // Faza 19: ofertele noi ale săptămânii apar ca zvonuri.
             ...rumourNews(rivals.offers, bidding.offers, contracts, nextWeek),
           ];
+          // Faza W5: propunerile expiră sau se încalcă; încrederea mișcă moralul; apar propuneri noi.
+          const rosterIds = new Set(contracts.filter((c) => c.promotionId === s.playerPromotionId).map((c) => c.wrestlerId));
+          const expiredPitches = expirePitches(s.pitches ?? [], finishedWeek, rosterIds);
+          const pitchApplied = applyPitchEffects(s.trust, legends.wrestlers, expiredPitches.effects);
+          const trustedWrestlers = trustMorale(pitchApplied.trust, pitchApplied.wrestlers, rosterIds);
+          const newPitches = generatePitches(
+            {
+              week: nextWeek,
+              roster: trustedWrestlers.filter((w) => rosterIds.has(w.id) && !w.retired),
+              feuds: revived.feuds,
+              titles: titles.filter((t) => t.promotionId === s.playerPromotionId),
+              pitches: expiredPitches.pitches,
+              rivals: new Set((withRivals.rivalries ?? []).filter((r) => r.recognizedWeek !== undefined).map((r) => `${r.aId}|${r.bId}`)),
+            },
+            rng.next,
+          );
           set({
             currentDay: outcome.currentDay,
             // Plecările și semnările săptămânii rup legăturile manager–client dintre promoții diferite.
-            wrestlers: releaseManagersByContract(legends.wrestlers, contracts),
+            wrestlers: releaseManagersByContract(trustedWrestlers, contracts),
+            trust: pitchApplied.trust,
+            pitches: [...expiredPitches.pitches, ...newPitches],
             // Bunăvoința AI și primele de semnare ale contractelor AI noi ies din banii promoțiilor.
             promotions: chargeAiClauseCosts(
               chargeSigningBonuses(s.contracts, contracts, diplomacy.promotions, s.playerPromotionId),
@@ -1068,7 +1101,7 @@ export const useGameStore = create<GameState>()(
           }
 
           const rival = bestRivalOffer(s.rivalOffers ?? [], wrestlerId, promotion.id);
-          const outcome = evaluateOffer(offer, wrestler, promotion, week, rival?.wagePerMonth ?? 0);
+          const outcome = evaluateOffer(offer, wrestler, promotion, week, rival?.wagePerMonth ?? 0, trustWageFactor(trustOf(s.trust, wrestlerId)));
           if (outcome.kind === 'accepted') {
             set({
               contracts: signContract(s.contracts, wrestlerId, at, offer, week),
@@ -1405,6 +1438,41 @@ export const useGameStore = create<GameState>()(
           if (!out.ok) return out.error;
           set({ booking: { ...s.booking, segments: out.segments } });
           return null;
+        },
+
+        answerPitch: (id, accept) => {
+          const s = get();
+          const week = selectCurrentWeek(s);
+          const pitch = (s.pitches ?? []).find((p) => p.id === id && p.status === 'Open');
+          if (!pitch) return ['This pitch is no longer open.'];
+          if (accept) {
+            // Ideea intră în joc imediat; livrarea vine din show-ul în care apare.
+            if (pitch.kind === 'Feud' && pitch.targetId) {
+              const errors = get().startFeud([pitch.wrestlerId, pitch.targetId]);
+              if (errors.length > 0) return errors;
+            } else if (pitch.kind === 'TitleShot' && pitch.targetId && pitch.titleId) {
+              get().addSuggestedMatch([pitch.targetId, pitch.wrestlerId], pitch.titleId);
+            } else if (pitch.kind === 'Stipulation' && pitch.targetId && pitch.stipulation) {
+              const stipulation = pitch.stipulation;
+              updateSegments((segs) => [
+                ...segs,
+                {
+                  ...newSegment('Match'),
+                  participantIds: [pitch.wrestlerId, pitch.targetId as string],
+                  durationMinutes: 15,
+                  stipulation,
+                  ...(stipulation === 'SubmissionMatch' ? { finish: 'Submission' as const } : {}),
+                },
+              ]);
+            } else if (pitch.kind === 'Turn') {
+              updateSegments((segs) => [...segs, { ...newSegment('Angle'), participantIds: [pitch.wrestlerId], angleType: 'Turn', turnId: pitch.wrestlerId }]);
+            }
+          }
+          const now = get();
+          const answered = answerPitch(now.pitches ?? [], id, accept, week);
+          const applied = applyPitchEffects(now.trust, now.wrestlers, answered.effect ? [answered.effect] : []);
+          set({ pitches: answered.pitches, trust: applied.trust, wrestlers: applied.wrestlers });
+          return [];
         },
 
         hideSuggestion: (id) => set((s) => ({ hiddenSuggestions: { ...s.hiddenSuggestions, [id]: selectCurrentWeek(s) } })),

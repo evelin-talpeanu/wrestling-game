@@ -1,3 +1,4 @@
+import type { Pitch } from '@/types/pitch';
 import {
   parseChemistry,
   parseContract,
@@ -383,6 +384,13 @@ function validateGameData(d: RawData): GameData {
   }
   if (d.history !== undefined) data.history = parseHistory(d.history);
   if (typeof d.creativeEnergy === 'number' && Number.isFinite(d.creativeEnergy)) data.creativeEnergy = Math.max(0, Math.min(100, d.creativeEnergy));
+  // Faza W5: încrederea și propunerile.
+  if (isObject(d.trust)) {
+    const trust: Record<string, number> = {};
+    for (const [id, v] of Object.entries(d.trust)) if (typeof v === 'number' && Number.isFinite(v)) trust[id] = Math.max(0, Math.min(100, v));
+    data.trust = trust;
+  }
+  if (Array.isArray(d.pitches)) data.pitches = d.pitches.filter(isPitch);
   if (isObject(d.hiddenSuggestions)) {
     const hidden: Record<string, number> = {};
     for (const [id, w] of Object.entries(d.hiddenSuggestions)) if (typeof w === 'number' && Number.isFinite(w)) hidden[id] = w;
@@ -438,4 +446,22 @@ function parseRivalOffers(raw: unknown): RivalOffer[] {
     }
     return { wrestlerId: o.wrestlerId, promotionId: o.promotionId, wagePerMonth: o.wagePerMonth, sinceWeek: o.sinceWeek };
   });
+}
+
+const PITCH_KINDS: readonly string[] = ['Feud', 'TitleShot', 'Turn', 'Stipulation'];
+const PITCH_STATUSES: readonly string[] = ['Open', 'Accepted', 'Done', 'Flopped', 'Declined', 'Expired', 'Broken'];
+
+/** O propunere salvată validă (cele stricate se omit, nu strică încărcarea). */
+function isPitch(x: unknown): x is Pitch {
+  if (!isObject(x)) return false;
+  return (
+    typeof x.id === 'string' &&
+    typeof x.wrestlerId === 'string' &&
+    typeof x.kind === 'string' &&
+    PITCH_KINDS.includes(x.kind) &&
+    typeof x.status === 'string' &&
+    PITCH_STATUSES.includes(x.status) &&
+    typeof x.week === 'number' &&
+    typeof x.expiresWeek === 'number'
+  );
 }

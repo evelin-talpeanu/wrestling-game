@@ -803,3 +803,31 @@ export const CREATIVE = {
   regenDivisor: 8,
   regenWithoutWriters: 4,
 } as const;
+
+/** Propunerile wrestlerilor și încrederea (Faza W5). */
+export const PITCHES = {
+  /** Șansa pe săptămână ca un wrestler sănătos din roster, cu moral >= 35, să vină cu o idee. */
+  chance: 0.04,
+  hotChance: 0.03, // în plus cu momentum >= 60
+  hotMomentum: 60,
+  minMorale: 35,
+  maxNewPerWeek: 2,
+  maxOpen: 4,
+  answerWeeks: 2,
+  deliverWeeks: 4,
+  /** Șansa la titlu: popularitatea cel puțin cea a campionului minus 5. */
+  titleShotGap: 5,
+  /** Turn: momentum sub 40 sau gimmick sub 45. */
+  turnMomentum: 40,
+  turnGimmick: 45,
+  /** Stipulație: în feud activ cu heat >= 40. */
+  stipulationHeat: 40,
+  goodRating: 60,
+  trust: { start: 50, done: 10, flopped: -3, declined: -4, expired: -2, broken: -8 },
+  morale: { done: 5, declined: -3, broken: -4 },
+  /** Negocieri: cererea × (1 - (încredere - 50) × 0.002), deci ±10%. */
+  wagePerTrust: 0.002,
+  /** Moral săptămânal: +1 de la încredere 75, -1 sub 25. */
+  highTrust: 75,
+  lowTrust: 25,
+} as const;

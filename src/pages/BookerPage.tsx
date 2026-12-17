@@ -1,3 +1,4 @@
+import { PitchesPanel } from '@/components/PitchesPanel';
 import { CreativeCard } from '@/components/CreativeCard';
 import { AssistantPanel } from '@/components/AssistantPanel';
 import { assistantReach } from '@/engine/assistantEngine';
@@ -165,6 +166,7 @@ export function BookerPage() {
         </div>
       </div>
 
+      <PitchesPanel />
       <AssistantPanel />
       <CreativeCard />
 

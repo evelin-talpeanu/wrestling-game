@@ -51,10 +51,12 @@ export function evaluateOffer(
   promotion: Promotion,
   currentWeek: number,
   rivalWage = 0,
+  trustFactor = 1,
 ): OfferOutcome {
   // Faza 18: o ofertă rivală (licitație) ridică cererea cel puțin la nivelul ei.
   // Clauzele: wrestlerul cere mai puțin în schimbul lor; prima de semnare intră în valoarea ofertei.
-  const asking = Math.max(Math.round(askingWage(wrestler, promotion, offer.type, offer.lengthWeeks) * clauseFactor(offer.clauses)), rivalWage);
+  // Faza W5: încrederea în jucător (	rustFactor, ±10%) mută cererea.
+  const asking = Math.max(Math.round(askingWage(wrestler, promotion, offer.type, offer.lengthWeeks) * clauseFactor(offer.clauses) * trustFactor), rivalWage);
   const ratio = offerValue(offer) / asking;
   if (ratio >= 1) return { kind: 'accepted', asking };
   if (ratio >= CONTRACTS.counterRatio) return { kind: 'countered', asking, counterWage: asking };

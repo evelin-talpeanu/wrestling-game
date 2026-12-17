@@ -1,3 +1,4 @@
+import { trustOf, trustWageFactor } from '@/engine/pitchEngine';
 import { Handshake, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -268,6 +269,7 @@ function NegotiationPanel({
   const negotiate = useGameStore((s) => s.negotiate);
 
   const ppaOnly = useGameStore((s) => availability(wrestler, s.contracts, s.playerPromotionId).ppaOnly);
+  const trust = useGameStore((s) => trustWageFactor(trustOf(s.trust, wrestler.id)));
   const [type, setType] = useState<ContractType>(current?.type ?? (ppaOnly ? 'PayPerAppearance' : 'Exclusive'));
   const [length, setLength] = useState<ContractLength>(26);
   // Oferta de pornire: salariul actual la reînnoire, altfel capătul de jos al intervalului auzit.
@@ -294,7 +296,7 @@ function NegotiationPanel({
   const locked = isLocked(lockedUntil, currentWeek);
   // Intervalul auzit ține cont de clauze: cererea scade cu ele, iar prima de semnare acoperă o parte din salariu.
   const bonusPerMonth = offerValue({ wagePerMonth: 0, lengthWeeks: length, clauses });
-  const [low, high] = rumouredRange(askingWage(wrestler, promotion, type, length) * clauseFactor(clauses)).map((x) => Math.max(0, Math.round((x - bonusPerMonth) / 50) * 50)) as [number, number];
+  const [low, high] = rumouredRange(askingWage(wrestler, promotion, type, length) * clauseFactor(clauses) * trust).map((x) => Math.max(0, Math.round((x - bonusPerMonth) / 50) * 50)) as [number, number];
   const signedNow = result?.kind === 'accepted';
 
   function offer(wagePerMonth: number) {

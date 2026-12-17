@@ -1,3 +1,4 @@
+import { trustLabel, trustOf } from '@/engine/pitchEngine';
 import { tradeValue } from '@/engine/companyEngine';
 import { isRecognized, RIVALRY, rivalryAverage } from '@/engine/rivalryEngine';
 import { canMentor, otherOf, relationsOf, relationshipLabel, relationValue } from '@/engine/relationshipEngine';
@@ -43,6 +44,7 @@ export function WrestlerProfilePage() {
   const playerPromotion = useGameStore((s) => s.promotions.find((p) => p.id === s.playerPromotionId));
   const employer = useGameStore((s) => s.promotions.find((p) => p.id === contract?.promotionId));
   const ours = contract?.promotionId === playerPromotionId;
+  const trust = useGameStore((s) => trustOf(s.trust, wrestlerId ?? ''));
   const contracts = useGameStore((s) => s.contracts);
   const setManager = useGameStore((s) => s.setManager);
   // Managerii posibili: ceilalți wrestleri din rosterul jucătorului.
@@ -142,6 +144,7 @@ export function WrestlerProfilePage() {
               </p>
             )}
             <StatBar label="Morale" value={wrestler.morale} delta={0} />
+            <StatBar label={`Trust in you · ${trustLabel(trust)}`} value={trust} />
             {perceivedBy && (
               <p className="text-xs text-muted-foreground">
                 Seen as a{" "}

@@ -1,3 +1,4 @@
+import type { Pitch } from './pitch';
 import type { HistoryArchive } from './history';
 import type { Chemistry, Contract, Feud, LedgerEntry, Promotion, Relationship, Segment, Show, TalentLoan, Stable, StaffMember, TagTeam, Title, TrainingSchool, VenueId, Wrestler } from './game';
 import type { StatChanges } from './progression';
@@ -42,8 +43,10 @@ export interface GameData {
   /** Dreptul de prim refuz: absolvent → { promoția, săptămâna până la care AI-ul nu-l poate semna }. */
   firstRefusal?: Record<string, { promotionId: string; untilWeek: number }>;
   ledger?: LedgerEntry[]; // Faza 16: registrul financiar al jucătorului (ultimele LEDGER_KEPT intrări)
-  hiddenSuggestions?: Record<string, number>;
-  creativeEnergy?: number; // Faza W4: energia creativă a promoției jucătorului (0-100; lipsă = 100) // Faza W3: sugestiile ascunse → săptămâna în care au fost ascunse
+  hiddenSuggestions?: Record<string, number>; // Faza W3: sugestiile ascunse → săptămâna în care au fost ascunse
+  creativeEnergy?: number; // Faza W4: energia creativă a promoției jucătorului (0-100; lipsă = 100)
+  pitches?: Pitch[]; // Faza W5: propunerile wrestlerilor
+  trust?: Record<string, number>; // Faza W5: încrederea fiecărui wrestler în jucător (0-100; lipsă = 50)
   startWeek?: number; // Săptămâna în care a început jocul (domniile de dinainte de start se numără de aici); lipsă = dedusă la încărcare
   rngState: number; // Starea generatorului aleatoriu (uint32): același joc salvat continuă identic
 }
