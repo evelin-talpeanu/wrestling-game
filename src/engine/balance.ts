@@ -888,3 +888,19 @@ export const SCOUTING = {
   gemPotential: 75,
   gemAge: 25,
 } as const;
+
+/**
+ * Cereri de plecare: un wrestler sănătos, sub contract, nefolosit în show-urile promoției săptămâni la rând
+ * (`benchedWeeks`), cu moral scăzut, cere să plece. AI-ul îl lasă să plece fără compensație; jucătorul decide.
+ */
+export const RELEASE = {
+  /** Câte săptămâni la rând pe bancă până când poate cere plecarea. */
+  benchedWeeks: 6,
+  /** Moralul sub care cere plecarea. */
+  maxMorale: 35,
+  /** O cerere ignorată de jucător: moral în minus pe fiecare săptămână în care rămâne pe bancă. */
+  ignoredMorale: -2,
+  /** Refuzul jucătorului: moral și încredere în minus; contorul de bancă pornește de la 0. */
+  refuseMorale: -5,
+  refuseTrust: -5,
+} as const;

@@ -142,6 +142,7 @@ export function parseWrestler(raw: unknown, path = 'wrestler'): Wrestler {
   };
   if (o.managerId !== undefined) wrestler.managerId = str(o, 'managerId', path);
   if (o.retired === true) wrestler.retired = true;
+  if (o.benchedWeeks !== undefined) wrestler.benchedWeeks = num(o, 'benchedWeeks', path, 0, 10_000);
   if (o.potential !== undefined) wrestler.potential = stat(o, 'potential', path);
   if (o.trainedAt !== undefined) wrestler.trainedAt = str(o, 'trainedAt', path);
   if (o.skills !== undefined) {

@@ -49,6 +49,7 @@ export interface GameData {
   trust?: Record<string, number>; // Faza W5: încrederea fiecărui wrestler în jucător (0-100; lipsă = 50)
   scouting?: Record<string, number>; // Faza W6: cât știe jucătorul despre fiecare wrestler (0-100)
   scoutTargets?: string[]; // Faza W6: wrestlerii urmăriți de scouti
+  releaseRequests?: Record<string, number>; // Cererile de plecare fără răspuns din familia jucătorului: wrestlerId → săptămâna cererii
   devFocus?: Record<string, DevFocus>; // Faza W7: pe ce se concentrează antrenamentul fiecărui tânăr al jucătorului
   devGains?: Record<string, DevGain[]>; // Faza W7: progresul din antrenament pe ultimele 52 de săptămâni
   startWeek?: number; // Săptămâna în care a început jocul (domniile de dinainte de start se numără de aici); lipsă = dedusă la încărcare

@@ -21,7 +21,7 @@ import {
 } from '@/engine/contractEngine';
 import { weeklyWage } from '@/engine/progressionEngine';
 import { formatMoney } from '@/lib/format';
-import { CLAUSES } from '@/engine/balance';
+import { CLAUSES, RELEASE } from '@/engine/balance';
 import { cn } from '@/lib/utils';
 import {
   type NegotiationResult,
@@ -105,6 +105,8 @@ export function ContractsPage() {
       </dl>
 
       {released && <p className="text-sm text-muted-foreground">{released}</p>}
+
+      <ReleaseRequests />
 
       {selected && (
         <NegotiationPanel
@@ -227,6 +229,51 @@ export function ContractsPage() {
         )}
       </section>
     </div>
+  );
+}
+
+/** Cererile de plecare ale wrestlerilor ținuți pe bancă: plecare fără compensație sau refuz (moral și încredere în minus). */
+function ReleaseRequests() {
+  const requests = useGameStore((s) => s.releaseRequests);
+  const wrestlers = useGameStore((s) => s.wrestlers);
+  const answer = useGameStore((s) => s.answerReleaseRequest);
+  const entries = Object.entries(requests ?? {});
+  if (entries.length === 0) return null;
+  return (
+    <Card className="ring-1 ring-red-500/30">
+      <CardContent className="space-y-3 text-sm">
+        <div className="font-medium">Release requests</div>
+        <p className="text-muted-foreground">
+          Wrestlers left off your shows for {RELEASE.benchedWeeks}+ weeks with morale under {RELEASE.maxMorale} want out.
+          Letting them go costs nothing. Refusing costs {-RELEASE.refuseMorale} morale and {-RELEASE.refuseTrust} trust;
+          ignoring the request costs {-RELEASE.ignoredMorale} morale a week until you use them again.
+        </p>
+        <ul className="space-y-2">
+          {entries.map(([id]) => {
+            const w = wrestlers.find((x) => x.id === id);
+            if (!w) return null;
+            return (
+              <li key={id} className="flex flex-wrap items-center gap-3">
+                <Link to={`/roster/${id}`} className="font-medium underline-offset-4 hover:underline">
+                  {w.name}
+                </Link>
+                <span className="text-muted-foreground">
+                  {w.benchedWeeks ?? 0} weeks unused · morale {w.morale}
+                </span>
+                <span className="ml-auto flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => answer(id, true)}>
+                    Let go
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => answer(id, false)}>
+                    Refuse
+                  </Button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 

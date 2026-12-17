@@ -60,6 +60,7 @@ export interface Wrestler {
   /** Faza 15: popularitatea pe regiuni; o regiune lipsă = `popularity`. `popularity` = media ponderată. */
   regionalPopularity?: Partial<Record<RegionId, number>>;
   retired?: boolean;    // Faza 18: s-a retras (nu mai poate fi semnat sau programat)
+  benchedWeeks?: number; // Săptămâni la rând sănătos, sub contract, nefolosit în show-urile promoției (lipsă = 0)
   /** Abilități extinse (după TEW IX); o valoare lipsă se deduce (`skillsOf`). */
   skills?: Partial<ExtraSkills>;
   /** Plafonul abilităților de ring (0-100) până la care pot crește prin învățare; lipsă = dedus (`potentialOf`). */

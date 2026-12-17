@@ -80,3 +80,13 @@ Simularea de 5 ani rulată din nou (seed 777 și 31337), 0 erori:
 - Prestigiul urcă mai încet: CHW 47 → 57 → 70 → 83 → 91 în 5 ani.
 
 Rămân deschise: rosterele AI fără limită (până la ~78), moralul mondial care scade (~23), inflația de rating la AI și titlurile tag AI.
+## Cereri de plecare (rosterele AI fără limită)
+
+Wrestlerii sănătoși nefolosiți 6 săptămâni la rând, cu moral sub 35, cer să plece; AI-ul îi lasă, jucătorul decide pe pagina Contracts. Simularea de 5 ani (seed 777 și 31337), 0 erori:
+
+| | Înainte | După |
+|---|---|---|
+| Rosterul Apex după 5 ani | 72-78 | 25-30 |
+| Moralul mediu al lumii | ~23 | ~52-56 |
+
+Agenții liberi ajung în schimb la ~130 după 5 ani. Rămân deschise: agenții liberi care se adună, inflația de rating la AI și titlurile tag AI.

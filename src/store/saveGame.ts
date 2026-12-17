@@ -419,6 +419,11 @@ function validateGameData(d: RawData): GameData {
     data.devGains = gains;
   }
   if (Array.isArray(d.scoutTargets)) data.scoutTargets = d.scoutTargets.filter((x): x is string => typeof x === 'string');
+  if (isObject(d.releaseRequests)) {
+    const requests: Record<string, number> = {};
+    for (const [id, w] of Object.entries(d.releaseRequests)) if (typeof w === 'number' && Number.isFinite(w)) requests[id] = w;
+    data.releaseRequests = requests;
+  }
   if (isObject(d.hiddenSuggestions)) {
     const hidden: Record<string, number> = {};
     for (const [id, w] of Object.entries(d.hiddenSuggestions)) if (typeof w === 'number' && Number.isFinite(w)) hidden[id] = w;
