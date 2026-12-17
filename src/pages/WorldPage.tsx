@@ -1,5 +1,6 @@
 import { companySize, SIZE_LABELS } from '@/engine/sizeEngine';
-import { Flame, Globe, Handshake, Newspaper, Trophy, Users } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
+import { Flame, Handshake, Newspaper, Trophy, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { COMPANIES, relationOf, stanceOf, type CompanyStance } from '@/engine/companyEngine';
 import { MEDIA_PARTNERS, SPONSORS } from '@/engine/broadcastEngine';
@@ -32,16 +33,16 @@ export function WorldPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
-          <Globe className="size-7" /> World
-        </h1>
-        <p className="max-w-3xl text-muted-foreground">
+      <PageHeader
+        title="News & companies"
+        help={
+          <p>
           The other promotions book and run their own weekly show. Their results come in at the end of each week,
           and their wrestlers tire and gain or lose popularity just like yours. They also compete with you for free
           agents.
-        </p>
-      </div>
+          </p>
+        }
+      />
 
       <RatingsWar />
 

@@ -1,4 +1,5 @@
 import { trustOf, trustWageFactor } from '@/engine/pitchEngine';
+import { PageHeader } from '@/components/PageHeader';
 import { Handshake, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -81,9 +82,10 @@ export function ContractsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Contracts</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
+      <PageHeader
+        title="Contracts"
+        help={
+          <p>
           Contracts end after their last week; the wrestler then leaves, gives up any title and ends any feud. Rival
           promotions bid for free agents ({CONTRACTS_II.biddingWeeks} weeks, then the best offer signs) and for your
           popular wrestlers in their last {CONTRACTS_II.poachWithinWeeks} weeks: to keep them, match the rival offer.
@@ -91,8 +93,9 @@ export function ContractsPage() {
           at or above what a wrestler wants are accepted, close offers get a counter, and lowballing them (under{' '}
           {Math.round(CONTRACTS.insultRatio * 100)}% of their ask) means they refuse to talk for{' '}
           {CONTRACTS.insultLockWeeks} weeks.
-        </p>
-      </div>
+          </p>
+        }
+      />
 
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Summary label="Under contract" value={String(ours.length)} />

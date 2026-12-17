@@ -1,4 +1,5 @@
 import type { ShowCrew } from '@/types/game';
+import { PageHeader } from '@/components/PageHeader';
 import { Link } from 'react-router';
 import { RatingBadge } from '@/components/RatingBadge';
 import { SegmentResultList, ShowFinances } from '@/components/ShowCard';
@@ -17,7 +18,7 @@ export function ShowResultsPage() {
   if (!show) {
     return (
       <div className="space-y-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Show Results</h1>
+        <PageHeader title="Results" />
         <p className="text-muted-foreground">
           No show has been run yet.{' '}
           <Link to="/booker" className="text-foreground underline underline-offset-4">

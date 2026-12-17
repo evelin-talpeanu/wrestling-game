@@ -1,4 +1,5 @@
 import { PitchesPanel } from '@/components/PitchesPanel';
+import { PageHeader } from '@/components/PageHeader';
 import { CreativeCard } from '@/components/CreativeCard';
 import { AssistantPanel } from '@/components/AssistantPanel';
 import { assistantReach } from '@/engine/assistantEngine';
@@ -112,7 +113,7 @@ export function BookerPage() {
   if (todayShow) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Show Booker</h1>
+        <PageHeader title="Booker" />
         <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-6">
           <p className="font-medium">Today's show is done: {todayShow.name} scored {todayShow.overallRating ?? 0}.</p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -131,7 +132,7 @@ export function BookerPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Show Booker</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Booker</h1>
           <p className="text-sm text-muted-foreground">
             {formatDate(day)} · The card runs top to bottom: the last segment is the Main Event.
           </p>

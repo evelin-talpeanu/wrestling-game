@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -94,15 +95,17 @@ export function BroadcastingPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Media deals</h1>
-        <p className="text-sm text-muted-foreground">
+      <PageHeader
+        title="Media & sponsors"
+        help={
+          <p>
           TV channels and streaming services pay for every TV show in the regions they carry you; PPV distributors pay
           per buy. The better known the partner and the bigger the regions, the more they pay. Without a deal, TV shows
           go on your own stream ({OWN_MEDIA.perPrestigeCube} × (prestige / 10)³ + rating × {OWN_MEDIA.perRating}) and you sell PPVs
           yourself ({formatMoney(OWN_MEDIA.ppvShare)} per buy, fewer buys).
-        </p>
-      </div>
+          </p>
+        }
+      />
 
       <Card>
         <CardHeader>

@@ -1,4 +1,5 @@
 import { Download, RotateCcw, Upload } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,12 +60,7 @@ export function SavePage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Save Data</h1>
-        <p className="text-sm text-muted-foreground">
-          The game saves automatically in this browser. Current date: {formatDate(day)}.
-        </p>
-      </div>
+      <PageHeader title="Save & load" status={<>Saved automatically in this browser · {formatDate(day)}</>} />
 
       <Card>
         <CardHeader>

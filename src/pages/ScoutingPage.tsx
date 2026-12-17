@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PageHeader } from '@/components/PageHeader';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,13 +50,15 @@ export function ScoutingPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Scouting</h1>
-        <p className="text-sm text-muted-foreground">
+      <PageHeader
+        title="Scouting"
+        help={
+          <p>
           You only see what you know: wrestlers outside your company show ranges until your scouts learn more (exact from {SCOUTING.exactAt}% known,
           potential from {SCOUTING.potentialAt}%). Famous wrestlers are better known to begin with.
-        </p>
-      </div>
+          </p>
+        }
+      />
 
       <Card>
         <CardHeader>

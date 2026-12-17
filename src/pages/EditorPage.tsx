@@ -1,4 +1,5 @@
 import { potentialOf, skillsOf } from '@/engine/skillEngine';
+import { PageHeader } from '@/components/PageHeader';
 import { Copy, Download, Play, Plus, Save, Trash2, Upload } from 'lucide-react';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -106,14 +107,16 @@ export function EditorPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Database editor</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
+      <PageHeader
+        title="Editor"
+        help={
+          <p>
           Data packs are the worlds a new game starts from, kept apart from your saves. Copy the default world (or
           your current game), edit wrestlers, promotions, titles and teams, then save, export or start a new game with
           it. Packs you make are your own; the default world is fictional.
-        </p>
-      </div>
+          </p>
+        }
+      />
 
       <Card>
         <CardHeader>

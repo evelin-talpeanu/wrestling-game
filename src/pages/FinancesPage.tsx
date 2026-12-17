@@ -1,4 +1,5 @@
 import { MERCH, merchChangeCost, merchLevelOf, onlineSales, salesByWrestler, topSellers } from '@/engine/merchEngine';
+import { PageHeader } from '@/components/PageHeader';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,13 +60,16 @@ export function FinancesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Finances</h1>
-        <p className="text-sm text-muted-foreground">
-          Balance {formatMoney(promotion?.money ?? 0)} · ticket sales, merchandise and TV money come in at each show;
-          production and venue rent are paid at the show, wages at the end of the week.
-        </p>
-      </div>
+      <PageHeader
+        title="Finances"
+        status={<>Balance {formatMoney(promotion?.money ?? 0)}</>}
+        help={
+          <p>
+            Ticket sales, merchandise and TV money come in at each show; production and venue rent are paid at the
+            show, wages at the end of the week.
+          </p>
+        }
+      />
 
       <MerchCard />
 

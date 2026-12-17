@@ -1,7 +1,8 @@
 import { DEV_FOCUSES } from '@/types/game';
+import { PageHeader } from '@/components/PageHeader';
 import { FOCUS_LABELS, gainsText } from '@/lib/development';
 import { trainerFactor } from '@/engine/developmentEngine';
-import { ArrowDownToLine, ArrowUpFromLine, GraduationCap, Trophy } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { RatingBadge } from '@/components/RatingBadge';
@@ -28,19 +29,19 @@ export function DevelopmentalPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-          <GraduationCap className="size-6" /> Developmental
-        </h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
+      <PageHeader
+        title="Developmental"
+        help={
+          <p>
           Your developmental promotion runs its own weekly show with the wrestlers you send there. It has no money of
           its own: each week its profit or loss lands in your budget, and you pay the contracts. Wrestlers there train
           every week (up to {DEVELOPMENT.youngUntil}: {Math.round(DEVELOPMENT.youngChance * 100)}% chance of +1 to a
           ring skill; up to {DEVELOPMENT.midUntil}: {Math.round(DEVELOPMENT.midChance * 100)}%; training stops at{' '}
           {DEVELOPMENT.trainingCap}) and build popularity on its shows. Pick a focus to double the chance on one skill (mic, basics and experience too) at the cost of the others; a trainer speeds everything up, and youngsters who appear on its shows gain experience. Call them up when they are ready; a called-up
           champion gives up the developmental title.
-        </p>
-      </div>
+          </p>
+        }
+      />
       {children.length === 0 ? (
         <p className="text-sm text-muted-foreground">Your promotion has no developmental promotion. You can add one in the Editor.</p>
       ) : (

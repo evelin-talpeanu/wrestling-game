@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
 import { Link } from 'react-router';
 import { RatingBadge } from '@/components/RatingBadge';
 import { SegmentResultList, ShowFinances } from '@/components/ShowCard';
@@ -16,7 +17,7 @@ export function ShowHistoryPage() {
   if (history.length === 0) {
     return (
       <div className="space-y-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Show History</h1>
+        <PageHeader title="Show history" />
         <p className="text-muted-foreground">
           No shows yet.{' '}
           <Link to="/booker" className="text-foreground underline underline-offset-4">
@@ -35,7 +36,7 @@ export function ShowHistoryPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Show History</h1>
+      <PageHeader title="Show history" />
 
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Summary label="Shows" value={String(history.length)} />

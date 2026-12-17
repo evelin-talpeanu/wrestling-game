@@ -1,4 +1,5 @@
 import { Flame, Plus } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
@@ -26,17 +27,19 @@ export function FeudsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Feuds</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
+      <PageHeader
+        title="Storylines"
+        help={
+          <p>
           Rivals in the same match or angle get up to +10 rating from heat. Angles build heat (+{FEUDS.angleHeat}, +
           {FEUDS.angleHeat + FEUDS.goodAngleBonus} if rated {FEUDS.goodAngleRating}+), good matches add +
           {FEUDS.goodMatchHeat}, bad ones cost {FEUDS.badMatchHeat}. A feud left off the week's show loses{' '}
           {FEUDS.weeklyDecay} heat and ends at 0. Heat sets the stage (Build, Rising, Climax at{' '}
           {STORYLINE.climaxHeat}+). Each side can bring up to {STORYLINE.maxAlliesPerSide} allies. A blow-off match at Climax
           earns +{STORYLINE.blowOffBonus}, earlier it costs {STORYLINE.earlyBlowOffPenalty}, and it ends the storyline.
-        </p>
-      </div>
+          </p>
+        }
+      />
 
       <StartFeudForm />
 

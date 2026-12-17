@@ -1,4 +1,4 @@
-import { Headset } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
 import { useMemo, useState } from 'react';
 import { StatBar } from '@/components/StatBar';
 import { Badge } from '@/components/ui/badge';
@@ -42,15 +42,15 @@ export function StaffPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-          <Headset className="size-6" /> Staff
-        </h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
+      <PageHeader
+        title="Staff"
+        help={
+          <p>
           The best person in each role works every show. Staff are paid weekly and have no end date; firing costs{' '}
           {STAFF.severanceWeeks} weeks of pay.
-        </p>
-      </div>
+          </p>
+        }
+      />
       {message && <p className="text-sm text-emerald-400">{message}</p>}
 
       {family.map((p) => {

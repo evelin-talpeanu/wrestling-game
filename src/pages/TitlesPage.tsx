@@ -1,4 +1,5 @@
 import { Trophy } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
 import { Fragment } from 'react';
 import { Link } from 'react-router';
 import { StatBar } from '@/components/StatBar';
@@ -25,16 +26,18 @@ export function TitlesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Titles</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
+      <PageHeader
+        title="Titles"
+        help={
+          <p>
           Put a title on the line from the Booker. Singles champions must be in the match; tag team titles need a
           2-on-2 match with the champions together. Prestige adds (or takes away) up to 5 rating points. It moves with
           how good title matches are, drifts toward the champions' popularity, drops when the belt changes hands within{' '}
           {TITLES_II.quickChangeWeeks} weeks, and fades by {TITLES_II.inactivityPenalty} a week after{' '}
           {TITLES_II.inactivityWeeks} weeks without a defense.
-        </p>
-      </div>
+          </p>
+        }
+      />
       <div className="space-y-4">
         {ours.map((title) => (
           <TitleCard key={title.id} title={title} />

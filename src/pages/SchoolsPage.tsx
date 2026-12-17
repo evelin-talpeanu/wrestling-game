@@ -1,4 +1,4 @@
-import { School } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
@@ -43,17 +43,17 @@ export function SchoolsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-          <School className="size-6" /> Training schools
-        </h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
+      <PageHeader
+        title="Schools"
+        help={
+          <p>
           Every January each school graduates {SCHOOLS.graduatesPerFacility} wrestlers per facility level, aged {SCHOOLS.minAge}–
           {SCHOOLS.maxAge}; the training level sets their skills and potential. An affiliate pays {SCHOOLS.affiliateShare * 100}% of
           the running cost and gets {SCHOOLS.firstRefusalWeeks} weeks of first refusal: nobody else can sign the graduates
           in that time. A dojo of your own costs {formatMoney(SCHOOLS.dojoCost)} and its full running cost.
-        </p>
-      </div>
+          </p>
+        }
+      />
       {message && <p className="text-sm text-emerald-400">{message}</p>}
 
       {reserved.length > 0 && (
