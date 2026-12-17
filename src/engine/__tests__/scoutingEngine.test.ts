@@ -28,6 +28,10 @@ describe('scouting', () => {
       expect(e.high - e.low).toBe(Math.round((100 - k) * 0.4));
     }
     expect(estimateText({ kind: 'unknown' })).toBe('?');
+    // Abilitățile din Career se ascund la fel.
+    const basics = makeWrestler('b', { skills: { basics: 64 } });
+    expect(estimate(basics, 'basics', 95)).toEqual({ kind: 'exact', value: 64 });
+    expect(estimate(basics, 'basics', 10).kind).toBe('unknown');
   });
 
   it('scouts learn faster at home, follow targets and find hidden gems', () => {

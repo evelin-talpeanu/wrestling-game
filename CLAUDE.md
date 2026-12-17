@@ -592,5 +592,6 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Săptămâna (`weeklyScouting`, la final de săptămână):** fiecare țintă de pe lista urmărită (`GameData.scoutTargets`, cel mult 3 pe scout, `toggleScoutTarget`) primește câștigul celui mai bun scout: `6 + skill / 8`, ×1.5 când wrestlerul e din regiunea scoutului (regiunea wrestlerului = a promoției lui, altfel cea în care e cel mai popular). Fiecare scout mai observă la întâmplare 3 wrestleri din regiunea lui, cu jumătate din câștig. Cei ajunși în roster ies din listă.
 - **Talente ascunse:** un wrestler de cel mult 25 de ani cu potențial `>= 75` care trece de cunoaștere 60 aduce știrea `scouted` și apare pe pagina Scouting.
 - **Pagina Scouting (`/scouting`):** scoutii și regiunile lor, lista urmărită (cât se știe, potențialul estimat), talentele găsite și cei mai puțin cunoscuți tineri, pe regiuni. Profilul unui wrestler din afara rosterului are raportul de scouting și butonul Scout.
-- **Nu ascunde încă:** abilitățile din cardul Career (basics, consistency etc.) și ordinea sortării după abilități în Roster.
+- **Cardul Career:** basics, consistency, safety, toughness, acting, experience și respect se ascund la fel.
+- **Sortarea în Roster** după stil, psychology, mic, charisma și star quality folosește mijlocul intervalului vizibil (`RosterInfo.knowledgeOf`); cei necunoscuți („?”) ajung la coadă, deci ordinea nu dezvăluie valorile reale.
 - **Salvare:** câmpurile sunt opționale; un joc nou le resetează. Versiunea rămâne 15.

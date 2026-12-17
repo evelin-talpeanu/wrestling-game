@@ -27,7 +27,7 @@ import { PERSONALITY_HINTS, PERSONALITY_LABELS, personalityOf } from '@/engine/b
 import { homeRegion, popularityIn, regionName } from '@/engine/regionEngine';
 import { companySize, PERCEPTION_LABELS, perceptionOf, SIZE_LABELS } from '@/engine/sizeEngine';
 import { REGION_IDS, type Wrestler } from '@/types/game';
-import { ageLearningFactor, skillsOf } from '@/engine/skillEngine';
+import { ageLearningFactor } from '@/engine/skillEngine';
 
 const NO_MANAGER = 'none';
 
@@ -65,7 +65,6 @@ export function WrestlerProfilePage() {
   }
 
   const style = primaryStyle(wrestler);
-  const extra = skillsOf(wrestler);
   // Percepția: față de promoția lui sau, pentru agenții liberi, față de promoția jucătorului.
   const perceivedBy = employer ?? playerPromotion;
   const relations = chemistryFor(wrestler.id, chemistry);
@@ -231,13 +230,13 @@ export function WrestlerProfilePage() {
             <CardTitle>Career</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            <StatBar label="Basics" value={extra.basics} />
-            <StatBar label="Consistency" value={extra.consistency} />
-            <StatBar label="Safety" value={extra.safety} />
-            <StatBar label="Toughness" value={extra.toughness} />
-            <StatBar label="Acting" value={extra.acting} />
-            <StatBar label="Experience" value={extra.experience} />
-            <StatBar label="Respect" value={extra.respect} />
+            <ScoutedStat wrestler={wrestler} attr="basics" label="Basics" />
+            <ScoutedStat wrestler={wrestler} attr="consistency" label="Consistency" />
+            <ScoutedStat wrestler={wrestler} attr="safety" label="Safety" />
+            <ScoutedStat wrestler={wrestler} attr="toughness" label="Toughness" />
+            <ScoutedStat wrestler={wrestler} attr="acting" label="Acting" />
+            <ScoutedStat wrestler={wrestler} attr="experience" label="Experience" />
+            <ScoutedStat wrestler={wrestler} attr="respect" label="Respect" />
             <p className="pt-1 text-xs text-muted-foreground">
               Potential <ScoutedValue wrestler={wrestler} attr="potential" /> · learns {ageLearningFactor(wrestler.age) >= 1.5 ? 'fast' : ageLearningFactor(wrestler.age) >= 1 ? 'normally' : 'slowly'} from better opponents
             </p>

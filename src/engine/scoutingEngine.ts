@@ -1,10 +1,13 @@
-import type { Contract, Promotion, RegionId, StaffMember, Wrestler } from '@/types/game';
+import type { Contract, ExtraSkills, Promotion, RegionId, StaffMember, Wrestler } from '@/types/game';
 import { REGION_IDS } from '@/types/game';
 import type { Rng } from '@/types/simulation';
 import type { WorldEvent } from '@/types/world';
 import { SCOUTING } from './balance';
 import { homeRegion, popularityIn } from './regionEngine';
-import { potentialOf } from './skillEngine';
+import { potentialOf, skillsOf } from './skillEngine';
+
+/** Abilitățile din cardul Career (Faza W6: se văd tot după cât se știe). */
+const EXTRA_KEYS: Record<keyof ExtraSkills, true> = { basics: true, consistency: true, safety: true, toughness: true, acting: true, experience: true, respect: true };
 
 export { SCOUTING };
 
@@ -19,12 +22,14 @@ export type ScoutedAttr =
   | 'mic'
   | 'charisma'
   | 'starQuality'
-  | 'potential';
+  | 'potential'
+  | keyof ExtraSkills;
 
 export function trueValue(w: Wrestler, attr: ScoutedAttr): number {
   if (attr === 'potential') return potentialOf(w);
+  if (attr in EXTRA_KEYS) return skillsOf(w)[attr as keyof ExtraSkills];
   if (attr === 'mic' || attr === 'charisma' || attr === 'starQuality') return w.entertainment[attr];
-  return w.inRing[attr];
+  return w.inRing[attr as keyof Wrestler['inRing']];
 }
 
 /** Regiunea de acasă a unui wrestler: a promoției cu care are contract, altfel cea în care e cel mai popular. */

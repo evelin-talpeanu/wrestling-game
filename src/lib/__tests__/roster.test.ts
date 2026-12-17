@@ -96,3 +96,14 @@ describe('advanced filters (Faza 20)', () => {
     expect(filterAndSortRoster([young, old], DEFAULT_FILTER, 'contract', 'asc', weeks).map((w) => w.id)).toEqual(['o', 'y']);
   });
 });
+
+describe('sorting by what the player knows (W6)', () => {
+  it('unknown skills sort last; known ones by the visible estimate', () => {
+    const base = makeWrestler({ id: 'x', name: 'X' }).entertainment;
+    const star = makeWrestler({ id: 'star', name: 'Star', entertainment: { ...base, mic: 90 } });
+    const mid = makeWrestler({ id: 'mid', name: 'Mid', entertainment: { ...base, mic: 60 } });
+    const known: Record<string, number> = { star: 10, mid: 100 };
+    const sorted = filterAndSortRoster([star, mid], DEFAULT_FILTER, 'mic', 'desc', { knowledgeOf: (id) => known[id] ?? 0 });
+    expect(sorted.map((w) => w.name)).toEqual(['Mid', 'Star']);
+  });
+});

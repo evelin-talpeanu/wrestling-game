@@ -1,3 +1,4 @@
+import { knowledgeOf } from '@/engine/scoutingEngine';
 import { ScoutedStat } from '@/components/ScoutedStat';
 import { ScoutedValue, STYLE_ATTR } from '@/components/ScoutedValue';
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Columns3, Star, Trophy } from 'lucide-react';
@@ -82,6 +83,7 @@ export function RosterPage() {
   const allWrestlers = useGameStore((s) => s.wrestlers);
   const contracts = useGameStore((s) => s.contracts);
   const promotions = useGameStore((s) => s.promotions);
+  const scouting = useGameStore((s) => s.scouting);
   const playerPromotionId = useGameStore((s) => s.playerPromotionId);
   const currentWeek = useGameStore(selectCurrentWeek);
   const changes = useGameStore((s) => s.lastShowChanges);
@@ -112,12 +114,20 @@ export function RosterPage() {
         else if (!status.has(c.wrestlerId)) status.set(c.wrestlerId, 'PerAppearance');
       }
     }
+    const family = new Set(promotions.filter((p) => p.id === playerPromotionId || p.parentId === playerPromotionId).map((p) => p.id));
+    const ownIds = new Set(contracts.filter((c) => family.has(c.promotionId)).map((c) => c.wrestlerId));
+    const byId = new Map(allWrestlers.map((w) => [w.id, w]));
     return {
       statusOf: (id) => status.get(id) ?? 'Free',
       weeksLeftOf: (id) => weeksLeft.get(id),
+      // Faza W6: sortarea după abilități folosește doar ce au aflat scoutii.
+      knowledgeOf: (id) => {
+        const w = byId.get(id);
+        return w ? knowledgeOf(w, scouting, ownIds.has(id)) : 0;
+      },
       promotionOf,
     };
-  }, [contracts, playerPromotionId, currentWeek]);
+  }, [contracts, playerPromotionId, currentWeek, scouting, allWrestlers, promotions]);
 
   // Rosterul = cei cu contract la jucător; lumea = toți cei neretrași; shortlist-ul = cei urmăriți.
   const pool = useMemo(() => {

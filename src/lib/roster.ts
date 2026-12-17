@@ -1,3 +1,4 @@
+import { estimate, estimateMid, type ScoutedAttr } from '@/engine/scoutingEngine';
 import { popularityIn } from '@/engine/regionEngine';
 import { PUSH_LEVELS, type Alignment, type Chemistry, type PushLevel, type RegionId, type Wrestler } from '@/types/game';
 
@@ -55,6 +56,8 @@ export const DEFAULT_FILTER: RosterFilter = { search: '', alignment: 'All', push
 export interface RosterInfo {
   statusOf?: (id: string) => ContractStatus;
   weeksLeftOf?: (id: string) => number | undefined; // Săptămânile rămase la promoția jucătorului
+  /** Faza W6: cât știe jucătorul despre wrestler; sortarea după abilități folosește doar ce se vede. */
+  knowledgeOf?: (id: string) => number;
 }
 
 /** Câte filtre diferă de cele implicite (pentru butonul Reset). */
@@ -90,6 +93,14 @@ export function matchesFilter(w: Wrestler, filter: RosterFilter, info: RosterInf
   );
 }
 
+const STYLE_KEY: Record<WrestlingStyle, ScoutedAttr> = { Brawler: 'brawling', Technician: 'technical', 'High-Flyer': 'aerial' };
+
+/** Valoarea pe care o vede jucătorul (mijlocul intervalului; necunoscut = -1, la coadă). */
+function seen(w: Wrestler, attr: ScoutedAttr, info: RosterInfo): number {
+  const k = info.knowledgeOf?.(w.id) ?? 100;
+  return estimateMid(estimate(w, attr, k)) ?? -1;
+}
+
 function sortValue(w: Wrestler, key: SortKey, region: RegionId | undefined, info: RosterInfo): string | number {
   switch (key) {
     case 'regionPop':
@@ -97,9 +108,8 @@ function sortValue(w: Wrestler, key: SortKey, region: RegionId | undefined, info
     case 'mic':
     case 'charisma':
     case 'starQuality':
-      return w.entertainment[key];
     case 'psychology':
-      return w.inRing.psychology;
+      return seen(w, key, info);
     case 'contract':
       return info.weeksLeftOf?.(w.id) ?? Number.MAX_SAFE_INTEGER;
     case 'name':
@@ -110,7 +120,7 @@ function sortValue(w: Wrestler, key: SortKey, region: RegionId | undefined, info
       // Main Event primul la ascending.
       return PUSH_LEVELS.indexOf(w.push);
     case 'style':
-      return primaryStyle(w).value;
+      return seen(w, STYLE_KEY[primaryStyle(w).style], info);
     default:
       return w[key];
   }
