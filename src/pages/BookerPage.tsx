@@ -167,127 +167,133 @@ export function BookerPage() {
         </div>
       </div>
 
-      <PitchesPanel />
-      <AssistantPanel />
-      <CreativeCard />
+      {/* Cardul în lucru e sarcina paginii: primul pe ecrane înguste, coloana largă pe desktop. */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="min-w-0 space-y-6">
+          <label className="block max-w-md space-y-1.5">
+            <span className="text-sm font-medium">Show name</span>
+            <Input value={booking.showName} onChange={(e) => setShowName(e.target.value)} />
+          </label>
 
-      <Card>
-        <CardContent className="flex flex-wrap items-center gap-2 text-sm">
-          <Sparkles className="size-4 text-muted-foreground" />
-          {booker ? (
-            <span>
-              Assistant booker <span className="font-medium">{booker.name}</span>{' '}
-              <span className="text-muted-foreground">
-                (skill {booker.skill}
-                {assistantReach(booker.skill).style ? ': storylines and house style' : assistantReach(booker.skill).storylines ? ': uses storylines' : ': only the top title'})
-              </span>
-            </span>
-          ) : (
-            <span className="text-muted-foreground">No assistant booker: hire one on the Staff page.</span>
-          )}
-          <div className="ml-auto flex flex-wrap gap-1">
-            {(
-              [
-                ['card', 'Book whole card'],
-                ['fill', 'Fill the card'],
-                ['match', 'Add a match'],
-                ['angle', 'Add an angle'],
-              ] as const
-            ).map(([mode, label]) => (
-              <Button
-                key={mode}
-                size="sm"
-                variant="outline"
-                disabled={!booker}
-                onClick={() => {
-                  if (mode === 'card' && segments.length > 0 && !window.confirm('Replace the current card with the assistant\'s card?')) return;
-                  setAssistantMessage(assistantBook(mode, nextIsPpv ? 'PPV' : 'TV'));
-                }}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-          {assistantMessage && <p className="w-full text-xs text-red-400">{assistantMessage}</p>}
-        </CardContent>
-      </Card>
-
-      {nextIsPpv && (
-        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-          The next show is a pay-per-view{next?.ppv ? `: ${next.ppv.name}` : ''}
-          {next?.ppv?.region ? ` in ${regionName(next.ppv.region)}` : ''}. Popularity it builds stays in that region. Bigger crowd, bigger gate, and the place to blow off your storylines.
-        </p>
-      )}
-
-      <ScheduleCard />
-
-      <VenueCard />
-
-      <label className="block max-w-md space-y-1.5">
-        <span className="text-sm font-medium">Show name</span>
-        <Input value={booking.showName} onChange={(e) => setShowName(e.target.value)} />
-      </label>
-
-      <div className="space-y-3">
-        {preview && Object.keys(preview.segments).length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Estimated ratings (no luck either way)
-            {preview.overall !== undefined && (
-              <>
-                {' '}
-                · show <RatingBadge rating={preview.overall} />
-              </>
+          <div className="space-y-3">
+            {preview && Object.keys(preview.segments).length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Estimated ratings (no luck either way)
+                {preview.overall !== undefined && (
+                  <>
+                    {' '}
+                    · show <RatingBadge rating={preview.overall} />
+                  </>
+                )}
+              </p>
             )}
-          </p>
-        )}
-        {segments.map((seg, i) => (
-          <div key={seg.id} className="space-y-1">
-          {preview?.segments[seg.id] !== undefined && (
-            <div className="text-xs text-muted-foreground">
-              Estimate: <RatingBadge rating={preview.segments[seg.id] ?? 0} />
+            {segments.map((seg, i) => (
+              <div key={seg.id} className="space-y-1">
+              {preview?.segments[seg.id] !== undefined && (
+                <div className="text-xs text-muted-foreground">
+                  Estimate: <RatingBadge rating={preview.segments[seg.id] ?? 0} />
+                </div>
+              )}
+              <SegmentEditor
+                key={seg.id}
+                segment={seg}
+                index={i}
+                total={segments.length}
+                errors={segmentErrors[seg.id] ?? []}
+                bookedElsewhere={bookedElsewhere.get(seg.id) ?? new Set()}
+              />
+              </div>
+            ))}
+
+            {segments.length === 0 && (
+              <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
+                The card is empty. Add a match or an angle to start booking.
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => addSegment('Match')}>
+                <Plus /> <Swords /> Add match
+              </Button>
+              <Button variant="outline" onClick={() => addSegment('Angle')}>
+                <Plus /> <Megaphone /> Add angle
+              </Button>
+            </div>
+          </div>
+
+          {!cardValid && segments.length > 0 && (
+            <div className="space-y-1 text-sm">
+              {cardErrors.map((e) => (
+                <p key={e} className="text-red-400">
+                  • {e}
+                </p>
+              ))}
+              {invalidCount > 0 && (
+                <p className="text-muted-foreground">
+                  Fix {invalidCount} segment{invalidCount === 1 ? '' : 's'} above to run the show.
+                </p>
+              )}
             </div>
           )}
-          <SegmentEditor
-            key={seg.id}
-            segment={seg}
-            index={i}
-            total={segments.length}
-            errors={segmentErrors[seg.id] ?? []}
-            bookedElsewhere={bookedElsewhere.get(seg.id) ?? new Set()}
-          />
-          </div>
-        ))}
-
-        {segments.length === 0 && (
-          <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-            The card is empty. Add a match or an angle to start booking.
-          </div>
-        )}
-
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => addSegment('Match')}>
-            <Plus /> <Swords /> Add match
-          </Button>
-          <Button variant="outline" onClick={() => addSegment('Angle')}>
-            <Plus /> <Megaphone /> Add angle
-          </Button>
         </div>
-      </div>
 
-      {!cardValid && segments.length > 0 && (
-        <div className="space-y-1 text-sm">
-          {cardErrors.map((e) => (
-            <p key={e} className="text-red-400">
-              • {e}
-            </p>
-          ))}
-          {invalidCount > 0 && (
-            <p className="text-muted-foreground">
-              Fix {invalidCount} segment{invalidCount === 1 ? '' : 's'} above to run the show.
+        <aside className="space-y-6">
+          <Card>
+            <CardContent className="flex flex-wrap items-center gap-2 text-sm">
+              <Sparkles className="size-4 text-muted-foreground" />
+              {booker ? (
+                <span>
+                  Assistant booker <span className="font-medium">{booker.name}</span>{' '}
+                  <span className="text-muted-foreground">
+                    (skill {booker.skill}
+                    {assistantReach(booker.skill).style ? ': storylines and house style' : assistantReach(booker.skill).storylines ? ': uses storylines' : ': only the top title'})
+                  </span>
+                </span>
+              ) : (
+                <span className="text-muted-foreground">No assistant booker: hire one on the Staff page.</span>
+              )}
+              <div className="ml-auto flex flex-wrap gap-1">
+                {(
+                  [
+                    ['card', 'Book whole card'],
+                    ['fill', 'Fill the card'],
+                    ['match', 'Add a match'],
+                    ['angle', 'Add an angle'],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <Button
+                    key={mode}
+                    size="sm"
+                    variant="outline"
+                    disabled={!booker}
+                    onClick={() => {
+                      if (mode === 'card' && segments.length > 0 && !window.confirm('Replace the current card with the assistant\'s card?')) return;
+                      setAssistantMessage(assistantBook(mode, nextIsPpv ? 'PPV' : 'TV'));
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              {assistantMessage && <p className="w-full text-xs text-red-400">{assistantMessage}</p>}
+            </CardContent>
+          </Card>
+
+          {nextIsPpv && (
+            <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+              The next show is a pay-per-view{next?.ppv ? `: ${next.ppv.name}` : ''}
+              {next?.ppv?.region ? ` in ${regionName(next.ppv.region)}` : ''}. Popularity it builds stays in that region. Bigger crowd, bigger gate, and the place to blow off your storylines.
             </p>
           )}
-        </div>
-      )}
+
+          <ScheduleCard />
+
+          <VenueCard />
+          <PitchesPanel />
+          <AssistantPanel />
+          <CreativeCard />
+        </aside>
+      </div>
     </div>
   );
 }

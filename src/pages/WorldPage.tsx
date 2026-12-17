@@ -44,11 +44,14 @@ export function WorldPage() {
         }
       />
 
-      <RatingsWar />
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <NewsFeed />
+        </div>
+        <RatingsWar />
+      </div>
 
       <CompanyRelationsCard />
-
-      <NewsFeed />
 
       {rivals.map((p) => (
         <RivalCard key={p.id} promotion={p} shows={worldShows.filter((s) => s.promotionId === p.id)} />

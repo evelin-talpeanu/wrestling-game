@@ -71,8 +71,6 @@ export function FinancesPage() {
         }
       />
 
-      <MerchCard />
-
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Report</CardTitle>
@@ -121,6 +119,8 @@ export function FinancesPage() {
           )}
         </CardContent>
       </Card>
+
+      <MerchCard />
     </div>
   );
 }
