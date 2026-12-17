@@ -111,18 +111,10 @@ export function WrestlerProfilePage() {
         </div>
       )}
 
-      {stats.reigns > 0 && (
-        <p className="text-sm text-muted-foreground">
-          Title history: {stats.reigns} reign{stats.reigns === 1 ? '' : 's'} · {stats.weeks} week
-          {stats.weeks === 1 ? '' : 's'} as champion · {stats.defenses} defense{stats.defenses === 1 ? '' : 's'} · longest
-          reign {stats.longestWeeks} week{stats.longestWeeks === 1 ? '' : 's'}
-        </p>
-      )}
-
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Status</CardTitle>
+            <CardTitle>Condition</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5">
             <StatBar label="Popularity" value={wrestler.popularity} delta={change?.popularity ?? 0} />
@@ -146,6 +138,14 @@ export function WrestlerProfilePage() {
                 </span>
               </p>
             )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Morale</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
             <StatBar label="Morale" value={wrestler.morale} delta={0} />
             <StatBar label={`Trust in you · ${trustLabel(trust)}`} value={trust} />
             <MoraleCare wrestler={wrestler} />
@@ -162,7 +162,15 @@ export function WrestlerProfilePage() {
               <span className="font-medium text-foreground">{PERSONALITY_LABELS[personalityOf(wrestler)]}</span> ·{' '}
               {PERSONALITY_HINTS[personalityOf(wrestler)]}
             </p>
-            <p className="pt-2 text-sm text-muted-foreground">
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Contract & role</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            <p className="text-sm text-muted-foreground">
               {contract
                 ? `${ours ? '' : `${employer?.name ?? 'Another promotion'} · `}${contract.type === 'Exclusive' ? 'Exclusive' : 'Pay per appearance'} · ${formatMoney(contract.wagePerMonth)}/month (${formatMoney(weeklyWage(contract))}/week) · expires ${formatCalendar(contract.expiresWeek)}`
                 : 'Free agent: not under contract'}{' '}
@@ -199,9 +207,15 @@ export function WrestlerProfilePage() {
               </div>
             )}
             <GimmickRow wrestler={wrestler} editable={ours} />
+            {stats.reigns > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Title history: {stats.reigns} reign{stats.reigns === 1 ? '' : 's'} · {stats.weeks} week
+                {stats.weeks === 1 ? '' : 's'} as champion · {stats.defenses} defense{stats.defenses === 1 ? '' : 's'} · longest
+                reign {stats.longestWeeks} week{stats.longestWeeks === 1 ? '' : 's'}
+              </p>
+            )}
           </CardContent>
         </Card>
-
         <Card>
           <CardHeader>
             <CardTitle>In-Ring</CardTitle>
