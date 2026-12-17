@@ -1,7 +1,8 @@
 import { knowledgeOf } from '@/engine/scoutingEngine';
+import { PageHeader } from '@/components/PageHeader';
 import { ScoutedStat } from '@/components/ScoutedStat';
 import { ScoutedValue, STYLE_ATTR } from '@/components/ScoutedValue';
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Columns3, Star, Trophy } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Columns3, Star, Trophy, SlidersHorizontal } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AlignmentBadge } from '@/components/AlignmentBadge';
@@ -94,6 +95,9 @@ export function RosterPage() {
   const [filter, setFilter] = useState<RosterFilter>(DEFAULT_FILTER);
   const [sortKey, setSortKey] = useState<SortKey>('push');
   const [direction, setDirection] = useState<SortDirection>('asc');
+  const [showMore, setShowMore] = useState(false);
+  // Filtrele active ascunse sub „More filters”, ca butonul să arate că lista e filtrată și cu rândul închis.
+  const moreActive = [filter.region, filter.popMin, filter.ageMin, filter.ageMax].filter((v) => v !== undefined).length;
   const [showColumns, setShowColumns] = useState(false);
   const [filterName, setFilterName] = useState('');
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -228,18 +232,24 @@ export function RosterPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Roster</h1>
-          <p className="text-sm text-muted-foreground">
-            {rows.length} of {pool.length} wrestlers · small numbers show the change from the last show ·{' '}
-            <AlertTriangle className="inline size-3.5 text-red-400" /> fatigue above {MATCH.fatigueThreshold} hurts
-            match quality · backstage rating{' '}
+      <PageHeader
+        title="Roster"
+        status={
+          <>
+            {rows.length} of {pool.length} wrestlers · backstage rating{' '}
             <span className="font-medium text-foreground">
               {backstageRating(allWrestlers.filter((w) => info.statusOf?.(w.id) === 'Mine'))}
             </span>
+          </>
+        }
+        help={
+          <p>
+            Small numbers next to a value show the change from the last show.{' '}
+            <AlertTriangle className="inline size-3.5 text-red-400" /> Fatigue above {MATCH.fatigueThreshold} hurts match
+            quality.
           </p>
-        </div>
+        }
+      >
         <div className="flex rounded-lg border p-0.5" role="group" aria-label="Which wrestlers">
           {(['Roster', 'World', 'Shortlist'] as const).map((s) => (
             <button
@@ -256,7 +266,7 @@ export function RosterPage() {
             </button>
           ))}
         </div>
-      </div>
+      </PageHeader>
 
       <div className="flex flex-wrap items-end gap-2">
         <Input
@@ -324,41 +334,53 @@ export function RosterPage() {
             <SelectItem value="Injured">Injured</SelectItem>
           </SelectContent>
         </Select>
-        <Select
-          value={filter.region ?? 'Global'}
-          onValueChange={(v) => {
-            const region = REGION_IDS.find((r) => r === v);
-            setFilter((f) => {
-              const { region: _old, ...rest } = f;
-              return region ? { ...rest, region } : rest;
-            });
-          }}
-        >
-          <SelectTrigger className="w-40" aria-label="Popularity region">
-            <SelectValue>{(v: string) => (v === 'Global' ? 'Global popularity' : regionName(v as (typeof REGION_IDS)[number]))}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="Global">Global popularity</SelectItem>
-            {REGION_IDS.map((r) => (
-              <SelectItem key={r} value={r}>
-                {regionName(r)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <RangeInput label="Pop. ≥" value={filter.popMin} onChange={(popMin) => setFilter((f) => withOptional(f, 'popMin', popMin))} />
-        <RangeInput label="Age ≥" value={filter.ageMin} onChange={(ageMin) => setFilter((f) => withOptional(f, 'ageMin', ageMin))} />
-        <RangeInput label="Age ≤" value={filter.ageMax} onChange={(ageMax) => setFilter((f) => withOptional(f, 'ageMax', ageMax))} />
+        <Button variant="outline" onClick={() => setShowMore((v) => !v)} aria-expanded={showMore}>
+          <SlidersHorizontal /> More filters
+          {moreActive > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{moreActive}</span>}
+        </Button>
         {isFiltered(filter) && (
           <Button variant="ghost" onClick={() => setFilter(DEFAULT_FILTER)}>
             Reset
           </Button>
         )}
+        <Button variant="ghost" className="ml-auto" onClick={() => setShowColumns((v) => !v)} aria-expanded={showColumns}>
+          <Columns3 /> Columns
+        </Button>
       </div>
 
+      {showMore && (
+        <div className="flex flex-wrap items-end gap-2 rounded-lg border p-3">
+          <Select
+            value={filter.region ?? 'Global'}
+            onValueChange={(v) => {
+              const region = REGION_IDS.find((r) => r === v);
+              setFilter((f) => {
+                const { region: _old, ...rest } = f;
+                return region ? { ...rest, region } : rest;
+              });
+            }}
+          >
+            <SelectTrigger className="w-40" aria-label="Popularity region">
+              <SelectValue>{(v: string) => (v === 'Global' ? 'Global popularity' : regionName(v as (typeof REGION_IDS)[number]))}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Global">Global popularity</SelectItem>
+              {REGION_IDS.map((r) => (
+                <SelectItem key={r} value={r}>
+                  {regionName(r)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <RangeInput label="Pop. ≥" value={filter.popMin} onChange={(popMin) => setFilter((f) => withOptional(f, 'popMin', popMin))} />
+          <RangeInput label="Age ≥" value={filter.ageMin} onChange={(ageMin) => setFilter((f) => withOptional(f, 'ageMin', ageMin))} />
+          <RangeInput label="Age ≤" value={filter.ageMax} onChange={(ageMax) => setFilter((f) => withOptional(f, 'ageMax', ageMax))} />
+        </div>
+      )}
+
+      {(savedFilters.length > 0 || isFiltered(filter)) && (
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground">Saved filters:</span>
-        {savedFilters.length === 0 && <span className="text-muted-foreground">none</span>}
+        {savedFilters.length > 0 && <span className="text-muted-foreground">Saved filters:</span>}
         {savedFilters.map((sf) => (
           <span key={sf.name} className="inline-flex items-center rounded-md border">
             <button type="button" className="px-2 py-0.5 hover:text-primary" onClick={() => setFilter(sf.filter)}>
@@ -374,8 +396,10 @@ export function RosterPage() {
             </button>
           </span>
         ))}
+        {isFiltered(filter) && (
+          <>
         <Input
-          placeholder="Filter name"
+          placeholder="Name this filter"
           value={filterName}
           onChange={(e) => setFilterName(e.target.value)}
           className="h-7 w-36"
@@ -392,10 +416,10 @@ export function RosterPage() {
         >
           Save filter
         </Button>
-        <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setShowColumns((v) => !v)} aria-expanded={showColumns}>
-          <Columns3 /> Columns
-        </Button>
+          </>
+        )}
       </div>
+      )}
 
       {showColumns && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border p-3 text-sm">
