@@ -57,6 +57,9 @@ describe('weekly morale', () => {
     expect(moraleCauses(a, contract('a', fairWage(a)), promotion, s)).toBe(4);
     expect(moraleCauses(b, contract('b', fairWage(b)), promotion, s)).toBe(0);
     expect(moraleCauses(idle, contract('c', fairWage(idle)), promotion, s)).toBe(-4);
+    // Timp liber dat de companie: lipsa din show nu mai scade moralul.
+    expect(moraleCauses({ ...idle, timeOffUntil: 5 }, contract('c', fairWage(idle)), promotion, s, 5)).toBeGreaterThan(-4);
+    expect(moraleCauses({ ...idle, timeOffUntil: 5 }, contract('c', fairWage(idle)), promotion, s, 6)).toBe(-4);
     expect(moraleCauses(a, contract('a', 100), promotion, undefined)).toBe(-1);
   });
 

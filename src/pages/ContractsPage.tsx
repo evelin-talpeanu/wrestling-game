@@ -22,6 +22,7 @@ import {
 import { weeklyWage } from '@/engine/progressionEngine';
 import { formatMoney } from '@/lib/format';
 import { CLAUSES, RELEASE } from '@/engine/balance';
+import { bonusCost, type Perk, perkReadyWeek } from '@/engine/releaseEngine';
 import { cn } from '@/lib/utils';
 import {
   type NegotiationResult,
@@ -237,6 +238,10 @@ function ReleaseRequests() {
   const requests = useGameStore((s) => s.releaseRequests);
   const wrestlers = useGameStore((s) => s.wrestlers);
   const answer = useGameStore((s) => s.answerReleaseRequest);
+  const givePerk = useGameStore((s) => s.givePerk);
+  const contracts = useGameStore((s) => s.contracts);
+  const currentWeek = useGameStore(selectCurrentWeek);
+  const [error, setError] = useState<string | null>(null);
   const entries = Object.entries(requests ?? {});
   if (entries.length === 0) return null;
   return (
@@ -245,13 +250,18 @@ function ReleaseRequests() {
         <div className="font-medium">Release requests</div>
         <p className="text-muted-foreground">
           Wrestlers left off your shows for {RELEASE.benchedWeeks}+ weeks with morale under {RELEASE.maxMorale} want out.
-          Letting them go costs nothing. Refusing costs {-RELEASE.refuseMorale} morale and {-RELEASE.refuseTrust} trust;
-          ignoring the request costs {-RELEASE.ignoredMorale} morale a week until you use them again.
+          Letting them go costs nothing. A bonus (a month's wages) or {RELEASE.timeOffWeeks} weeks off can win them back,
+          once every {RELEASE.perkCooldownWeeks} weeks. Refusing costs {-RELEASE.refuseMorale} morale and{' '}
+          {-RELEASE.refuseTrust} trust; ignoring the request costs {-RELEASE.ignoredMorale} morale a week until you use them again.
         </p>
+        {error && <p className="text-red-400">{error}</p>}
         <ul className="space-y-2">
           {entries.map(([id]) => {
             const w = wrestlers.find((x) => x.id === id);
             if (!w) return null;
+            const contract = contracts.find((c) => c.wrestlerId === id);
+            const ready = currentWeek >= perkReadyWeek(w);
+            const perk = (kind: Perk) => setError(givePerk(id, kind));
             return (
               <li key={id} className="flex flex-wrap items-center gap-3">
                 <Link to={`/roster/${id}`} className="font-medium underline-offset-4 hover:underline">
@@ -260,7 +270,13 @@ function ReleaseRequests() {
                 <span className="text-muted-foreground">
                   {w.benchedWeeks ?? 0} weeks unused · morale {w.morale}
                 </span>
-                <span className="ml-auto flex gap-2">
+                <span className="ml-auto flex flex-wrap gap-2">
+                  <Button size="sm" disabled={!ready} onClick={() => perk('bonus')}>
+                    Bonus {contract ? formatMoney(bonusCost(contract)) : ''}
+                  </Button>
+                  <Button size="sm" disabled={!ready} onClick={() => perk('timeOff')}>
+                    Time off
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => answer(id, true)}>
                     Let go
                   </Button>

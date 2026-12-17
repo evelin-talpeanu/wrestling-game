@@ -24,7 +24,7 @@ import { isActive } from '@/engine/feudEngine';
 import { activeTagTeams } from '@/engine/tagTeamEngine';
 import { angleHasWinner } from '@/engine/angleEngine';
 import { applyWeeklyMorale } from '@/engine/backstageEngine';
-import { refuseRelease, releaseRequests, trackBench } from '@/engine/releaseEngine';
+import { givePerk as perkFor, type Perk, refuseRelease, releaseRequests, trackBench } from '@/engine/releaseEngine';
 import { newGimmick, validateNewStable } from '@/engine/storylineEngine';
 import { isCardValid } from '@/engine/bookingValidation';
 import { dateOfDay, dayOfDate, firstDayOfWeek, formatShortDay, isLastDayOfWeek, MAX_TV_DAYS, parseIsoDate, scheduleOf, showSlotOn, WEEKDAYS, weekOfDay } from '@/engine/calendar';
@@ -128,6 +128,8 @@ interface GameActions {
   toggleScoutTarget: (wrestlerId: string) => string | null;
   /** Răspunsul la cererea de plecare a unui wrestler: îl lași să plece fără compensație sau refuzi. */
   answerReleaseRequest: (wrestlerId: string, grant: boolean) => void;
+  /** O primă (un salariu lunar) sau timp liber pentru un wrestler din familia jucătorului; răspunde și unei cereri de plecare. Eroare = text. */
+  givePerk: (wrestlerId: string, perk: Perk) => string | null;
   /** Faza W7: focusul antrenamentului unui wrestler al jucătorului (null = fără focus). */
   setDevFocus: (wrestlerId: string, focus: DevFocus | null) => void;
   /** Faza W6: regiunea în care lucrează un scout al jucătorului. */
@@ -900,7 +902,7 @@ export const useGameStore = create<GameState>()(
           const trained = mentorTraining(developed, rivals.contracts, s.relationships ?? [], rng.next).wrestlers;
           const relationships = evolveRelationships(trained, rivals.contracts, s.relationships ?? [], rng.next).relationships;
           // Banca: cine n-a fost folosit în niciun show al promoției lui săptămâna asta.
-          const benched = trackBench(trained, rivals.contracts, [...weekShows, ...(ai?.shows ?? []), ...(house ? [house.show] : [])]);
+          const benched = trackBench(trained, rivals.contracts, [...weekShows, ...(ai?.shows ?? []), ...(house ? [house.show] : [])], finishedWeek);
           // Promoțiile AI reînnoiesc (și concediază când sunt pe minus) la începutul săptămânii noi, după expirări.
           const signing = runAiSigning({
             week: nextWeek,
@@ -917,7 +919,9 @@ export const useGameStore = create<GameState>()(
             contracts: signing.contracts,
             promotions,
             requests: s.releaseRequests ?? {},
-          });
+          }, rng.next);
+          // Primele date de AI ca să-și păstreze oamenii ies din bani.
+          const keptPromotions = requested.promotions;
           // Faza 18: anul nou (îmbătrânire, dezvoltare, retrageri), înaintea licitațiilor.
           const newYear =
             dateOfDay(firstDayOfWeek(nextWeek)).year !== dateOfDay(firstDayOfWeek(finishedWeek)).year
@@ -930,7 +934,7 @@ export const useGameStore = create<GameState>()(
             ? graduateYear(
                 {
                   schools: s.schools ?? [],
-                  promotions,
+                  promotions: keptPromotions,
                   playerPromotionId: s.playerPromotionId,
                   wrestlers: yearWrestlers,
                   contracts: requested.contracts.filter((c) => !retired.has(c.wrestlerId)),
@@ -948,7 +952,7 @@ export const useGameStore = create<GameState>()(
           const bidding = runBidding({
             week: nextWeek,
             playerPromotionId: s.playerPromotionId,
-            promotions,
+            promotions: keptPromotions,
             wrestlers: worldWrestlers,
             contracts: graduation?.contracts ?? requested.contracts.filter((c) => !retired.has(c.wrestlerId)),
             offers: rivals.offers,
@@ -958,19 +962,19 @@ export const useGameStore = create<GameState>()(
           const filled = aiFillRoster({
             week: nextWeek,
             playerPromotionId: s.playerPromotionId,
-            promotions,
+            promotions: keptPromotions,
             wrestlers: worldWrestlers,
             contracts: bidding.contracts,
             offers: bidding.offers,
             reserved: reservedFor(firstRefusal, nextWeek),
           });
           // Developmental: promoțiile AI își aduc sus vedetele filialei și trimit jos tinerii nepopulari.
-          const dev = aiDevelopmentMoves(promotions, s.playerPromotionId, worldWrestlers, filled.contracts, nextWeek);
+          const dev = aiDevelopmentMoves(keptPromotions, s.playerPromotionId, worldWrestlers, filled.contracts, nextWeek);
           // Relații între companii: wrestlerii luați de la alții, show-urile concurente, împrumuturile și apropierea de 0.
           const drifted = weeklyRelations(
             {
               relations: s.companyRelations,
-              promotions,
+              promotions: keptPromotions,
               contractsBefore: s.contracts,
               contractsAfter: dev.contracts,
               shows: [...weekShows, ...(ai?.shows ?? [])],
@@ -980,13 +984,13 @@ export const useGameStore = create<GameState>()(
             rng.next,
           );
           // AI-ul declară războaie și face alianțe când relațiile ajung la extreme.
-          const diplomacy = aiDiplomacy(drifted, promotions, s.playerPromotionId, finishedWeek, rng.next);
+          const diplomacy = aiDiplomacy(drifted, keptPromotions, s.playerPromotionId, finishedWeek, rng.next);
           // Schimburi între companii AI prietene (fără campioni și fără wrestleri în storyline-uri).
           const protectedIds = new Set([
             ...(ai?.titles ?? s.titles).flatMap((x) => x.holderIds),
             ...(ai?.feuds ?? s.feuds).filter((f) => f.endedWeek === undefined).flatMap((f) => [...f.wrestlerIds, ...(f.allies ?? []).flat()]),
           ]);
-          const trades = aiTrades(promotions, s.playerPromotionId, worldWrestlers, dev.contracts, diplomacy.relations, protectedIds, finishedWeek, rng.next);
+          const trades = aiTrades(keptPromotions, s.playerPromotionId, worldWrestlers, dev.contracts, diplomacy.relations, protectedIds, finishedWeek, rng.next);
           const contracts = trades.contracts;
           const companyRelations = trades.relations;
           // Toate plecările săptămânii (expirări, concedieri AI, retrageri): titluri vacante, storyline-uri încheiate.
@@ -1557,6 +1561,33 @@ export const useGameStore = create<GameState>()(
             else next[wrestlerId] = focus;
             return { devFocus: next };
           }),
+
+        givePerk: (wrestlerId, perk) => {
+          const s = get();
+          const promotion = selectPlayerPromotion(s);
+          if (!promotion) return 'No promotion.';
+          const contract = familyContract(s.contracts, s.promotions, wrestlerId, promotion.id);
+          const w = s.wrestlers.find((x) => x.id === wrestlerId);
+          if (!contract || !w) return 'Only wrestlers under contract with you.';
+          const out = perkFor(w, contract, perk, selectCurrentWeek(s));
+          if (typeof out === 'string') return out;
+          if (out.cost > promotion.money) return 'Not enough money for the bonus.';
+          const { [wrestlerId]: _answered, ...rest } = s.releaseRequests ?? {};
+          set({
+            wrestlers: s.wrestlers.map((x) => (x.id === wrestlerId ? out.wrestler : x)),
+            releaseRequests: rest,
+            ...(out.cost > 0
+              ? {
+                  promotions: s.promotions.map((p) => (p.id === promotion.id ? { ...p, money: p.money - out.cost } : p)),
+                  ledger: [
+                    ...(s.ledger ?? []),
+                    { day: s.currentDay, category: 'Wages' as const, amount: -out.cost, label: `Morale bonus: ${w.name}` },
+                  ].slice(-ECONOMY.ledgerKept),
+                }
+              : {}),
+          });
+          return null;
+        },
 
         answerReleaseRequest: (wrestlerId, grant) => {
           const s = get();

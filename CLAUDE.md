@@ -621,7 +621,13 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Cererea (`releaseRequests`, la începutul săptămânii, după reînnoirile AI):** de la 6 săptămâni pe bancă și moral sub 35, wrestlerul cere să plece (știre `askedRelease`).
   - La o promoție AI (și filialele ei), cererea e acceptată pe loc: contractul se încheie fără compensație (știre `released`), iar plecarea curăță titlurile și storyline-urile ca orice plecare.
   - În familia jucătorului, cererea intră în `GameData.releaseRequests` (wrestlerId → săptămâna) și apare pe pagina Contracts. Let go = concediere fără compensație (`releaseWrestler(id, true)`). Refuse = -5 moral, -5 încredere, contorul de bancă de la 0. O cerere ignorată costă -2 moral pe fiecare săptămână în care wrestlerul rămâne pe bancă și dispare singură când e folosit din nou.
-- **Efect (simularea de 5 ani):** rosterele AI se opresc la ~25-30 de wrestleri (înainte ~78), iar moralul mediu al lumii rămâne la ~52-56 (înainte ~23). Agenții liberi se adună în schimb (~130 după 5 ani).
+- **Nu toți cer plecarea:** odată îndeplinite condițiile, șansa pe săptămână depinde de personalitate (`askChance`): Loyal 8%, Professional 25%, Leader 30%, MoneyDriven 40%, Troublemaker 50%, PrimaDonna 60%.
+- **Prima și timpul liber (`givePerk`, cel mult o dată la 8 săptămâni pentru același wrestler, `Wrestler.lastPerkWeek`):**
+  - Prima costă un salariu lunar (registru `Wages`, „Morale bonus”) și aduce +10 moral (MoneyDriven +20, PrimaDonna +5).
+  - Timpul liber aduce +8 moral, readuce banca la 0 și dă 3 săptămâni (`Wrestler.timeOffUntil`, începând cu cea curentă) în care banca nu crește și lipsa din show-uri nu scade moralul (`moraleCauses` primește săptămâna). Wrestlerul poate fi totuși programat.
+  - Jucătorul le dă din profil (orice wrestler din familia lui) sau ca răspuns la o cerere (cererea dispare fără penalizare).
+  - AI-ul, când unul de-al lui cere plecarea: prima pentru popularitate `>= 40` dacă mama are 6 salarii lunare în bani, timp liber pentru `>= 25`, altfel îl lasă să plece. Un gest recent (sub 8 săptămâni) nu se repetă, deci cine rămâne nefolosit pleacă la următoarea cerere.
+- **Efect (simularea de 5 ani):** rosterele AI se opresc la ~25-40 de wrestleri (înainte ~78), iar moralul mediu al lumii rămâne la ~50-55 (înainte ~23). Agenții liberi tot se adună (~120 după 5 ani): sursa e școlile, care scot 32 de absolvenți pe an, dintre care ~24 rămân liberi.
 - **Salvare:** câmpurile sunt opționale; un joc nou le resetează. Versiunea rămâne 15.
 
 **Dezvoltare dirijată (Faza W7 din `ROADMAP_WISHLIST.md`, `developmentEngine.ts`, `DEVELOPMENT` în `balance.ts`)**

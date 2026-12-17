@@ -61,6 +61,8 @@ export interface Wrestler {
   regionalPopularity?: Partial<Record<RegionId, number>>;
   retired?: boolean;    // Faza 18: s-a retras (nu mai poate fi semnat sau programat)
   benchedWeeks?: number; // Săptămâni la rând sănătos, sub contract, nefolosit în show-urile promoției (lipsă = 0)
+  timeOffUntil?: number; // Timp liber dat de companie: ultima săptămână liberă (banca și moralul de bancă stau pe loc)
+  lastPerkWeek?: number; // Ultima săptămână în care a primit o primă sau timp liber (o dată la 8 săptămâni)
   /** Abilități extinse (după TEW IX); o valoare lipsă se deduce (`skillsOf`). */
   skills?: Partial<ExtraSkills>;
   /** Plafonul abilităților de ring (0-100) până la care pot crește prin învățare; lipsă = dedus (`potentialOf`). */

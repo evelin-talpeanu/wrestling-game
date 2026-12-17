@@ -903,4 +903,20 @@ export const RELEASE = {
   /** Refuzul jucătorului: moral și încredere în minus; contorul de bancă pornește de la 0. */
   refuseMorale: -5,
   refuseTrust: -5,
+  /**
+   * Nu toți cer plecarea: odată îndeplinite condițiile, șansa pe săptămână depinde de personalitate.
+   */
+  askChance: { Professional: 0.25, Leader: 0.3, PrimaDonna: 0.6, Troublemaker: 0.5, Loyal: 0.08, MoneyDriven: 0.4 },
+  /** Prima de moral: un salariu lunar; moral +10 (MoneyDriven +20, PrimaDonna +5). */
+  bonusMonths: 1,
+  bonusMorale: 10,
+  /** Timpul liber: 3 săptămâni în care banca nu crește și lipsa din show-uri nu scade moralul; moral +8 și banca de la 0. */
+  timeOffWeeks: 3,
+  timeOffMorale: 8,
+  /** O primă sau timp liber cel mult o dată la 8 săptămâni pentru același wrestler. */
+  perkCooldownWeeks: 8,
+  /** AI: plătește prima celor cu popularitate >= 40 (dacă are 6 salarii lunare în bani), dă timp liber celor >= 25, restul pleacă. */
+  aiBonusMinPopularity: 40,
+  aiTimeOffMinPopularity: 25,
+  aiAffordMonths: 6,
 } as const;

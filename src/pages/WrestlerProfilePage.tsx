@@ -1,3 +1,4 @@
+import { bonusCost, onTimeOff, type Perk, perkReadyWeek, RELEASE } from '@/engine/releaseEngine';
 import { FOCUS_LABELS, gainsText } from '@/lib/development';
 import { ScoutedStat } from '@/components/ScoutedStat';
 import { ScoutedValue } from '@/components/ScoutedValue';
@@ -147,6 +148,7 @@ export function WrestlerProfilePage() {
             )}
             <StatBar label="Morale" value={wrestler.morale} delta={0} />
             <StatBar label={`Trust in you · ${trustLabel(trust)}`} value={trust} />
+            <MoraleCare wrestler={wrestler} />
             {perceivedBy && (
               <p className="text-xs text-muted-foreground">
                 Seen as a{" "}
@@ -524,5 +526,41 @@ function TrainingLine({ wrestler }: { wrestler: Wrestler }) {
     <p className="text-xs text-muted-foreground">
       Training{focus ? `: focus on ${FOCUS_LABELS[focus]}` : ''} · last year {gainsText(gains)}
     </p>
+  );
+}
+
+/** Banca, timpul liber și cele două gesturi pentru moral (doar wrestlerii din familia jucătorului). */
+function MoraleCare({ wrestler }: { wrestler: Wrestler }) {
+  const contract = useGameStore((s) => {
+    const family = new Set([s.playerPromotionId, ...s.promotions.filter((p) => p.parentId === s.playerPromotionId).map((p) => p.id)]);
+    return s.contracts.find((c) => c.wrestlerId === wrestler.id && family.has(c.promotionId));
+  });
+  const week = useGameStore(selectCurrentWeek);
+  const asked = useGameStore((s) => s.releaseRequests?.[wrestler.id] !== undefined);
+  const givePerk = useGameStore((s) => s.givePerk);
+  const [message, setMessage] = useState<string | null>(null);
+  if (!contract) return null;
+  const ready = week >= perkReadyWeek(wrestler);
+  const off = onTimeOff(wrestler, week);
+  const perk = (kind: Perk) => setMessage(givePerk(wrestler.id, kind) ?? (kind === 'bonus' ? 'Bonus paid.' : 'Time off given.'));
+  return (
+    <div className="space-y-1.5 text-xs">
+      <p className="text-muted-foreground">
+        {off
+          ? `On time off until ${formatCalendar(wrestler.timeOffUntil ?? week)}`
+          : `${wrestler.benchedWeeks ?? 0} week${wrestler.benchedWeeks === 1 ? '' : 's'} without being used`}
+        {asked && <span className="text-red-400"> · asked to be released</span>}
+        {!ready && ` · next bonus or time off from ${formatCalendar(perkReadyWeek(wrestler))}`}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" disabled={!ready} onClick={() => perk('bonus')}>
+          Bonus {formatMoney(bonusCost(contract))}
+        </Button>
+        <Button size="sm" variant="outline" disabled={!ready} onClick={() => perk('timeOff')}>
+          {RELEASE.timeOffWeeks} weeks off
+        </Button>
+      </div>
+      {message && <p className="text-muted-foreground">{message}</p>}
+    </div>
   );
 }

@@ -66,13 +66,14 @@ export interface WeeklyMoraleOutcome {
 }
 
 /** Cât s-a schimbat moralul unui wrestler din cauzele săptămânii (fără atmosferă și incidente). */
-export function moraleCauses(w: Wrestler, contract: Contract, promotion: Promotion, show: Show | undefined): number {
+export function moraleCauses(w: Wrestler, contract: Contract, promotion: Promotion, show: Show | undefined, week?: number): number {
   const personality = personalityOf(w);
   let delta = 0;
   if (show) {
     const appeared = show.segments.some((s) => s.participantIds.includes(w.id) || s.runInId === w.id);
     if (appeared) delta += MORALE.appeared;
-    else if (!w.injury) delta += MORALE.leftOff * (personality === 'PrimaDonna' ? 2 : 1);
+    // Cine are timp liber de la companie nu se supără că lipsește din show.
+    else if (!w.injury && !(week !== undefined && w.timeOffUntil !== undefined && week <= w.timeOffUntil)) delta += MORALE.leftOff * (personality === 'PrimaDonna' ? 2 : 1);
     for (const s of show.segments) {
       if (s.type !== 'Match' || s.winnerId === undefined || !s.participantIds.includes(w.id)) continue;
       if (winnerIdsOf(s).includes(w.id)) delta += MORALE.win;
@@ -123,7 +124,7 @@ export function applyWeeklyMorale(input: WeeklyMoraleInput, rng: Rng = Math.rand
     const show = input.shows.find((s) => s.promotionId === promotion.id);
     const colleagues = new Set((byPromotion.get(promotion.id) ?? []).map((x) => x.id));
     let delta =
-      moraleCauses(w, contract, promotion, show) +
+      moraleCauses(w, contract, promotion, show, input.week) +
       atmosphere(promotion.id, w.id) +
       (input.relationships ? relationshipMorale(w.id, colleagues, input.relationships) : 0) +
       (contract.clauses?.creativeControl && show ? creativeControlMorale(w, show, input.wrestlers) : 0);

@@ -90,3 +90,6 @@ Wrestlerii sănătoși nefolosiți 6 săptămâni la rând, cu moral sub 35, cer
 | Moralul mediu al lumii | ~23 | ~52-56 |
 
 Agenții liberi ajung în schimb la ~130 după 5 ani. Rămân deschise: agenții liberi care se adună, inflația de rating la AI și titlurile tag AI.
+## Personalitate, prime și timp liber
+
+Doar o parte dintre wrestlerii nefolosiți cer plecarea (după personalitate), iar companiile îi pot păstra cu o primă sau timp liber. Simularea de 5 ani (seed 777 și 31337), 0 erori: rosterul Apex 30-37, moralul lumii ~52, agenți liberi ~120. Agenții liberi vin în principal din școli: 32 de absolvenți pe an, dintre care ~24 nu semnează nicăieri.

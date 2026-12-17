@@ -1,6 +1,8 @@
-import type { Contract, Promotion, Show, Wrestler } from '@/types/game';
+import type { Contract, Personality, Promotion, Show, Wrestler } from '@/types/game';
 import type { WorldEvent } from '@/types/world';
 import { RELEASE } from './balance';
+import { personalityOf } from './personality';
+import type { Rng } from '@/types/simulation';
 
 export { RELEASE } from './balance';
 
@@ -14,7 +16,7 @@ function appearedIn(show: Show): Set<string> {
  * care a apărut în oricare show al ei (inclusiv house show) revine la 0; unul sănătos, nefolosit, primește +1;
  * un accidentat rămâne cum era. Promoțiile fără show în săptămâna aceea nu schimbă nimic.
  */
-export function trackBench(wrestlers: readonly Wrestler[], contracts: readonly Contract[], shows: readonly Show[]): Wrestler[] {
+export function trackBench(wrestlers: readonly Wrestler[], contracts: readonly Contract[], shows: readonly Show[], week?: number): Wrestler[] {
   const showed = new Set(shows.filter((s) => s.type !== 'House').map((s) => s.promotionId));
   const used = new Map<string, Set<string>>();
   for (const s of shows) {
@@ -28,7 +30,7 @@ export function trackBench(wrestlers: readonly Wrestler[], contracts: readonly C
     if (at === undefined || w.retired) return w.benchedWeeks === undefined ? w : withBench(w, 0);
     if (!showed.has(at)) return w;
     if (used.get(at)?.has(w.id)) return withBench(w, 0);
-    if (w.injury) return w;
+    if (w.injury || onTimeOff(w, week)) return w;
     return withBench(w, (w.benchedWeeks ?? 0) + 1);
   });
 }
@@ -47,6 +49,53 @@ export function wantsRelease(w: Wrestler): boolean {
   return !w.retired && (w.benchedWeeks ?? 0) >= RELEASE.benchedWeeks && w.morale < RELEASE.maxMorale;
 }
 
+/** Wrestlerul e în timp liber în săptămâna `week`. */
+export function onTimeOff(w: Pick<Wrestler, 'timeOffUntil'>, week: number | undefined): boolean {
+  return week !== undefined && w.timeOffUntil !== undefined && week <= w.timeOffUntil;
+}
+
+/** Șansa pe săptămână ca un wrestler care îndeplinește condițiile să ceară chiar plecarea. */
+export function askChance(w: Wrestler): number {
+  const personality: Personality = personalityOf(w);
+  return RELEASE.askChance[personality];
+}
+
+export type Perk = 'bonus' | 'timeOff';
+
+/** Costul primei: `bonusMonths` salarii lunare. */
+export function bonusCost(contract: Pick<Contract, 'wagePerMonth'>): number {
+  return Math.round(contract.wagePerMonth * RELEASE.bonusMonths);
+}
+
+/** Moralul adus de primă, după personalitate. */
+export function bonusMorale(w: Wrestler): number {
+  const personality = personalityOf(w);
+  if (personality === 'MoneyDriven') return RELEASE.bonusMorale * 2;
+  if (personality === 'PrimaDonna') return RELEASE.bonusMorale / 2;
+  return RELEASE.bonusMorale;
+}
+
+/** Săptămâna de la care wrestlerul poate primi din nou o primă sau timp liber. */
+export function perkReadyWeek(w: Pick<Wrestler, 'lastPerkWeek'>): number {
+  return w.lastPerkWeek === undefined ? 0 : w.lastPerkWeek + RELEASE.perkCooldownWeeks;
+}
+
+/**
+ * O primă sau timp liber dat unui wrestler (jucătorul sau AI-ul), cel mult o dată la `perkCooldownWeeks`.
+ * Prima: moral după personalitate, costă un salariu lunar. Timpul liber: moral +8, banca de la 0,
+ * apoi `timeOffWeeks` săptămâni (începând cu cea curentă) fără bancă și fără moral pierdut din lipsa din show-uri.
+ */
+export function givePerk(w: Wrestler, contract: Pick<Contract, 'wagePerMonth'>, perk: Perk, week: number): { wrestler: Wrestler; cost: number } | string {
+  if (week < perkReadyWeek(w)) return `${w.name} already got something recently (again from week ${perkReadyWeek(w)}).`;
+  if (perk === 'bonus') {
+    return { wrestler: { ...w, morale: Math.min(100, w.morale + bonusMorale(w)), lastPerkWeek: week }, cost: bonusCost(contract) };
+  }
+  return {
+    wrestler: withBench({ ...w, morale: Math.min(100, w.morale + RELEASE.timeOffMorale), lastPerkWeek: week, timeOffUntil: week + RELEASE.timeOffWeeks - 1 }, 0),
+    cost: 0,
+  };
+}
+
 export interface ReleaseRequestsInput {
   week: number;
   playerPromotionId: string;
@@ -59,21 +108,26 @@ export interface ReleaseRequestsInput {
 export interface ReleaseRequestsOutcome {
   contracts: Contract[];
   wrestlers: Wrestler[];
+  promotions: Promotion[];
   requests: Record<string, number>;
   released: Contract[]; // Contractele AI încheiate la cerere (fără compensație)
   events: WorldEvent[];
 }
 
 /**
- * Cererile de plecare, la începutul săptămânii. La o promoție AI (și filialele ei), cererea e acceptată pe loc:
- * contractul se încheie fără compensație și wrestlerul devine agent liber. În familia jucătorului, cererea
- * așteaptă răspunsul lui; cât timp e ignorată și wrestlerul stă pe bancă, pierde `ignoredMorale` pe săptămână.
- * O cerere dispare singură când wrestlerul nu mai e pe bancă sau nu mai are contract la jucător.
+ * Cererile de plecare, la începutul săptămânii. Un wrestler care îndeplinește condițiile (`wantsRelease`) cere
+ * plecarea cu șansa personalității lui (`askChance`). La o promoție AI (și filialele ei, cu banii mamei):
+ * un wrestler cu popularitate >= 40 primește o primă dacă AI-ul și-o permite, unul >= 25 timp liber
+ * (dacă n-a mai primit ceva în ultimele 8 săptămâni); altfel contractul se încheie fără compensație.
+ * În familia jucătorului, cererea așteaptă răspunsul lui; cât timp e ignorată și wrestlerul stă pe bancă,
+ * pierde `ignoredMorale` pe săptămână. O cerere dispare singură când wrestlerul nu mai e pe bancă sau nu mai are contract.
  */
-export function releaseRequests(input: ReleaseRequestsInput): ReleaseRequestsOutcome {
+export function releaseRequests(input: ReleaseRequestsInput, rng: Rng = Math.random): ReleaseRequestsOutcome {
   const family = new Set(
     input.promotions.filter((p) => p.id === input.playerPromotionId || p.parentId === input.playerPromotionId).map((p) => p.id),
   );
+  const payerOf = (promotionId: string) => input.promotions.find((p) => p.id === promotionId)?.parentId ?? promotionId;
+  const money = new Map(input.promotions.map((p) => [p.id, p.money]));
   const contractOf = new Map(input.contracts.map((c) => [c.wrestlerId, c]));
   const requests: Record<string, number> = {};
   const released: Contract[] = [];
@@ -88,24 +142,43 @@ export function releaseRequests(input: ReleaseRequestsInput): ReleaseRequestsOut
         requests[w.id] = pending;
         return { ...w, morale: Math.max(0, w.morale + RELEASE.ignoredMorale) };
       }
-      if (wantsRelease(w)) {
+      if (wantsRelease(w) && rng() < askChance(w)) {
         requests[w.id] = input.week;
         events.push({ week: input.week, promotionId: c.promotionId, wrestlerId: w.id, kind: 'askedRelease' });
       }
       return w;
     }
-    if (wantsRelease(w)) {
-      released.push(c);
-      events.push(
-        { week: input.week, promotionId: c.promotionId, wrestlerId: w.id, kind: 'askedRelease' },
-        { week: input.week, promotionId: c.promotionId, wrestlerId: w.id, kind: 'released' },
-      );
-      return withBench(w, 0);
+    if (!wantsRelease(w) || rng() >= askChance(w)) return w;
+    // AI: întâi încearcă să-l păstreze.
+    const payer = payerOf(c.promotionId);
+    const ready = input.week >= perkReadyWeek(w);
+    if (ready && w.popularity >= RELEASE.aiBonusMinPopularity && (money.get(payer) ?? 0) >= c.wagePerMonth * RELEASE.aiAffordMonths) {
+      const out = givePerk(w, c, 'bonus', input.week);
+      if (typeof out !== 'string') {
+        money.set(payer, (money.get(payer) ?? 0) - out.cost);
+        return out.wrestler;
+      }
     }
-    return w;
+    if (ready && w.popularity >= RELEASE.aiTimeOffMinPopularity) {
+      const out = givePerk(w, c, 'timeOff', input.week);
+      if (typeof out !== 'string') return out.wrestler;
+    }
+    released.push(c);
+    events.push(
+      { week: input.week, promotionId: c.promotionId, wrestlerId: w.id, kind: 'askedRelease' },
+      { week: input.week, promotionId: c.promotionId, wrestlerId: w.id, kind: 'released' },
+    );
+    return withBench(w, 0);
   });
   const gone = new Set(released);
-  return { contracts: input.contracts.filter((c) => !gone.has(c)), wrestlers, requests, released, events };
+  return {
+    contracts: input.contracts.filter((c) => !gone.has(c)),
+    wrestlers,
+    promotions: input.promotions.map((p) => (money.get(p.id) === p.money ? p : { ...p, money: money.get(p.id) ?? p.money })),
+    requests,
+    released,
+    events,
+  };
 }
 
 /** Refuzul jucătorului: moral și încredere în minus, iar contorul de bancă pornește de la 0. */
