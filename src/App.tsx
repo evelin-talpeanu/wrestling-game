@@ -13,6 +13,7 @@ import { StaffPage } from '@/pages/StaffPage';
 import { SchoolsPage } from '@/pages/SchoolsPage';
 import { HallOfFamePage } from '@/pages/HallOfFamePage';
 import { ScoutingPage } from '@/pages/ScoutingPage';
+import { OfficePage } from '@/pages/OfficePage';
 import { ShowHistoryPage } from '@/pages/ShowHistoryPage';
 import { ShowResultsPage } from '@/pages/ShowResultsPage';
 import { TitlesPage } from '@/pages/TitlesPage';
@@ -24,7 +25,8 @@ export default function App() {
     <HashRouter>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route index element={<Navigate to="/roster" replace />} />
+          <Route index element={<Navigate to="/office" replace />} />
+          <Route path="office" element={<OfficePage />} />
           <Route path="roster" element={<RosterPage />} />
           <Route path="roster/:wrestlerId" element={<WrestlerProfilePage />} />
           <Route path="booker" element={<BookerPage />} />
@@ -43,7 +45,7 @@ export default function App() {
           <Route path="developmental" element={<DevelopmentalPage />} />
           <Route path="staff" element={<StaffPage />} />
           <Route path="schools" element={<SchoolsPage />} />
-          <Route path="*" element={<Navigate to="/roster" replace />} />
+          <Route path="*" element={<Navigate to="/office" replace />} />
         </Route>
       </Routes>
     </HashRouter>

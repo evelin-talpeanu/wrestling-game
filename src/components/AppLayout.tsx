@@ -1,5 +1,29 @@
 import { companySize, rosterStatus, SIZE_LABELS } from '@/engine/sizeEngine';
-import { CalendarArrowUp, CheckCircle2, CircleDashed, CircleSlash, Clapperboard } from 'lucide-react';
+import {
+  Binoculars,
+  Briefcase,
+  CalendarArrowUp,
+  CheckCircle2,
+  CircleDashed,
+  CircleSlash,
+  Clapperboard,
+  FileSignature,
+  Flame,
+  Globe,
+  GraduationCap,
+  History,
+  Landmark,
+  LayoutDashboard,
+  Medal,
+  PencilRuler,
+  Save,
+  Sprout,
+  Trophy,
+  Tv,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -8,25 +32,58 @@ import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { selectSchedule, selectPlayerPromotion, selectTodayShow, useGameStore } from '@/store/gameStore';
 
-const NAV = [
-  { to: '/roster', label: 'Roster' },
-  { to: '/booker', label: 'Booker' },
-  { to: '/results', label: 'Results' },
-  { to: '/titles', label: 'Titles' },
-  { to: '/feuds', label: 'Feuds' },
-  { to: '/contracts', label: 'Contracts' },
-  { to: '/developmental', label: 'Developmental' },
-  { to: '/staff', label: 'Staff' },
-  { to: '/schools', label: 'Schools' },
-  { to: '/scouting', label: 'Scouting' },
-  { to: '/finances', label: 'Finances' },
-  { to: '/broadcasting', label: 'Media' },
-  { to: '/world', label: 'World' },
-  { to: '/history', label: 'History' },
-  { to: '/hall-of-fame', label: 'Hall of Fame' },
-  { to: '/editor', label: 'Editor' },
-  { to: '/save', label: 'Save' },
-] as const;
+// Meniul pe grupe, ca biroul din TEW: ce faci săptămânal sus, administrarea și lumea mai jos.
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  { label: '', items: [{ to: '/office', label: 'Office', icon: LayoutDashboard }] },
+  {
+    label: 'Booking',
+    items: [
+      { to: '/booker', label: 'Booker', icon: Clapperboard },
+      { to: '/results', label: 'Results', icon: Trophy },
+      { to: '/feuds', label: 'Storylines', icon: Flame },
+      { to: '/titles', label: 'Titles', icon: Medal },
+      { to: '/history', label: 'Show history', icon: History },
+    ],
+  },
+  {
+    label: 'Talent',
+    items: [
+      { to: '/roster', label: 'Roster', icon: Users },
+      { to: '/contracts', label: 'Contracts', icon: FileSignature },
+      { to: '/scouting', label: 'Scouting', icon: Binoculars },
+      { to: '/developmental', label: 'Developmental', icon: Sprout },
+      { to: '/schools', label: 'Schools', icon: GraduationCap },
+      { to: '/staff', label: 'Staff', icon: Briefcase },
+    ],
+  },
+  {
+    label: 'Business',
+    items: [
+      { to: '/finances', label: 'Finances', icon: Wallet },
+      { to: '/broadcasting', label: 'Media & sponsors', icon: Tv },
+    ],
+  },
+  {
+    label: 'World',
+    items: [
+      { to: '/world', label: 'News & companies', icon: Globe },
+      { to: '/hall-of-fame', label: 'Hall of Fame', icon: Landmark },
+    ],
+  },
+  {
+    label: 'Game',
+    items: [
+      { to: '/save', label: 'Save & load', icon: Save },
+      { to: '/editor', label: 'Editor', icon: PencilRuler },
+    ],
+  },
+];
 
 export function AppLayout() {
   const day = useGameStore((s) => s.currentDay);
@@ -84,61 +141,92 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3">
-          <div className="text-base font-semibold">{promotion?.name ?? 'No promotion'}</div>
-
-          <dl className="flex items-center gap-6 text-sm">
-            <HeaderStat label="Date" value={formatDate(day)} />
-            <HeaderStat
-              label="Budget"
-              value={formatMoney(promotion?.money ?? 0)}
-              valueClass={(promotion?.money ?? 0) < 0 ? 'text-red-400' : undefined}
-            />
-            <HeaderStat label="Prestige" value={String(promotion?.prestige ?? 0)} />
-            <HeaderStat
-              label="Size"
-              value={promotion ? `${SIZE_LABELS[companySize(promotion)]}${roster.count < roster.minimum ? ` · roster ${roster.count}/${roster.minimum}` : ""}` : "—"}
-              valueClass={roster.count < roster.minimum ? "text-red-400" : undefined}
-            />
-          </dl>
-
-          <div className="ml-auto flex items-center gap-3">
-            {flash && <span className="text-xs text-muted-foreground">{flash}</span>}
-            <span className={cn('inline-flex items-center gap-1.5 text-xs', status.className)}>
-              <StatusIcon className="size-3.5" />
-              {status.text}
-            </span>
-            <Button onClick={handleAdvance}>
-              <CalendarArrowUp /> Advance Day
-            </Button>
-          </div>
-        </div>
-        <nav className="mx-auto flex max-w-7xl flex-wrap gap-1 px-6 pb-2">
-          {NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                cn(
-                  'rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted',
-                  isActive ? 'bg-muted text-foreground' : 'text-muted-foreground',
-                )
-              }
-            >
-              {item.label}
-            </NavLink>
+    <div className="flex min-h-screen">
+      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col overflow-y-auto border-r bg-background md:flex">
+        <div className="px-5 py-4 text-base font-semibold">{promotion?.name ?? 'No promotion'}</div>
+        <nav aria-label="Main" className="flex flex-col gap-4 px-3 pb-6">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label || 'home'} className="flex flex-col gap-0.5">
+              {group.label && <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">{group.label}</div>}
+              {group.items.map((item) => (
+                <SideLink key={item.to} {...item} />
+              ))}
+            </div>
           ))}
         </nav>
-      </header>
-      <main className="mx-auto max-w-7xl px-6 py-6">
-        <Outlet />
-      </main>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3">
+            <div className="text-base font-semibold md:hidden">{promotion?.name ?? 'No promotion'}</div>
+            <dl className="flex flex-wrap items-center gap-6 text-sm">
+              <HeaderStat label="Date" value={formatDate(day)} />
+              <HeaderStat
+                label="Budget"
+                value={formatMoney(promotion?.money ?? 0)}
+                valueClass={(promotion?.money ?? 0) < 0 ? 'text-red-400' : undefined}
+              />
+              <HeaderStat label="Prestige" value={String(promotion?.prestige ?? 0)} />
+              <HeaderStat
+                label="Size"
+                value={promotion ? `${SIZE_LABELS[companySize(promotion)]}${roster.count < roster.minimum ? ` · roster ${roster.count}/${roster.minimum}` : ''}` : '—'}
+                valueClass={roster.count < roster.minimum ? 'text-red-400' : undefined}
+              />
+            </dl>
+            <div className="ml-auto flex items-center gap-3">
+              {flash && <span className="text-xs text-muted-foreground">{flash}</span>}
+              <span className={cn('inline-flex items-center gap-1.5 text-xs', status.className)}>
+                <StatusIcon className="size-3.5" />
+                {status.text}
+              </span>
+              <Button onClick={handleAdvance}>
+                <CalendarArrowUp /> Advance Day
+              </Button>
+            </div>
+          </div>
+          {/* Pe ecrane înguste meniul lateral dispare; grupele devin un rând derulabil. */}
+          <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-4 pb-2 md:hidden">
+            {NAV_GROUPS.flatMap((g) => g.items).map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  cn(
+                    'shrink-0 rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted',
+                    isActive ? 'bg-muted text-foreground' : 'text-muted-foreground',
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        </header>
+        <main className="mx-auto w-full max-w-7xl px-6 py-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }
 
+function SideLink({ to, label, icon: Icon }: { to: string; label: string; icon: LucideIcon }) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        cn(
+          'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm font-medium transition-colors hover:bg-muted active:scale-[0.98]',
+          isActive ? 'bg-muted text-foreground' : 'text-muted-foreground',
+        )
+      }
+    >
+      <Icon className="size-4 shrink-0" />
+      {label}
+    </NavLink>
+  );
+}
 function HeaderStat({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) {
   return (
     <div className="leading-tight">
