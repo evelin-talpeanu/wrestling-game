@@ -222,7 +222,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
     ],
     [
       "p-apex-spectacle",
-      89547468,
+      89563676,
       76,
     ],
     [
@@ -1056,7 +1056,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
         "w-kenji-arakawa",
       ],
       "id": "t-chw-harbor",
-      "prestige": 21,
+      "prestige": 25,
     },
     {
       "history": [],
@@ -1078,7 +1078,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       ],
       "holderIds": [],
       "id": "t-chw-tag",
-      "prestige": 33,
+      "prestige": 37,
     },
     {
       "history": [
@@ -1249,7 +1249,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
         "w-sasha-blaze",
       ],
       "id": "t-ase-tag",
-      "prestige": 60,
+      "prestige": 61,
     },
     {
       "history": [
@@ -1267,7 +1267,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
         "w-colt-maddox",
       ],
       "id": "t-up-tag",
-      "prestige": 21,
+      "prestige": 23,
     },
     {
       "history": [
@@ -2681,7 +2681,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
           "p-apex-spectacle-w1938-comain",
           "w-kai-sterling,w-sasha-blaze,w-big-otto,w-rex-harlan",
           "w-kai-sterling",
-          80,
+          81,
           "t-ase-tag",
         ],
         [
@@ -2872,7 +2872,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 98864,
       "id": "p-apex-spectacle-w1940",
       "rating": 85,
-      "revenue": 2717282,
+      "revenue": 2719475,
       "segments": [
         [
           "p-apex-spectacle-w1940-angle",
@@ -3765,7 +3765,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 100528,
       "id": "p-apex-spectacle-w1948",
       "rating": 85,
-      "revenue": 2814830,
+      "revenue": 2819675,
       "segments": [
         [
           "p-apex-spectacle-w1948-angle",
@@ -4072,7 +4072,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
     ],
     [
       "w-dex-monroe",
-      78,
+      79,
       59,
       55,
       89,

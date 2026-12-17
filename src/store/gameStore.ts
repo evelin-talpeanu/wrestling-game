@@ -1002,7 +1002,7 @@ export const useGameStore = create<GameState>()(
           const leftIds = new Set(departures.filter((d) => d.promotionId === promotion.id).map((d) => d.wrestlerId));
           // Titlurile care n-au mai fost puse în joc de 4 săptămâni pierd prestigiu (doar la promoțiile cu show).
           const showed = new Set([...weekShows, ...(ai?.shows ?? [])].map((x) => x.promotionId));
-          const titles = titleInactivity(vacateDeparted(ai?.titles ?? s.titles, departures, finishedWeek), showed, finishedWeek);
+          const titles = titleInactivity(vacateDeparted(ai?.titles ?? s.titles, departures, finishedWeek), showed, finishedWeek, selectStartWeek(s));
           const feuds = endDepartedFeuds(
             weeklyFeudDecay(trackPeakHeat(ai?.feuds ?? s.feuds), weekShows, finishedWeek, promotion.id),
             departures,

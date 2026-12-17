@@ -150,10 +150,17 @@ export function processTitleMatches(
  * Activitate (final de săptămână): un titlu deținut, al unei promoții care a avut show,
  * care n-a mai fost pus în joc de 4 săptămâni pierde 1 punct de prestigiu.
  */
-export function titleInactivity(titles: readonly Title[], promotionsWithShow: ReadonlySet<string>, week: number): Title[] {
+export function titleInactivity(
+  titles: readonly Title[],
+  promotionsWithShow: ReadonlySet<string>,
+  week: number,
+  startWeek = 0,
+): Title[] {
   return titles.map((t) => {
     if (isVacant(t) || !promotionsWithShow.has(t.promotionId)) return t;
-    const since = t.lastDefendedWeek ?? t.history.at(-1)?.wonWeek ?? 0;
+    // O domnie de dinainte de start (wonWeek 0) se socotește de la săptămâna de start, ca în reignLength.
+    const won = t.history.at(-1)?.wonWeek ?? 0;
+    const since = t.lastDefendedWeek ?? (won === 0 ? startWeek : won);
     if (week - since < TITLES_II.inactivityWeeks) return t;
     return { ...t, prestige: clampStat(t.prestige - TITLES_II.inactivityPenalty) };
   });

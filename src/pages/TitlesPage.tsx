@@ -38,7 +38,7 @@ export function TitlesPage() {
           </p>
         }
       />
-      <div className="space-y-4">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         {ours.map((title) => (
           <TitleCard key={title.id} title={title} />
         ))}
@@ -113,8 +113,9 @@ function TitleCard({ title }: { title: Title }) {
                 )}
               </p>
             )}
+            {current && <DefenseLine title={title} currentWeek={currentWeek} startWeek={startWeek} />}
           </div>
-          <div className="w-56 space-y-1">
+          <div className="w-full space-y-1 sm:w-48">
             <StatBar label="Prestige" value={title.prestige} />
             <p className="text-right text-xs text-muted-foreground">
               Title match bonus {modifier >= 0 ? '+' : ''}
@@ -124,7 +125,11 @@ function TitleCard({ title }: { title: Title }) {
         </div>
 
         {lineage.length > 0 && (
-          <div className="overflow-x-auto">
+          <details className="group">
+          <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+            Lineage ({lineage.length} reign{lineage.length === 1 ? '' : 's'})
+          </summary>
+          <div className="mt-2 overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr>
@@ -158,8 +163,46 @@ function TitleCard({ title }: { title: Title }) {
               </tbody>
             </table>
           </div>
+          </details>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * Când a fost pus în joc ultima dată (ca `titleInactivity`: fără apărare, de la câștigarea titlului). De la
+ * `inactivityWeeks` săptămâni, titlul pierde prestigiu la finalul săptămânii dacă nu e apărat până atunci.
+ */
+function DefenseLine({ title, currentWeek, startWeek }: { title: Title; currentWeek: number; startWeek: number }) {
+  const won = title.history.at(-1)?.wonWeek ?? 0;
+  const base = title.lastDefendedWeek ?? (won === 0 ? startWeek : won);
+  const since = currentWeek - base;
+  const fading = since >= TITLES_II.inactivityWeeks;
+  const soon = since === TITLES_II.inactivityWeeks - 1;
+  const label =
+    title.lastDefendedWeek === undefined
+      ? won === 0
+        ? since <= 0
+          ? 'Not defended yet this game'
+          : `Not defended since the game began, ${weeks(since)} ago`
+        : `Not defended since it was won, ${weeks(since)} ago`
+      : since <= 0
+        ? 'Defended this week'
+        : `Last defended ${weeks(since)} ago`;
+  return (
+    <p className={cn('text-xs', fading ? 'text-red-400' : soon ? 'text-amber-300' : 'text-muted-foreground')}>
+      {label}
+      {fading && ` · loses ${TITLES_II.inactivityPenalty} prestige at the end of the week unless defended`}
+      {soon && ' · defend it by next week to keep its prestige'}
+      {(fading || soon) && (
+        <>
+          {' '}
+          <Link to="/booker" className="underline underline-offset-4">
+            Book it
+          </Link>
+        </>
+      )}
+    </p>
   );
 }

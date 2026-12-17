@@ -82,6 +82,12 @@ describe('title prestige', () => {
     expect(titleInactivity([t], new Set(), 9)[0]?.prestige).toBe(50);
     expect(titleInactivity([tagTitle([])], new Set(['p']), 9)[0]?.prestige).toBe(50);
   });
+
+  it('counts a reign from before the start from the start week, not from week 0', () => {
+    const old: Title = { id: 'o', name: 'O', promotionId: 'p', prestige: 50, tier: 'World', holderIds: ['a'], history: [{ holderIds: ['a'], wonWeek: 0, defenses: 0 }] };
+    expect(titleInactivity([old], new Set(['p']), 102, 100)[0]?.prestige).toBe(50);
+    expect(titleInactivity([old], new Set(['p']), 104, 100)[0]?.prestige).toBe(49);
+  });
 });
 
 describe('title stats', () => {
