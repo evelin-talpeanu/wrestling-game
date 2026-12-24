@@ -3,17 +3,18 @@ import { PageHeader } from '@/components/PageHeader';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatDate, weekOfDay } from '@/engine/calendar';
+import { formatDate } from '@/engine/calendar';
 import { packErrors } from '@/data/pack';
+import { downloadSave } from '@/lib/downloadSave';
 import { useGameStore } from '@/store/gameStore';
 import { usePackStore } from '@/store/packStore';
+import { useSaveStatus } from '@/store/saveStatus';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
 export function SavePage() {
   const day = useGameStore((s) => s.currentDay);
-  const week = weekOfDay(day);
-  const exportSave = useGameStore((s) => s.exportSave);
+  const saveFailed = useSaveStatus((s) => s.failed);
   const importSave = useGameStore((s) => s.importSave);
   const resetSave = useGameStore((s) => s.resetSave);
   const newGameFromPack = useGameStore((s) => s.newGameFromPack);
@@ -23,13 +24,7 @@ export function SavePage() {
   const [status, setStatus] = useState<Status>(null);
 
   function handleExport() {
-    const blob = new Blob([exportSave()], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `wrestling-save-week-${week}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadSave();
     setStatus({ kind: 'ok', text: 'Save exported.' });
   }
 
@@ -60,7 +55,7 @@ export function SavePage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <PageHeader title="Save & load" status={<>Saved automatically in this browser · {formatDate(day)}</>} />
+      <PageHeader title="Save & load" status={<>{saveFailed ? 'Not saved: export your game' : 'Saved automatically in this browser'} · {formatDate(day)}</>} />
 
       <Card>
         <CardHeader>

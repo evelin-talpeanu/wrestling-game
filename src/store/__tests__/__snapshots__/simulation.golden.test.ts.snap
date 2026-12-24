@@ -222,12 +222,12 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
     ],
     [
       "p-apex-spectacle",
-      89563676,
+      87166564,
       76,
     ],
     [
       "p-undertow-pro",
-      3661433,
+      3896423,
       39,
     ],
     [
@@ -2356,7 +2356,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 5805,
       "id": "p-undertow-pro-w1935",
       "rating": 55,
-      "revenue": 176782,
+      "revenue": 163949,
       "segments": [
         [
           "p-undertow-pro-w1935-angle",
@@ -2465,7 +2465,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 6959,
       "id": "p-undertow-pro-w1936",
       "rating": 60,
-      "revenue": 73977,
+      "revenue": 66310,
       "segments": [
         [
           "p-undertow-pro-w1936-undercard",
@@ -2581,7 +2581,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 6463,
       "id": "p-undertow-pro-w1937",
       "rating": 77,
-      "revenue": 71739,
+      "revenue": 64675,
       "segments": [
         [
           "p-undertow-pro-w1937-angle",
@@ -2697,7 +2697,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 6589,
       "id": "p-undertow-pro-w1938",
       "rating": 75,
-      "revenue": 71309,
+      "revenue": 64365,
       "segments": [
         [
           "p-undertow-pro-w1938-angle",
@@ -2799,7 +2799,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 5805,
       "id": "p-undertow-pro-w1939",
       "rating": 54,
-      "revenue": 182653,
+      "revenue": 169787,
       "segments": [
         [
           "p-undertow-pro-w1939-angle",
@@ -2901,7 +2901,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 6093,
       "id": "p-undertow-pro-w1940",
       "rating": 76,
-      "revenue": 77625,
+      "revenue": 69214,
       "segments": [
         [
           "p-undertow-pro-w1940-angle",
@@ -3024,7 +3024,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 6301,
       "id": "p-undertow-pro-w1941",
       "rating": 67,
-      "revenue": 70542,
+      "revenue": 64038,
       "segments": [
         [
           "p-undertow-pro-w1941-angle",
@@ -3140,7 +3140,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 5620,
       "id": "p-undertow-pro-w1942",
       "rating": 61,
-      "revenue": 79226,
+      "revenue": 64661,
       "segments": [
         [
           "p-undertow-pro-w1942-angle",
@@ -3249,7 +3249,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 6093,
       "id": "p-undertow-pro-w1943",
       "rating": 79,
-      "revenue": 270714,
+      "revenue": 221799,
       "segments": [
         [
           "p-undertow-pro-w1943-angle",
@@ -3365,7 +3365,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 6959,
       "id": "p-undertow-pro-w1944",
       "rating": 74,
-      "revenue": 88428,
+      "revenue": 70539,
       "segments": [
         [
           "p-undertow-pro-w1944-angle",
@@ -3474,7 +3474,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 5620,
       "id": "p-undertow-pro-w1945",
       "rating": 36,
-      "revenue": 70354,
+      "revenue": 60275,
       "segments": [
         [
           "p-undertow-pro-w1945-angle",
@@ -3583,7 +3583,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 6301,
       "id": "p-undertow-pro-w1946",
       "rating": 79,
-      "revenue": 89551,
+      "revenue": 71156,
       "segments": [
         [
           "p-undertow-pro-w1946-angle",
@@ -3685,7 +3685,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 6589,
       "id": "p-undertow-pro-w1947",
       "rating": 80,
-      "revenue": 274868,
+      "revenue": 226873,
       "segments": [
         [
           "p-undertow-pro-w1947-angle",
@@ -3794,7 +3794,7 @@ exports[`golden simulation > 20 weeks with seed 20261213 produce the recorded re
       "expenses": 6116,
       "id": "p-undertow-pro-w1948",
       "rating": 70,
-      "revenue": 85457,
+      "revenue": 69333,
       "segments": [
         [
           "p-undertow-pro-w1948-angle",

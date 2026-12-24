@@ -690,14 +690,15 @@ export const CLAUSES = {
 /**
  * Merchandising pe niveluri (după TEW IX). Fiecare nivel înmulțește vânzările de la show-uri, are un cost săptămânal,
  * un prestigiu minim și (de la Standard) vânzări online săptămânale: `media popularității celor mai populari 5 × prestige × online`.
+ * Factorii online sunt aleși ca fiecare nivel să aibă etapa lui: Standard la prestigiu ~45, Premium de la ~55, Global de la ~65.
  */
 export const MERCH = {
   levels: [
     { name: 'None', showFactor: 0, weeklyCost: 0, minPrestige: 0, online: 0 },
     { name: 'Basic', showFactor: 1, weeklyCost: 0, minPrestige: 0, online: 0 },
-    { name: 'Standard', showFactor: 1.6, weeklyCost: 90_000, minPrestige: 20, online: 45 },
-    { name: 'Premium', showFactor: 2.3, weeklyCost: 240_000, minPrestige: 35, online: 105 },
-    { name: 'Global', showFactor: 3, weeklyCost: 600_000, minPrestige: 60, online: 210 },
+    { name: 'Standard', showFactor: 1.6, weeklyCost: 90_000, minPrestige: 20, online: 30 },
+    { name: 'Premium', showFactor: 2.3, weeklyCost: 240_000, minPrestige: 35, online: 60 },
+    { name: 'Global', showFactor: 3, weeklyCost: 600_000, minPrestige: 60, online: 120 },
   ],
   defaultLevel: 1,
   topSellers: 5,

@@ -6,6 +6,7 @@ import { archiveFeuds, archiveShows, crownLegends, emptyHistory, trackPeakHeat }
 import { assistantBook as assistantBookEngine, type AssistantMode } from '@/engine/assistantEngine';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
+import { writeSave } from './saveStatus';
 import {
   PLAYER_PROMOTION_ID,
   seedChemistry,
@@ -434,7 +435,7 @@ const saveStorage: PersistStorage<GameData> = {
     }
   },
   setItem: (name, value) => {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(name, serializeGame(value.state));
+    writeSave(name, serializeGame(value.state));
   },
   removeItem: (name) => {
     if (typeof localStorage !== 'undefined') localStorage.removeItem(name);

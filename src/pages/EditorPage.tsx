@@ -228,7 +228,7 @@ export function EditorPage() {
         </CardContent>
       </Card>
 
-      <div className="flex rounded-lg border p-0.5 w-fit" role="tablist">
+      <div className="flex w-fit max-w-full overflow-x-auto rounded-lg border p-0.5" role="tablist">
         {(['Wrestlers', 'Promotions', 'Titles', 'Tag teams', 'Staff', 'Schools', 'Relationships'] as const).map((t) => (
           <button
             key={t}
@@ -236,7 +236,7 @@ export function EditorPage() {
             role="tab"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={cn('rounded-md px-3 py-1 text-sm font-medium', tab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
+            className={cn('shrink-0 whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium', tab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}
           >
             {t}
           </button>

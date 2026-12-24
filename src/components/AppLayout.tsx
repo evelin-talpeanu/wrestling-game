@@ -18,6 +18,7 @@ import {
   PencilRuler,
   Save,
   Sprout,
+  TriangleAlert,
   Trophy,
   Tv,
   Users,
@@ -28,9 +29,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { formatDate, nextShow } from '@/engine/calendar';
+import { downloadSave } from '@/lib/downloadSave';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { selectSchedule, selectPlayerPromotion, selectTodayShow, useGameStore } from '@/store/gameStore';
+import { useSaveStatus } from '@/store/saveStatus';
 
 // Meniul pe grupe, ca biroul din TEW: ce faci săptămânal sus, administrarea și lumea mai jos.
 interface NavItem {
@@ -100,6 +103,7 @@ export function AppLayout() {
   const schedule = useGameStore(selectSchedule);
   const next = useMemo(() => nextShow(day, schedule), [day, schedule]);
   const advanceDay = useGameStore((s) => s.advanceDay);
+  const saveFailed = useSaveStatus((s) => s.failed);
   const [flash, setFlash] = useState<string | null>(null);
 
   useEffect(() => {
@@ -158,6 +162,17 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
+          {saveFailed && (
+            <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-red-400/40 bg-red-950 px-6 py-2 text-sm text-red-200">
+              <span className="inline-flex min-w-0 flex-1 basis-60 items-center gap-2">
+                <TriangleAlert className="size-4 shrink-0" />
+                Your progress is not being saved: the browser storage is full or blocked. Export your save before you close the game.
+              </span>
+              <Button size="sm" variant="outline" onClick={downloadSave}>
+                Export save
+              </Button>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3">
             <div className="text-base font-semibold md:hidden">{promotion?.name ?? 'No promotion'}</div>
             <dl className="flex flex-wrap items-center gap-6 text-sm">

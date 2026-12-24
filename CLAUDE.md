@@ -234,7 +234,7 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Odihnă:** la sfârșitul săptămânii, `-10` oboseală pentru toți cei care n-au fost într-un meci în acea săptămână (inclusiv cei care au avut doar angle-uri).
 - **Prestigiu:** după show, `+1` dacă `showRating >= prestige + 10`, `-1` dacă `showRating <= prestige - 10`.
 - **Salarii:** `weeklyWage = round(wagePerMonth * 12 / 52)`. `Exclusive` se plătește în fiecare săptămână; `PayPerAppearance` doar în săptămânile în care wrestlerul apare în show. Venitul intră la Run Show; salariile se scad la sfârșitul săptămânii și sunt trecute ca `show.expenses`.
-- **Salvare:** localStorage (cheia `wrestling-game-save`) și Export/Import folosesc același format `{ version, savedAt, data }`, validat la încărcare (`src/store/saveGame.ts`). Salvările mai vechi se migrează automat (v1/v2 primesc titlurile inițiale, v1-v3 o listă goală de feud-uri).
+- **Salvare:** localStorage (cheia `wrestling-game-save`) și Export/Import folosesc același format `{ version, savedAt, data }`, validat la încărcare (`src/store/saveGame.ts`). Dacă browserul refuză scrierea (memorie plină sau blocată), jocul merge mai departe, iar `useSaveStatus` (`src/store/saveStatus.ts`) arată în antet un avertisment cu „Export save” până la următoarea salvare reușită. Salvările mai vechi se migrează automat (v1/v2 primesc titlurile inițiale, v1-v3 o listă goală de feud-uri).
 
 **Titluri (Faza 4, `titleEngine.ts`)**
 - **Schemă:** `Title { id, name, promotionId, prestige, holderId?, history: TitleReign[] }`, `TitleReign { wrestlerId, wonWeek, lostWeek?, defenses }`. `wonWeek = 0` = campion de dinainte de Week 1. Ultima domnie fără `lostWeek` e domnia curentă și trebuie să corespundă cu `holderId` (fără `holderId` = vacant). `Segment.titleId?` = titlul pus în joc.
@@ -608,7 +608,7 @@ Reguli stabilite în timpul implementării, acolo unde secțiunile 5-6 nu erau e
 - **Personal:** `1000 + skill × 100` pe lună.
 - **Media:** TV / streaming plătesc pe show `baseFee (TV 10,000,000, streaming 8,000,000) × notorietate/100 × reach × (prestige/100)³ × durată`, rotunjit la $1,000. PPV: `$50 × notorietate/100 × durată` pe cumpărare (minim $15); cumpărări = cererea PPV × 8 × notorietate/100 × reach. Fără parteneri: streaming propriu `200 × (prestige / 10)³ + rating × 100`, PPV propriu = cererea × 2 cumpărări × $30.
 - **Sponsori pe săptămână:** Peak Protein $25,000, Ironclad $60,000, Redline $120,000, Nimbus $250,000.
-- **Merchandising:** costul nivelurilor și factorul online ×30 (Standard $90,000 / ×45, Premium $240,000 / ×105, Global $600,000 / ×210).
+- **Merchandising:** costul nivelurilor și factorul online recalibrate (Standard $90,000 / ×30, Premium $240,000 / ×60, Global $600,000 / ×120). Factorii online inițiali (×45 / ×105 / ×210) făceau Premium cea mai bună alegere din prima zi; acum Standard e cel mai bun la prestigiu ~45, Premium de la ~55, Global de la ~65.
 - **Școli:** cost săptămânal `5,000 + facility × 2,000 + training × 3,000`; dojo $1,000,000, +1 facility $400,000, +1 training $600,000.
 - **Companii:** împrumutul minim $5,000; bunăvoința $250,000 (AI-ul o face de la $2,500,000); travel $500 / $2,000 în afara regiunii.
 - **Bani de start (seed):** CHW $6,000,000, Apex $40,000,000, Undertow $1,500,000.
